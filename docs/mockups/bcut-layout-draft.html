@@ -11,6 +11,11 @@
         --left-w: 25.3%;
         --center-w: 49.1%;
         --right-w: 25.6%;
+        --timeline-control-w: 8.65%;
+        --timeline-toolbar-h: 6.1%;
+        --timeline-ruler-h: 5.9%;
+        --timeline-row-h: 13.75%;
+        --timeline-footer-h: 4.36%;
         --bg: #111217;
         --stage: #0b0c0f;
         --topbar: #09090b;
@@ -721,7 +726,7 @@
       .timeline {
         display: grid;
         min-height: 0;
-        grid-template-rows: 34px 30px minmax(0, 1fr) 30px;
+        grid-template-rows: var(--timeline-toolbar-h) var(--timeline-ruler-h) minmax(0, 1fr) var(--timeline-footer-h);
         border-top: 1px solid var(--line);
         background: var(--panel);
         overflow: hidden;
@@ -754,7 +759,7 @@
 
       .timeline-ruler {
         position: relative;
-        margin-left: 58px;
+        margin-left: var(--timeline-control-w);
         border-bottom: 1px solid var(--line-soft);
         background-image: repeating-linear-gradient(
           to right,
@@ -778,41 +783,67 @@
       .timeline-body {
         display: grid;
         min-height: 0;
-        grid-template-columns: 58px minmax(0, 1fr);
+        grid-template-columns: var(--timeline-control-w) minmax(0, 1fr);
       }
 
       .track-controls {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        padding: 16px 6px;
+        display: grid;
+        min-width: 0;
+        grid-template-rows: 43.6% var(--timeline-row-h) minmax(0, 1fr);
+        padding: 0 10px;
         border-right: 1px solid var(--line-soft);
         color: var(--dim);
         font-size: 9px;
       }
 
-      .track-placeholder {
-        display: grid;
+      .control-meta {
+        grid-row: 2;
+        display: flex;
         min-height: 0;
-        grid-template-rows: auto 1fr;
         align-items: center;
-        margin: 12px 16px;
-        border: 1px dashed var(--line);
-        border-radius: 3px;
-        background-color: rgba(255, 255, 255, 0.012);
-        background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.7px, transparent 0.7px);
-        background-size: 4px 4px;
-        color: var(--muted);
-        font-size: 10px;
+        justify-content: space-between;
+        border-top: 1px solid var(--line-soft);
+        border-bottom: 1px solid var(--line-soft);
+        color: var(--text-soft);
+      }
+
+      .track-stage {
+        display: grid;
+        min-width: 0;
+        grid-template-rows: 43.6% var(--timeline-row-h) minmax(0, 1fr);
+        background-image:
+          repeating-linear-gradient(
+            to right,
+            transparent 0,
+            transparent 49px,
+            rgba(255, 255, 255, 0.04) 49px,
+            rgba(255, 255, 255, 0.04) 50px
+          ),
+          repeating-linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.025) 0 1px,
+            transparent 1px 40px
+          );
+        overflow: hidden;
+      }
+
+      .track-row {
+        grid-row: 2;
+        position: relative;
+        min-height: 0;
+        border-top: 1px solid var(--line-soft);
+        border-bottom: 1px solid var(--line-soft);
+        background: rgba(255, 255, 255, 0.012);
       }
 
       .track-clip {
+        position: absolute;
+        top: 7px;
+        left: 12px;
         display: flex;
-        width: min(240px, 34%);
+        width: 240px;
         height: 44px;
         align-items: flex-end;
-        margin: 10px 0 0;
         padding: 4px 6px;
         border: 1px solid var(--accent);
         border-radius: 2px;
@@ -825,6 +856,15 @@
           var(--panel-raised);
         color: #fff;
         font-size: 8px;
+      }
+
+      .track-hint {
+        position: absolute;
+        top: 50%;
+        left: 278px;
+        transform: translateY(-50%);
+        color: var(--dim);
+        font-size: 10px;
       }
 
       .timeline-footer {
@@ -1267,13 +1307,16 @@
         </div>
         <div class="timeline-body">
           <div class="track-controls">
-            <span>V1</span>
-            <span>隐藏</span>
-            <span>锁定</span>
+            <div class="control-meta">
+              <span>V1</span>
+              <span>眼</span>
+            </div>
           </div>
-          <div class="track-placeholder">
-            <div class="track-clip">16s · B站热梗</div>
-            <span>拖拽更多素材到这里</span>
+          <div class="track-stage">
+            <div class="track-row">
+              <div class="track-clip">16s · B站热梗</div>
+              <span class="track-hint">拖拽素材到这里</span>
+            </div>
           </div>
         </div>
         <div class="timeline-footer">
