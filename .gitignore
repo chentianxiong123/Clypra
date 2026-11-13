@@ -1,0 +1,52 @@
+# Rust/Cargo
+target/
+Cargo.lock
+**/*.rs.bk
+/dist
+
+# Dependencies
+node_modules/
+vendor/whisper-prebuilt/
+
+# Tauri-specific
+src-tauri/target/
+src-tauri/ffmpeg-static/
+
+# Logs and temp files
+*.log
+*.tmp
+
+# Scratch/experimental files
+scratch/
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+*.env.*
+
+/fixtures/
+!tests/fixtures/roundtrip/
+tests/fixtures/*.mp4
+# Generated test-output images written by Rust effect-compositing tests at runtime
+tests/fixtures/validation_output/
+
+# Windows reserved device name (cannot be deleted)
+/nul
+
+# Benchmark results
+scripts/benchmarks/results/*
+!scripts/benchmarks/results/baselines/
+
+# Verification and test results
+test-results/
+reports/
