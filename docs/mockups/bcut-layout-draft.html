@@ -7,7 +7,7 @@
     <style>
       :root {
         --topbar-h: 6.3%;
-        --timeline-h: 26.5%;
+        --timeline-h: 52.1%;
         --left-w: 25.3%;
         --center-w: 49.1%;
         --right-w: 25.6%;
@@ -31,7 +31,7 @@
 
       html[data-layout="clypra"] {
         --topbar-h: 4.3%;
-        --timeline-h: 23.1%;
+        --timeline-h: 25.9%;
         --left-w: 22.3%;
         --center-w: 62.2%;
         --right-w: 15.5%;
@@ -383,6 +383,114 @@
         font-size: 9px;
       }
 
+      .meme-panel {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        flex-direction: column;
+      }
+
+      .search-box {
+        display: flex;
+        align-items: center;
+        height: 30px;
+        margin: 10px 12px 8px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--panel-deep);
+        color: var(--dim);
+        font-size: 9px;
+      }
+
+      .search-box::before {
+        width: 10px;
+        height: 10px;
+        margin-right: 7px;
+        border: 1px solid var(--muted);
+        border-radius: 50%;
+        content: "";
+        opacity: 0.8;
+      }
+
+      .category-row {
+        display: flex;
+        gap: 12px;
+        padding: 0 12px 9px;
+        color: var(--muted);
+        font-size: 9px;
+        white-space: nowrap;
+        overflow-x: auto;
+      }
+
+      .category-row .active {
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .meme-grid {
+        display: grid;
+        min-height: 0;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px 10px;
+        padding: 0 12px 16px;
+        overflow: auto;
+      }
+
+      .meme-card {
+        min-width: 0;
+      }
+
+      .meme-thumb {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border: 1px solid var(--line-soft);
+        border-radius: 3px;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.075), transparent 44%),
+          var(--panel-raised);
+        overflow: hidden;
+      }
+
+      .meme-thumb::after {
+        position: absolute;
+        right: 6px;
+        bottom: 5px;
+        width: 15px;
+        height: 9px;
+        border-radius: 9px;
+        background: rgba(0, 0, 0, 0.7);
+        content: "";
+      }
+
+      .meme-thumb.green {
+        background:
+          linear-gradient(160deg, transparent 46%, rgba(0, 0, 0, 0.28) 47% 100%),
+          #89f30d;
+      }
+
+      .meme-thumb.photo {
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 34%),
+          linear-gradient(25deg, #2b2524, #78695c 52%, #242829);
+      }
+
+      .meme-thumb.pale {
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.4), transparent 35%),
+          #a9a59c;
+      }
+
+      .meme-name {
+        margin-top: 5px;
+        color: var(--text-soft);
+        font-size: 8px;
+        line-height: 1.35;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
       .center {
         display: grid;
         min-width: 0;
@@ -479,6 +587,96 @@
         min-height: 0;
         padding: 14px 16px;
         overflow: auto;
+      }
+
+      .clip-tabs {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        height: 33px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line-soft);
+        color: var(--muted);
+        font-size: 9px;
+        overflow: hidden;
+      }
+
+      .clip-tab.active {
+        color: var(--accent);
+      }
+
+      .clip-tab.active::after {
+        display: block;
+        width: 18px;
+        height: 2px;
+        margin-top: 7px;
+        background: var(--accent);
+        content: "";
+      }
+
+      .property-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin: 10px 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .property-tab {
+        height: 24px;
+        border: 0;
+        border-right: 1px solid var(--line);
+        background: var(--panel-deep);
+        color: var(--muted);
+        font-size: 8px;
+      }
+
+      .property-tab:last-child {
+        border-right: 0;
+      }
+
+      .property-tab.active {
+        background: var(--panel-raised);
+        color: var(--text-soft);
+      }
+
+      .property-row {
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr) 48px;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 0;
+        color: var(--muted);
+        font-size: 8px;
+      }
+
+      .property-line {
+        position: relative;
+        height: 2px;
+        background: var(--line);
+      }
+
+      .property-line::before {
+        position: absolute;
+        top: -2px;
+        left: 48%;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--text-soft);
+        content: "";
+      }
+
+      .property-number {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 20px;
+        padding: 0 5px;
+        border: 1px solid var(--line);
+        background: var(--panel-deep);
+        color: var(--text-soft);
       }
 
       .details-title {
@@ -595,10 +793,10 @@
       }
 
       .track-placeholder {
-        display: flex;
+        display: grid;
         min-height: 0;
+        grid-template-rows: auto 1fr;
         align-items: center;
-        justify-content: center;
         margin: 12px 16px;
         border: 1px dashed var(--line);
         border-radius: 3px;
@@ -607,6 +805,26 @@
         background-size: 4px 4px;
         color: var(--muted);
         font-size: 10px;
+      }
+
+      .track-clip {
+        display: flex;
+        width: min(240px, 34%);
+        height: 44px;
+        align-items: flex-end;
+        margin: 10px 0 0;
+        padding: 4px 6px;
+        border: 1px solid var(--accent);
+        border-radius: 2px;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            rgba(224, 93, 133, 0.38) 0 34px,
+            rgba(224, 93, 133, 0.22) 34px 35px
+          ),
+          var(--panel-raised);
+        color: #fff;
+        font-size: 8px;
       }
 
       .timeline-footer {
@@ -671,6 +889,197 @@
         bottom: 8px;
       }
 
+      .layout-wrap {
+        position: relative;
+      }
+
+      .layout-popover {
+        position: absolute;
+        top: 29px;
+        right: 0;
+        z-index: 30;
+        display: none;
+        width: 116px;
+        padding: 5px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--panel-raised);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      }
+
+      .layout-open .layout-popover {
+        display: grid;
+        gap: 2px;
+      }
+
+      .layout-option {
+        height: 25px;
+        border: 0;
+        border-radius: 3px;
+        background: transparent;
+        color: var(--text-soft);
+        text-align: left;
+      }
+
+      .layout-option.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: none;
+        place-items: center;
+        background: rgba(0, 0, 0, 0.54);
+      }
+
+      .modal-backdrop.open {
+        display: grid;
+      }
+
+      .export-modal {
+        width: min(720px, calc(100vw - 60px));
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #242426;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+        overflow: hidden;
+      }
+
+      .export-modal-head {
+        display: flex;
+        height: 38px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--text-soft);
+      }
+
+      .modal-close {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .export-modal-body {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.92fr) minmax(300px, 1.08fr);
+        gap: 26px;
+        padding: 30px;
+      }
+
+      .export-preview {
+        aspect-ratio: 16 / 9;
+        border-radius: 4px;
+        background:
+          linear-gradient(150deg, rgba(255, 255, 255, 0.08), transparent 34%),
+          #86e716;
+      }
+
+      .export-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 12px;
+        color: var(--text-soft);
+        font-size: 10px;
+      }
+
+      .export-stats {
+        margin-top: 32px;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.9;
+      }
+
+      .export-settings {
+        color: var(--text);
+      }
+
+      .export-title {
+        margin-bottom: 18px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .export-field {
+        margin-bottom: 16px;
+      }
+
+      .export-label {
+        margin-bottom: 8px;
+        color: var(--text-soft);
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .fake-slider {
+        position: relative;
+        height: 3px;
+        margin: 0 8px 8px;
+        border-radius: 3px;
+        background: linear-gradient(90deg, var(--accent) 0 48%, #53545b 48%);
+      }
+
+      .fake-slider::after {
+        position: absolute;
+        top: -4px;
+        left: 48%;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #fff;
+        content: "";
+      }
+
+      .fake-range-labels {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 8px;
+      }
+
+      .export-radios {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin-top: 4px;
+      }
+
+      .export-radio {
+        color: var(--text-soft);
+        font-size: 9px;
+      }
+
+      .export-radio.active {
+        color: var(--accent);
+      }
+
+      .export-modal-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 30px 22px;
+      }
+
+      .export-path {
+        color: var(--text-soft);
+        font-size: 9px;
+      }
+
+      .export-confirm {
+        width: 180px;
+        height: 34px;
+        border: 0;
+        border-radius: 5px;
+        background: var(--accent);
+        color: white;
+        font-weight: 700;
+      }
+
       @media (max-width: 900px) {
         body {
           overflow: auto;
@@ -679,6 +1088,16 @@
         .app {
           min-width: 1120px;
           min-height: 620px;
+        }
+      }
+
+      @media (max-width: 1200px) {
+        .ratio-readout {
+          display: none;
+        }
+
+        .project-title {
+          font-size: 10px;
         }
       }
     </style>
@@ -692,15 +1111,21 @@
         </div>
         <div class="project-title">202611132021</div>
         <div class="topbar-right">
-          <span class="ratio-readout" id="ratioReadout">25.3 / 49.1 / 25.6</span>
+          <span class="ratio-readout" id="ratioReadout">25 / 50 / 25 · 上42 / 下52</span>
           <div class="mode-switch" aria-label="布局比例">
             <button class="mode-button active" data-mode="bcut" type="button">Bcut 比例</button>
             <button class="mode-button" data-mode="clypra" type="button">Clypra 现状</button>
           </div>
           <button class="ratio-button" id="ratioToggle" type="button">比例标注</button>
-          <button class="ghost-button" type="button">布局</button>
+          <div class="layout-wrap">
+            <button class="ghost-button" id="layoutButton" type="button">布局</button>
+            <div class="layout-popover">
+              <button class="layout-option active" type="button">默认</button>
+              <button class="layout-option" type="button">素材优先</button>
+            </div>
+          </div>
           <button class="ghost-button" type="button">快捷键</button>
-          <button class="export-button" type="button">导出</button>
+          <button class="export-button" id="exportButton" type="button">导出</button>
           <div class="avatar" aria-label="用户"></div>
         </div>
         <span class="ratio-label">顶栏 6.3%</span>
@@ -709,29 +1134,37 @@
       <section class="editor">
         <aside class="left">
           <nav class="rail" aria-label="素材导航">
-            <div class="rail-item active"><span class="rail-icon">素</span><span>素材</span></div>
-            <div class="rail-item"><span class="rail-icon">贴</span><span>贴纸</span></div>
+            <div class="rail-item"><span class="rail-icon">本</span><span>本地素材</span></div>
+            <div class="rail-item"><span class="rail-icon">库</span><span>素材库</span></div>
+            <div class="rail-item active"><span class="rail-icon">梗</span><span>B站热梗</span></div>
             <div class="rail-item"><span class="rail-icon">音</span><span>音频</span></div>
             <div class="rail-item"><span class="rail-icon">文</span><span>文本</span></div>
-            <div class="rail-item"><span class="rail-icon">转</span><span>转场</span></div>
-            <div class="rail-item"><span class="rail-icon">滤</span><span>滤镜</span></div>
           </nav>
           <div class="media-panel">
             <div class="panel-titlebar">
-              <span class="panel-title">本地素材</span>
-              <span class="tiny-control">排序</span>
+              <span class="panel-title">B站热梗</span>
+              <span class="tiny-control">刷新</span>
             </div>
-            <div class="media-tabs">
-              <span class="media-tab active">全部 (0)</span>
-              <span class="media-tab">视频 (0)</span>
-              <span class="media-tab">图片 (0)</span>
-              <span class="media-tab">音频 (0)</span>
-            </div>
-            <div class="media-body">
-              <div class="import-card">
-                <div class="import-plus">+</div>
-                <div class="import-title">导入素材</div>
-                <div class="import-hint">视频 / 音频 / 图片</div>
+            <div class="meme-panel">
+              <div class="search-box">搜索视频场景 / 元素</div>
+              <div class="category-row">
+                <span>我的收藏</span>
+                <span>热门</span>
+                <span class="active">搞笑</span>
+                <span>快乐</span>
+                <span>恼怒</span>
+                <span>悲伤</span>
+                <span>迷惑</span>
+                <span>无奈</span>
+                <span>不屑</span>
+              </div>
+              <div class="meme-grid">
+                <div class="meme-card"><div class="meme-thumb green"></div><div class="meme-name">孙悟空 变装</div></div>
+                <div class="meme-card"><div class="meme-thumb photo"></div><div class="meme-name">摆手三连</div></div>
+                <div class="meme-card"><div class="meme-thumb pale"></div><div class="meme-name">啊哈哈哈哈哈</div></div>
+                <div class="meme-card"><div class="meme-thumb"></div><div class="meme-name">震惊猫猫</div></div>
+                <div class="meme-card"><div class="meme-thumb photo"></div><div class="meme-name">大运赛场名场面</div></div>
+                <div class="meme-card"><div class="meme-thumb green"></div><div class="meme-name">开饭了开饭了</div></div>
               </div>
             </div>
           </div>
@@ -740,10 +1173,10 @@
 
         <section class="center">
           <div class="preview-stage">
-            <div class="preview-frame">EMPTY TIMELINE</div>
+            <div class="preview-frame">B站热梗片段&nbsp;·&nbsp;00:00:16</div>
           </div>
           <div class="preview-controls">
-            <span>00:00:00:00&nbsp;&nbsp;|&nbsp;&nbsp;00:00:00:00</span>
+            <span>00:00:00:00&nbsp;&nbsp;|&nbsp;&nbsp;00:00:16:00</span>
             <div class="transport"><span>◀</span><span>▶</span><span>▶|</span></div>
             <span class="preview-actions">原始 &nbsp; 适配</span>
           </div>
@@ -754,6 +1187,13 @@
           <div class="right-head">
             <span class="active">草稿参数</span>
             <span>标记</span>
+          </div>
+          <div class="clip-tabs">
+            <span class="clip-tab active">画面</span>
+            <span class="clip-tab">音频</span>
+            <span class="clip-tab">变速</span>
+            <span class="clip-tab">调色</span>
+            <span class="clip-tab">片段信息</span>
           </div>
           <div class="right-body">
             <div class="details-title">详情</div>
@@ -776,6 +1216,21 @@
             <div class="detail-row">
               <span class="detail-label">帧率</span>
               <span class="detail-value">30fps</span>
+            </div>
+            <div class="property-tabs">
+              <button class="property-tab active" type="button">基础</button>
+              <button class="property-tab" type="button">蒙版</button>
+              <button class="property-tab" type="button">抠图</button>
+            </div>
+            <div class="property-row">
+              <span>不透明度</span>
+              <span class="property-line"></span>
+              <span class="property-number">100%</span>
+            </div>
+            <div class="property-row">
+              <span>缩放</span>
+              <span class="property-line"></span>
+              <span class="property-number">100%</span>
             </div>
             <button class="modify-button" type="button">修改</button>
           </div>
@@ -816,25 +1271,83 @@
             <span>隐藏</span>
             <span>锁定</span>
           </div>
-          <div class="track-placeholder">拖拽素材到这里，开始你的制作吧</div>
+          <div class="track-placeholder">
+            <div class="track-clip">16s · B站热梗</div>
+            <span>拖拽更多素材到这里</span>
+          </div>
         </div>
         <div class="timeline-footer">
           <span>添加轨道</span>
-          <span>时间线 · 30fps</span>
+          <span>时间线整区 · 30fps · 0:16</span>
         </div>
-        <span class="ratio-label">时间线 26.5%</span>
+        <span class="ratio-label">时间线整区 52.1%</span>
       </section>
     </main>
+
+    <div class="modal-backdrop" id="exportModal" aria-hidden="true">
+      <section class="export-modal" role="dialog" aria-modal="true" aria-label="导出设置">
+        <div class="export-modal-head">
+          <span>导出 · 202611132021</span>
+          <button class="modal-close" id="modalClose" type="button">关闭</button>
+        </div>
+        <div class="export-modal-body">
+          <div>
+            <div class="export-preview"></div>
+            <div class="export-meta">
+              <strong>202611132021</strong>
+              <span>00:16</span>
+            </div>
+            <div class="export-stats">
+              <div>时长：16s</div>
+              <div>预计导出时长：00:00:05</div>
+            </div>
+          </div>
+          <div class="export-settings">
+            <div class="export-title">导出设置</div>
+            <div class="export-field">
+              <div class="export-label">分辨率</div>
+              <div class="fake-slider"></div>
+              <div class="fake-range-labels"><span>480P</span><span>720P</span><span>1080P</span><span>2K</span><span>4K</span></div>
+            </div>
+            <div class="export-field">
+              <div class="export-label">帧率</div>
+              <div class="fake-slider"></div>
+              <div class="fake-range-labels"><span>24fps</span><span>25fps</span><span>30fps</span><span>50fps</span><span>60fps</span></div>
+            </div>
+            <div class="export-field">
+              <div class="export-label">码率</div>
+              <div class="fake-slider"></div>
+              <div class="fake-range-labels"><span>低</span><span>中</span><span>高</span></div>
+            </div>
+            <div class="export-radios">
+              <div class="export-radio active">● mp4</div>
+              <div class="export-radio">○ mov</div>
+              <div class="export-radio active">● H.264</div>
+              <div class="export-radio">○ HEVC</div>
+            </div>
+          </div>
+        </div>
+        <div class="export-modal-foot">
+          <span class="export-path">导出至：/Users/a1/Movies</span>
+          <button class="export-confirm" type="button">导出</button>
+        </div>
+      </section>
+    </div>
 
     <script>
       const root = document.documentElement;
       const readout = document.getElementById("ratioReadout");
       const buttons = [...document.querySelectorAll(".mode-button")];
       const ratioToggle = document.getElementById("ratioToggle");
+      const layoutWrapper = document.querySelector(".layout-wrap");
+      const layoutButton = document.getElementById("layoutButton");
+      const exportButton = document.getElementById("exportButton");
+      const exportModal = document.getElementById("exportModal");
+      const modalClose = document.getElementById("modalClose");
 
       const readings = {
-        bcut: "25.3 / 49.1 / 25.6",
-        clypra: "22.3 / 62.2 / 15.5",
+        bcut: "25 / 50 / 25 · 上42 / 下52",
+        clypra: "22 / 62 / 16 · 上71 / 下26",
       };
 
       buttons.forEach((button) => {
@@ -849,6 +1362,34 @@
       ratioToggle.addEventListener("click", () => {
         document.body.classList.toggle("show-ratios");
         ratioToggle.classList.toggle("active");
+      });
+
+      layoutButton.addEventListener("click", () => {
+        layoutWrapper.classList.toggle("layout-open");
+      });
+
+      document.querySelectorAll(".layout-option").forEach((option) => {
+        option.addEventListener("click", () => {
+          document.querySelectorAll(".layout-option").forEach((item) => {
+            item.classList.toggle("active", item === option);
+          });
+          layoutWrapper.classList.remove("layout-open");
+        });
+      });
+
+      exportButton.addEventListener("click", () => {
+        exportModal.classList.add("open");
+        exportModal.setAttribute("aria-hidden", "false");
+      });
+
+      const closeExport = () => {
+        exportModal.classList.remove("open");
+        exportModal.setAttribute("aria-hidden", "true");
+      };
+
+      modalClose.addEventListener("click", closeExport);
+      exportModal.addEventListener("click", (event) => {
+        if (event.target === exportModal) closeExport();
       });
     </script>
   </body>
