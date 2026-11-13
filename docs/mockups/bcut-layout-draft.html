@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="zh-CN" data-layout="bcut">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clypra UI Ratio Draft</title>
+    <style>
+      :root {
+        --topbar-h: 6.3%;
+        --timeline-h: 26.5%;
+        --left-w: 25.3%;
+        --center-w: 49.1%;
+        --right-w: 25.6%;
+        --bg: #111217;
+        --stage: #0b0c0f;
+        --topbar: #09090b;
+        --panel: #15161d;
+        --panel-deep: #101117;
+        --panel-raised: #1f202b;
+        --panel-soft: #191a23;
+        --line: #2a2b36;
+        --line-soft: rgba(255, 255, 255, 0.07);
+        --text: #dfdbe0;
+        --text-soft: #b8b5bd;
+        --muted: #94959e;
+        --dim: #5f606b;
+        --accent: #e05d85;
+        --accent-soft: rgba(224, 93, 133, 0.14);
+        --shadow: rgba(0, 0, 0, 0.32);
+      }
+
+      html[data-layout="clypra"] {
+        --topbar-h: 4.3%;
+        --timeline-h: 23.1%;
+        --left-w: 22.3%;
+        --center-w: 62.2%;
+        --right-w: 15.5%;
+        --bg: #0c0d10;
+        --stage: #08090b;
+        --topbar: #0f1013;
+        --panel: #14171b;
+        --panel-deep: #101216;
+        --panel-raised: #22262c;
+        --panel-soft: #181b1f;
+        --line: #2c3338;
+        --text: #bec2c5;
+        --text-soft: #a5afb3;
+        --muted: #7d898e;
+        --dim: #596368;
+        --accent: #6ea8c4;
+        --accent-soft: rgba(110, 168, 196, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: var(--text);
+        background: #050608;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font-size: 12px;
+        letter-spacing: 0;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      .app {
+        position: relative;
+        display: grid;
+        width: 100vw;
+        height: 100dvh;
+        min-width: 1120px;
+        min-height: 620px;
+        grid-template-rows: var(--topbar-h) 1fr var(--timeline-h);
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      .topbar {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 0;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--line-soft);
+        background: var(--topbar);
+      }
+
+      .topbar-left,
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 21px;
+        height: 21px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--panel-raised);
+        color: var(--text);
+        font-size: 9px;
+        font-weight: 700;
+      }
+
+      .brand-name {
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+
+      .project-title {
+        position: absolute;
+        left: 50%;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transform: translateX(-50%);
+        color: var(--text-soft);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .project-title::after {
+        width: 10px;
+        height: 10px;
+        border: 1px solid var(--muted);
+        border-radius: 2px;
+        content: "";
+        opacity: 0.7;
+      }
+
+      .icon-button,
+      .ghost-button,
+      .export-button,
+      .mode-button,
+      .ratio-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 24px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .icon-button {
+        width: 24px;
+      }
+
+      .ghost-button {
+        padding: 0 7px;
+        font-size: 10px;
+      }
+
+      .export-button {
+        gap: 5px;
+        padding: 0 10px;
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .avatar {
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 50% 38%, var(--muted) 0 2px, transparent 2.5px),
+          radial-gradient(circle at 50% 82%, var(--dim) 0 5px, transparent 5.5px),
+          var(--panel-raised);
+      }
+
+      .mode-switch {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+      }
+
+      .mode-button,
+      .ratio-button {
+        height: 20px;
+        padding: 0 6px;
+        border: 0;
+        font-size: 9px;
+      }
+
+      .mode-button.active,
+      .ratio-button.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .ratio-readout {
+        color: var(--dim);
+        font-size: 9px;
+        white-space: nowrap;
+      }
+
+      .editor {
+        display: grid;
+        min-height: 0;
+        grid-template-columns: var(--left-w) var(--center-w) var(--right-w);
+        overflow: hidden;
+      }
+
+      .left {
+        display: grid;
+        min-width: 0;
+        min-height: 0;
+        grid-template-columns: 58px minmax(0, 1fr);
+        border-right: 1px solid var(--line);
+        background: var(--panel);
+      }
+
+      .rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+        padding: 12px 0;
+        border-right: 1px solid var(--line-soft);
+        background: var(--panel-deep);
+        overflow: hidden;
+      }
+
+      .rail-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        width: 42px;
+        color: var(--muted);
+        font-size: 9px;
+        text-align: center;
+      }
+
+      .rail-icon {
+        display: grid;
+        width: 22px;
+        height: 22px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--panel);
+        color: var(--text-soft);
+        font-size: 10px;
+        line-height: 1;
+      }
+
+      .rail-item.active {
+        color: var(--accent);
+      }
+
+      .rail-item.active .rail-icon {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .media-panel {
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+        flex-direction: column;
+      }
+
+      .panel-titlebar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 35px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .panel-title {
+        color: var(--text-soft);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .tiny-control {
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .media-tabs {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 32px;
+        padding: 0 13px;
+        border-bottom: 1px solid var(--line-soft);
+        color: var(--muted);
+        font-size: 10px;
+        overflow: hidden;
+      }
+
+      .media-tab.active {
+        color: var(--text);
+      }
+
+      .media-tab.active::after {
+        display: block;
+        width: 24px;
+        height: 2px;
+        margin-top: 8px;
+        background: var(--accent);
+        content: "";
+      }
+
+      .media-body {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 22px 18px;
+        overflow: auto;
+      }
+
+      .import-card {
+        width: min(190px, 100%);
+        padding: 20px 12px;
+        border: 1px dashed var(--line);
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.015);
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .import-plus {
+        display: grid;
+        width: 20px;
+        height: 20px;
+        margin: 0 auto 9px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--accent);
+        color: white;
+        font-size: 14px;
+        font-weight: 300;
+      }
+
+      .import-title {
+        color: var(--text-soft);
+        font-size: 11px;
+      }
+
+      .import-hint {
+        margin-top: 5px;
+        color: var(--dim);
+        font-size: 9px;
+      }
+
+      .center {
+        display: grid;
+        min-width: 0;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) 42px;
+        border-right: 1px solid var(--line);
+        background: var(--stage);
+      }
+
+      .preview-stage {
+        display: flex;
+        min-height: 0;
+        align-items: center;
+        justify-content: center;
+        padding: 4.5% 5%;
+        background: var(--stage);
+        overflow: hidden;
+      }
+
+      .preview-frame {
+        display: grid;
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        background: #000;
+        color: rgba(255, 255, 255, 0.16);
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .preview-controls {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 12px;
+        border-top: 1px solid var(--line-soft);
+        background: var(--panel);
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .transport {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--text-soft);
+        font-size: 13px;
+      }
+
+      .preview-actions {
+        justify-self: end;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .right {
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+        flex-direction: column;
+        background: var(--panel);
+        overflow: hidden;
+      }
+
+      .right-head {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        height: 35px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line-soft);
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .right-head .active {
+        color: var(--accent);
+      }
+
+      .right-head .active::after {
+        display: block;
+        width: 22px;
+        height: 2px;
+        margin-top: 8px;
+        background: var(--accent);
+        content: "";
+      }
+
+      .right-body {
+        min-height: 0;
+        padding: 14px 16px;
+        overflow: auto;
+      }
+
+      .details-title {
+        margin-bottom: 10px;
+        color: var(--text-soft);
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .detail-row {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line-soft);
+        font-size: 10px;
+      }
+
+      .detail-label {
+        color: var(--muted);
+      }
+
+      .detail-value {
+        min-width: 0;
+        color: var(--text-soft);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .modify-button {
+        width: 100%;
+        height: 28px;
+        margin-top: 18px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--panel-raised);
+        color: var(--text-soft);
+        font-size: 10px;
+      }
+
+      .timeline {
+        display: grid;
+        min-height: 0;
+        grid-template-rows: 34px 30px minmax(0, 1fr) 30px;
+        border-top: 1px solid var(--line);
+        background: var(--panel);
+        overflow: hidden;
+      }
+
+      .timeline-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--line-soft);
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .tool-dot {
+        width: 12px;
+        height: 12px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: var(--panel-deep);
+      }
+
+      .tool-divider {
+        width: 1px;
+        height: 16px;
+        margin: 0 4px;
+        background: var(--line);
+      }
+
+      .timeline-ruler {
+        position: relative;
+        margin-left: 58px;
+        border-bottom: 1px solid var(--line-soft);
+        background-image: repeating-linear-gradient(
+          to right,
+          transparent 0,
+          transparent 39px,
+          rgba(255, 255, 255, 0.08) 39px,
+          rgba(255, 255, 255, 0.08) 40px
+        );
+        color: var(--dim);
+        font-size: 9px;
+      }
+
+      .ruler-labels {
+        display: flex;
+        height: 100%;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 8px;
+      }
+
+      .timeline-body {
+        display: grid;
+        min-height: 0;
+        grid-template-columns: 58px minmax(0, 1fr);
+      }
+
+      .track-controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 16px 6px;
+        border-right: 1px solid var(--line-soft);
+        color: var(--dim);
+        font-size: 9px;
+      }
+
+      .track-placeholder {
+        display: flex;
+        min-height: 0;
+        align-items: center;
+        justify-content: center;
+        margin: 12px 16px;
+        border: 1px dashed var(--line);
+        border-radius: 3px;
+        background-color: rgba(255, 255, 255, 0.012);
+        background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.7px, transparent 0.7px);
+        background-size: 4px 4px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .timeline-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        border-top: 1px solid var(--line-soft);
+        color: var(--dim);
+        font-size: 9px;
+      }
+
+      .ratio-label {
+        position: absolute;
+        z-index: 20;
+        display: none;
+        padding: 3px 6px;
+        border: 1px solid var(--accent);
+        border-radius: 3px;
+        background: rgba(5, 6, 8, 0.82);
+        color: var(--accent);
+        font-size: 9px;
+        line-height: 1;
+        pointer-events: none;
+      }
+
+      .show-ratios .ratio-label {
+        display: block;
+      }
+
+      .show-ratios .topbar,
+      .show-ratios .left,
+      .show-ratios .center,
+      .show-ratios .right,
+      .show-ratios .timeline {
+        outline: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+        outline-offset: -1px;
+      }
+
+      .topbar > .ratio-label {
+        top: 5px;
+        left: 8px;
+      }
+
+      .left > .ratio-label {
+        top: 44px;
+        right: 8px;
+      }
+
+      .center > .ratio-label {
+        top: 8px;
+        left: 8px;
+      }
+
+      .right > .ratio-label {
+        top: 44px;
+        right: 8px;
+      }
+
+      .timeline > .ratio-label {
+        right: 8px;
+        bottom: 8px;
+      }
+
+      @media (max-width: 900px) {
+        body {
+          overflow: auto;
+        }
+
+        .app {
+          min-width: 1120px;
+          min-height: 620px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-mark">C</div>
+          <span class="brand-name">CLYPRA</span>
+        </div>
+        <div class="project-title">202611132021</div>
+        <div class="topbar-right">
+          <span class="ratio-readout" id="ratioReadout">25.3 / 49.1 / 25.6</span>
+          <div class="mode-switch" aria-label="布局比例">
+            <button class="mode-button active" data-mode="bcut" type="button">Bcut 比例</button>
+            <button class="mode-button" data-mode="clypra" type="button">Clypra 现状</button>
+          </div>
+          <button class="ratio-button" id="ratioToggle" type="button">比例标注</button>
+          <button class="ghost-button" type="button">布局</button>
+          <button class="ghost-button" type="button">快捷键</button>
+          <button class="export-button" type="button">导出</button>
+          <div class="avatar" aria-label="用户"></div>
+        </div>
+        <span class="ratio-label">顶栏 6.3%</span>
+      </header>
+
+      <section class="editor">
+        <aside class="left">
+          <nav class="rail" aria-label="素材导航">
+            <div class="rail-item active"><span class="rail-icon">素</span><span>素材</span></div>
+            <div class="rail-item"><span class="rail-icon">贴</span><span>贴纸</span></div>
+            <div class="rail-item"><span class="rail-icon">音</span><span>音频</span></div>
+            <div class="rail-item"><span class="rail-icon">文</span><span>文本</span></div>
+            <div class="rail-item"><span class="rail-icon">转</span><span>转场</span></div>
+            <div class="rail-item"><span class="rail-icon">滤</span><span>滤镜</span></div>
+          </nav>
+          <div class="media-panel">
+            <div class="panel-titlebar">
+              <span class="panel-title">本地素材</span>
+              <span class="tiny-control">排序</span>
+            </div>
+            <div class="media-tabs">
+              <span class="media-tab active">全部 (0)</span>
+              <span class="media-tab">视频 (0)</span>
+              <span class="media-tab">图片 (0)</span>
+              <span class="media-tab">音频 (0)</span>
+            </div>
+            <div class="media-body">
+              <div class="import-card">
+                <div class="import-plus">+</div>
+                <div class="import-title">导入素材</div>
+                <div class="import-hint">视频 / 音频 / 图片</div>
+              </div>
+            </div>
+          </div>
+          <span class="ratio-label">左侧 25.3%</span>
+        </aside>
+
+        <section class="center">
+          <div class="preview-stage">
+            <div class="preview-frame">EMPTY TIMELINE</div>
+          </div>
+          <div class="preview-controls">
+            <span>00:00:00:00&nbsp;&nbsp;|&nbsp;&nbsp;00:00:00:00</span>
+            <div class="transport"><span>◀</span><span>▶</span><span>▶|</span></div>
+            <span class="preview-actions">原始 &nbsp; 适配</span>
+          </div>
+          <span class="ratio-label">预览 49.1%</span>
+        </section>
+
+        <aside class="right">
+          <div class="right-head">
+            <span class="active">草稿参数</span>
+            <span>标记</span>
+          </div>
+          <div class="right-body">
+            <div class="details-title">详情</div>
+            <div class="detail-row">
+              <span class="detail-label">草稿名称</span>
+              <span class="detail-value">202611132021</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">保存位置</span>
+              <span class="detail-value">/Users/a1/Movies/Bcut Drafts</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">色彩空间</span>
+              <span class="detail-value">Rec.709 SDR</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">画布</span>
+              <span class="detail-value">16:9 · 1920 × 1080</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">帧率</span>
+              <span class="detail-value">30fps</span>
+            </div>
+            <button class="modify-button" type="button">修改</button>
+          </div>
+          <span class="ratio-label">右侧 25.6%</span>
+        </aside>
+      </section>
+
+      <section class="timeline">
+        <div class="timeline-toolbar">
+          <span class="tool-dot"></span>
+          <span>撤销</span>
+          <span>重做</span>
+          <span class="tool-divider"></span>
+          <span>剪切</span>
+          <span>分割</span>
+          <span>删除</span>
+          <span class="tool-divider"></span>
+          <span>吸附</span>
+          <span>录音</span>
+        </div>
+        <div class="timeline-ruler">
+          <div class="ruler-labels">
+            <span>00:00</span>
+            <span>00:20</span>
+            <span>00:40</span>
+            <span>01:00</span>
+            <span>01:20</span>
+            <span>01:40</span>
+            <span>02:00</span>
+            <span>02:20</span>
+            <span>02:40</span>
+            <span>03:00</span>
+          </div>
+        </div>
+        <div class="timeline-body">
+          <div class="track-controls">
+            <span>V1</span>
+            <span>隐藏</span>
+            <span>锁定</span>
+          </div>
+          <div class="track-placeholder">拖拽素材到这里，开始你的制作吧</div>
+        </div>
+        <div class="timeline-footer">
+          <span>添加轨道</span>
+          <span>时间线 · 30fps</span>
+        </div>
+        <span class="ratio-label">时间线 26.5%</span>
+      </section>
+    </main>
+
+    <script>
+      const root = document.documentElement;
+      const readout = document.getElementById("ratioReadout");
+      const buttons = [...document.querySelectorAll(".mode-button")];
+      const ratioToggle = document.getElementById("ratioToggle");
+
+      const readings = {
+        bcut: "25.3 / 49.1 / 25.6",
+        clypra: "22.3 / 62.2 / 15.5",
+      };
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const mode = button.dataset.mode;
+          root.dataset.layout = mode;
+          readout.textContent = readings[mode];
+          buttons.forEach((item) => item.classList.toggle("active", item === button));
+        });
+      });
+
+      ratioToggle.addEventListener("click", () => {
+        document.body.classList.toggle("show-ratios");
+        ratioToggle.classList.toggle("active");
+      });
+    </script>
+  </body>
+</html>
