@@ -32,8 +32,8 @@ export const LayoutPresetMenu: React.FC = () => {
   const presets: PresetOption[] = [
     {
       id: "default",
-      title: "Default",
-      description: "Balanced 3-column top row with full-width timeline",
+      title: "默认",
+      description: "顶部三栏均衡布局，底部通栏时间轴",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -79,8 +79,8 @@ export const LayoutPresetMenu: React.FC = () => {
     },
     {
       id: "tall-player-right",
-      title: "Right Player",
-      description: "Tall full-height player on right, media & timeline on left",
+      title: "右侧播放器",
+      description: "右侧通高播放器，左侧媒体与时间轴",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -127,8 +127,8 @@ export const LayoutPresetMenu: React.FC = () => {
     },
     {
       id: "tall-player-left",
-      title: "Left Player",
-      description: "Tall full-height player on left, editing panels on right",
+      title: "左侧播放器",
+      description: "左侧通高播放器，右侧编辑面板",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -175,8 +175,8 @@ export const LayoutPresetMenu: React.FC = () => {
     },
     {
       id: "timeline-focus",
-      title: "Timeline Focus",
-      description: "Deep timeline for complex multitrack audio & effects",
+      title: "时间轴专注",
+      description: "加深时间轴，适合复杂多轨音频与效果",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -222,8 +222,8 @@ export const LayoutPresetMenu: React.FC = () => {
     },
     {
       id: "dual-player",
-      title: "Dual Player",
-      description: "Side-by-side Source & Program monitors for footage review",
+      title: "双画面",
+      description: "源素材与节目画面并排，方便审片",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -280,8 +280,8 @@ export const LayoutPresetMenu: React.FC = () => {
     },
     {
       id: "cinema-preview",
-      title: "Cinema Preview",
-      description: "Maximized preview monitor for color grading & screening",
+      title: "影院预览",
+      description: "最大化预览监视器，适合调色与放映",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -311,8 +311,8 @@ export const LayoutPresetMenu: React.FC = () => {
     },
     {
       id: "vertical-shorts",
-      title: "Vertical / Shorts",
-      description: "Optimized for TikTok, Reels, and YouTube Shorts",
+      title: "竖屏短视频",
+      description: "针对竖屏短视频优化的工作区",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -360,8 +360,8 @@ export const LayoutPresetMenu: React.FC = () => {
     },
     {
       id: "inspector-focus",
-      title: "Inspector Focus",
-      description: "Wide properties panel for keyframing, color, and effects",
+      title: "属性聚焦",
+      description: "加宽属性面板，适合关键帧、调色与效果",
       renderIcon: () => (
         <svg
           viewBox="0 0 32 24"
@@ -398,6 +398,63 @@ export const LayoutPresetMenu: React.FC = () => {
         </svg>
       ),
     },
+    {
+      id: "bcut-workbench",
+      title: "必剪工作台",
+      description: "必剪风格 25/50/25 工作台与加深时间轴",
+      renderIcon: () => (
+        <svg
+          viewBox="0 0 32 24"
+          className="w-8 h-6 rounded border border-white/15 bg-surface-raised/60 p-0.5"
+          fill="none"
+        >
+          {/* Slim rail + media */}
+          <rect
+            x="2"
+            y="2"
+            width="3"
+            height="10"
+            rx="1"
+            className="fill-accent/40"
+          />
+          <rect
+            x="6"
+            y="2"
+            width="5"
+            height="10"
+            rx="1"
+            className="fill-accent/30"
+          />
+          {/* Center preview */}
+          <rect
+            x="12"
+            y="2"
+            width="9"
+            height="10"
+            rx="1"
+            className="fill-white/25 stroke-accent/40"
+          />
+          {/* Right props */}
+          <rect
+            x="22"
+            y="2"
+            width="8"
+            height="10"
+            rx="1"
+            className="fill-accent/40"
+          />
+          {/* Deep timeline */}
+          <rect
+            x="2"
+            y="14"
+            width="28"
+            height="8"
+            rx="1"
+            className="fill-accent/70"
+          />
+        </svg>
+      ),
+    },
   ];
 
   return (
@@ -409,10 +466,10 @@ export const LayoutPresetMenu: React.FC = () => {
             ? "bg-accent/20 border-accent/40 text-accent"
             : "bg-surface-raised/60 border-white/10 text-text-muted hover:text-text-primary hover:border-white/20 hover:bg-surface-raised"
         }`}
-        title="Switch Workspace Layout (CapCut views)"
+        title="切换工作区布局"
       >
         <LayoutGrid className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline text-[11px]">Layout</span>
+        <span className="hidden sm:inline text-[11px]">布局</span>
       </button>
 
       {isOpen && (
@@ -428,10 +485,10 @@ export const LayoutPresetMenu: React.FC = () => {
           <div className="absolute right-0 top-full mt-1.5 z-50 w-80 max-h-[85vh] overflow-y-auto scrollbar-thin rounded-xl bg-surface-floating/95 border border-border shadow-2xl backdrop-blur-xl p-2 animate-in fade-in zoom-in-95 duration-150">
             <div className="px-2 py-1.5 border-b border-white/6 mb-1">
               <div className="text-[11px] font-semibold text-text-primary uppercase tracking-wider">
-                Workspace Layouts
+                工作区布局
               </div>
               <div className="text-[10px] text-text-muted">
-                Choose your preferred editing workspace
+                选择你习惯的编辑工作区
               </div>
             </div>
 

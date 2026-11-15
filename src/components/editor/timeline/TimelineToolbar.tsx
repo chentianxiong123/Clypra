@@ -288,6 +288,7 @@ const TimelineToolbarComponent: React.FC = () => {
     <TooltipProvider>
       <div
         data-timeline-interactive="true"
+        data-timeline-toolbar="true"
         className="border-b border-timeline-toolbar-border flex items-center p-1 gap-2"
       >
         <div className="flex items-center gap-1">
@@ -475,7 +476,7 @@ const TimelineToolbarComponent: React.FC = () => {
               {isHardwareLimited && (
                 <span
                   className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"
-                  title="GPU limited"
+                  title="GPU 性能受限"
                 />
               )}
             </button>
@@ -516,18 +517,18 @@ const TimelineToolbarComponent: React.FC = () => {
                               className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0"
                               title={tier.hardwareLimitReason}
                             >
-                              Limited by GPU
+                              受 GPU 限制
                             </span>
                           )}
                           {tier.isRecommended && (
                             <span className="px-1 py-0.2 rounded text-[9px] font-medium bg-accent/15 text-accent border border-accent/25 shrink-0">
-                              Recommended
+                              推荐
                             </span>
                           )}
                         </div>
                         <span className="text-[10px] text-text-muted mt-0.5">
                           {tier.resolutionLabel}
-                          {tier.isHardwareLimited ? " · Auto-downscaled" : ""}
+                          {tier.isHardwareLimited ? " · 自动降采样" : ""}
                         </span>
                       </div>
                       {previewQuality === tier.value && (
@@ -542,7 +543,7 @@ const TimelineToolbarComponent: React.FC = () => {
                       </span>
                       {isHardwareLimited && (
                         <span className="text-amber-400 font-medium shrink-0">
-                          {is4kProject ? "4K downscaled" : "GPU constrained"}
+                          {is4kProject ? "4K 降采样" : "GPU 受限"}
                         </span>
                       )}
                     </div>
@@ -587,7 +588,7 @@ const TimelineToolbarComponent: React.FC = () => {
               aria-valuemin={TIMELINE_ZOOM_MIN}
               aria-valuemax={maxZoom}
               aria-valuenow={zoomLevel}
-              aria-valuetext={`${zoomLevel.toFixed(2)} times, ${currentTierLabel}, ${temporalDetail.label}, ${cadenceLabel} samples`}
+              aria-valuetext={`${zoomLevel.toFixed(2)} 倍，${currentTierLabel}，${temporalDetail.label}，${cadenceLabel} 样本`}
               onPointerDown={handleZoomPointerDown}
               onPointerMove={handleZoomPointerMove}
               onPointerUp={handleZoomPointerUp}

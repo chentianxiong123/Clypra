@@ -12,6 +12,7 @@ import { usePanelResize } from "@/hooks/usePanelResize";
 import { useSettingsStore } from "@/store/settingsStore";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CurveEditorModal } from "./curves/CurveEditorModal";
+import { BcutWorkbenchLayout } from "./layout/BcutWorkbenchLayout";
 
 const SafeMediaPanel: React.FC<
   React.ComponentProps<typeof EnhancedMediaPanel>
@@ -82,6 +83,7 @@ export const EditorLayout: React.FC<EditorLayoutProps> = ({
   const isDualPlayer = layoutPreset === "dual-player";
   const isCinemaPreview = layoutPreset === "cinema-preview";
   const isInspectorFocus = layoutPreset === "inspector-focus";
+  const isBcutWorkbench = layoutPreset === "bcut-workbench";
 
   // Viewport-relative helpers — evaluated at render time so they respond to
   // window resizes when the user changes screen or resizes the Tauri window.
@@ -93,9 +95,11 @@ export const EditorLayout: React.FC<EditorLayoutProps> = ({
   // Compact panel widths for presets that need narrower side panels: 18% vw, clamped [200, 300]
   const compactPanelW = Math.round(Math.min(Math.max(vw * 0.18, 200), 300));
   // Default timeline height: 30% vh, clamped [160, 400]
-  const defaultTimelineH = isTimelineFocus
-    ? Math.round(vh * 0.58)
-    : Math.round(Math.min(Math.max(vh * 0.3, 160), 400));
+  const defaultTimelineH = isBcutWorkbench
+    ? Math.round(vh * 0.521)
+    : isTimelineFocus
+      ? Math.round(vh * 0.58)
+      : Math.round(Math.min(Math.max(vh * 0.3, 160), 400));
   // Default tall player width: 32% vw, clamped [320, 600]
   const defaultTallPlayerW = Math.round(
     Math.min(Math.max(vw * 0.32, 320), 600),
@@ -103,25 +107,29 @@ export const EditorLayout: React.FC<EditorLayoutProps> = ({
 
   // Per-preset initial panel widths
   const initialSidebarWidth =
-    isTimelineFocus || isDualPlayer
-      ? compactPanelW
-      : isCinemaPreview
-        ? Math.round(Math.min(Math.max(vw * 0.15, 180), 260))
-        : isInspectorFocus
-          ? Math.round(Math.min(Math.max(vw * 0.16, 200), 280))
-          : sidebarWidth;
+    isBcutWorkbench
+      ? Math.round(Math.min(Math.max(vw * 0.253, 240), 486))
+      : isTimelineFocus || isDualPlayer
+        ? compactPanelW
+        : isCinemaPreview
+          ? Math.round(Math.min(Math.max(vw * 0.15, 180), 260))
+          : isInspectorFocus
+            ? Math.round(Math.min(Math.max(vw * 0.16, 200), 280))
+            : sidebarWidth;
   const initialPropertiesPanelWidth =
-    isTimelineFocus || isDualPlayer
-      ? compactPanelW
-      : isCinemaPreview
-        ? Math.round(Math.min(Math.max(vw * 0.15, 180), 260))
-        : isInspectorFocus
-          ? // Inspector focus: wide properties panel — 35% vw, floor at 380px
-            Math.max(
-              propertiesPanelWidth,
-              Math.round(Math.min(Math.max(vw * 0.35, 380), 560)),
-            )
-          : propertiesPanelWidth;
+    isBcutWorkbench
+      ? Math.round(Math.min(Math.max(vw * 0.256, 240), 491))
+      : isTimelineFocus || isDualPlayer
+        ? compactPanelW
+        : isCinemaPreview
+          ? Math.round(Math.min(Math.max(vw * 0.15, 180), 260))
+          : isInspectorFocus
+            ? // Inspector focus: wide properties panel — 35% vw, floor at 380px
+              Math.max(
+                propertiesPanelWidth,
+                Math.round(Math.min(Math.max(vw * 0.35, 380), 560)),
+              )
+            : propertiesPanelWidth;
 
   // Panel resize constraints — all viewport-relative so they scale with screen size
   const panelMin = Math.round(Math.max(vw * 0.16, 400)); // ~16% vw, min 280px
@@ -136,7 +144,7 @@ export const EditorLayout: React.FC<EditorLayoutProps> = ({
     handlePointerDown: handleTimelineResizerPointerDown,
     handleDoubleClick: handleTimelineDoubleClick,
   } = usePanelResize({
-    initial: isTimelineFocus ? defaultTimelineH : timelineHeight,
+    initial: isTimelineFocus || isBcutWorkbench ? defaultTimelineH : timelineHeight,
     defaultSize: defaultTimelineH,
     snapPoints: [defaultTimelineH],
     min: 160,
@@ -812,6 +820,33 @@ export const EditorLayout: React.FC<EditorLayoutProps> = ({
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (layoutPreset === "bcut-workbench") {
+    return (
+      <BcutWorkbenchLayout
+        onRequestClose={onRequestClose}
+        onAddToTimeline={handleAddToTimeline}
+        sidebarWidth={sidebarW}
+        propertiesWidth={propertiesW}
+        timelineHeight={timelineH}
+        sidebarCollapsed={sidebarCollapsed}
+        propertiesCollapsed={propertiesPanelCollapsed}
+        onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+        onToggleProperties={() =>
+          setPropertiesPanelCollapsed(!propertiesPanelCollapsed)
+        }
+        onSidebarResizerPointerDown={handleSidebarResizerPointerDown}
+        onSidebarDoubleClick={handleSidebarDoubleClick}
+        onPropertiesResizerPointerDown={handlePropertiesResizerPointerDown}
+        onPropertiesDoubleClick={handlePropertiesDoubleClick}
+        onTimelineResizerPointerDown={handleTimelineResizerPointerDown}
+        onTimelineDoubleClick={handleTimelineDoubleClick}
+        isSidebarDragging={isSidebarDragging}
+        isPropertiesDragging={isPropertiesDragging}
+        isTimelineDragging={isTimelineDragging}
+      />
     );
   }
 

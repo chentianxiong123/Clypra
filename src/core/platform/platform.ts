@@ -1,6 +1,6 @@
 import type { Project } from "@/types";
 
-export type PlatformType = "tauri" | "capacitor";
+export type PlatformType = "tauri" | "capacitor" | "web";
 
 export interface VideoMetadata {
   duration: number;
@@ -91,6 +91,11 @@ export const getPlatformType = (): PlatformType => {
   if (isCapacitor) return "capacitor";
   if (typeof (globalThis as any).process !== "undefined" && (globalThis as any).process.env?.NODE_ENV === "test") {
     return "tauri";
+  }
+  // Vite-only browser preview lane so the React shell can be iterated on
+  // without booting the Tauri runtime. Never active in production builds.
+  if (typeof import.meta !== "undefined" && Boolean((import.meta as any).env?.DEV)) {
+    return "web";
   }
   throw new Error("Unsupported platform: Clypra is built only for Tauri Desktop and Mobile/Capacitor.");
 };

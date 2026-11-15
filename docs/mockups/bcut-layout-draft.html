@@ -824,11 +824,11 @@
       }
 
       .timeline-toolbar {
-        display: flex;
+        display: grid;
+        grid-template-columns: 352px minmax(0, 1fr) 414px;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 0 14px;
+        gap: 10px;
+        padding: 0 12px;
         border-bottom: 1px solid var(--line-soft);
         color: var(--muted);
         font-size: 10px;
@@ -839,6 +839,17 @@
         align-items: center;
         gap: 7px;
         min-width: 0;
+      }
+
+      .timeline-toolbar > .toolbar-group:first-child {
+        width: 352px;
+        gap: 12px;
+        padding-left: 17px;
+      }
+
+      .timeline-toolbar > .toolbar-group:first-child .toolbar-icon:first-child {
+        width: 52px;
+        margin-right: 8px;
       }
 
       .toolbar-icon {
@@ -853,13 +864,16 @@
       }
 
       .zoom-group {
+        width: 393px;
+        justify-content: flex-end;
+        gap: 8px;
         color: var(--dim);
         font-size: 9px;
       }
 
       .zoom-scale {
         position: relative;
-        width: 92px;
+        width: 126px;
         height: 2px;
         background: var(--line);
       }
@@ -897,6 +911,21 @@
         white-space: nowrap;
       }
 
+      .toolbar-center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        color: var(--dim);
+        font-size: 9px;
+      }
+
+      .toolbar-center-label {
+        margin-left: 6px;
+        color: var(--dim);
+        white-space: nowrap;
+      }
+
       .tool-dot {
         width: 12px;
         height: 12px;
@@ -910,6 +939,10 @@
         height: 16px;
         margin: 0 4px;
         background: var(--line);
+      }
+
+      .toolbar-label {
+        display: none;
       }
 
       .timeline-ruler {
@@ -945,21 +978,103 @@
         display: grid;
         min-width: 0;
         grid-template-rows: 43.6% var(--timeline-row-h) minmax(0, 1fr);
-        padding: 0 10px;
+        padding: 0;
         border-right: 1px solid var(--line-soft);
+        background: transparent;
         color: var(--dim);
         font-size: 9px;
       }
 
       .control-meta {
         grid-row: 2;
+        position: relative;
         display: flex;
         min-height: 0;
         align-items: center;
-        justify-content: space-between;
+        gap: 5px;
+        padding-left: 18px;
         border-top: 1px solid var(--line-soft);
         border-bottom: 1px solid var(--line-soft);
         color: var(--text-soft);
+      }
+
+      .track-kind {
+        display: grid;
+        width: 26px;
+        height: 24px;
+        place-items: center;
+        color: var(--text);
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .track-actions {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .track-action {
+        display: grid;
+        width: 20px;
+        height: 22px;
+        place-items: center;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.025);
+        color: var(--text-soft);
+      }
+
+      .track-action svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .track-collapse {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        z-index: 2;
+        display: grid;
+        width: 17px;
+        height: 36px;
+        transform: translateY(-50%);
+        place-items: center;
+        padding: 0;
+        border: 1px solid var(--line-soft);
+        border-right: 0;
+        border-radius: 3px 0 0 3px;
+        background: var(--panel-raised);
+        color: var(--text-soft);
+        cursor: pointer;
+      }
+
+      .track-collapse:hover {
+        border-color: rgba(255, 255, 255, 0.16);
+        color: var(--text);
+      }
+
+      .track-collapse svg {
+        display: block;
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .toolbar-icon.is-muted {
+        color: var(--dim);
+        opacity: 0.82;
       }
 
       .track-stage {
@@ -994,7 +1109,7 @@
       .track-clip {
         position: absolute;
         top: 7px;
-        left: 12px;
+        left: 1px;
         display: flex;
         width: 240px;
         height: 44px;
@@ -1420,24 +1535,32 @@
 
       <section class="timeline">
         <div class="timeline-toolbar">
-          <div class="toolbar-group">
-            <span class="toolbar-icon" title="选择">▾</span>
-            <span class="toolbar-icon" title="分割">▌</span>
-            <span class="toolbar-icon" title="剪切">✂</span>
+          <div class="toolbar-group" aria-label="时间线左侧工具">
+            <span class="toolbar-icon" title="选择 / 分割" aria-label="选择 / 分割">▾</span>
+            <span class="toolbar-icon" title="撤销" aria-label="撤销">↶</span>
+            <span class="toolbar-icon" title="重做" aria-label="重做">↷</span>
             <span class="tool-divider"></span>
-            <span class="toolbar-icon" title="撤销">↶</span>
-            <span class="toolbar-icon" title="重做">↷</span>
-            <span class="toolbar-icon" title="删除">⌫</span>
-            <span class="tool-divider"></span>
-            <span class="toolbar-icon" title="吸附">⌗</span>
-            <span class="toolbar-icon" title="录音">●</span>
+            <span class="toolbar-icon" title="分割" aria-label="分割">╫</span>
+            <span class="toolbar-icon" title="定格" aria-label="定格">⏸</span>
+            <span class="toolbar-icon" title="倒放" aria-label="倒放">⇆</span>
+            <span class="toolbar-icon" title="镜像" aria-label="镜像">⇋</span>
+            <span class="toolbar-icon" title="添加标记" aria-label="添加标记">⌖</span>
           </div>
-          <div class="toolbar-time">00:16</div>
+          <div class="toolbar-center">
+            <span class="toolbar-icon" title="语音转文字" aria-label="语音转文字">✎</span>
+            <span class="toolbar-center-label">语音转文字</span>
+          </div>
           <div class="toolbar-group zoom-group">
-            <span class="zoom-action">−</span>
-            <span class="zoom-scale"></span>
-            <span class="zoom-action">＋</span>
-            <span class="zoom-value">50%</span>
+            <span class="toolbar-icon is-muted" title="关闭自动磁吸" aria-label="关闭自动磁吸">⌁</span>
+            <span class="toolbar-icon is-muted" title="关闭自动吸附" aria-label="关闭自动吸附">⊙</span>
+            <span class="toolbar-icon" title="打开主轨联动" aria-label="打开主轨联动">⇔</span>
+            <span class="toolbar-icon" title="打开预览线" aria-label="打开预览线">▍</span>
+            <span class="toolbar-icon" title="自适应轨道" aria-label="自适应轨道">⇕</span>
+            <span class="tool-divider"></span>
+            <span class="zoom-action" title="轨道缩小" aria-label="轨道缩小">−</span>
+            <span class="zoom-scale" title="轨道滑杆" aria-label="轨道滑杆"></span>
+            <span class="zoom-action" title="轨道放大" aria-label="轨道放大">＋</span>
+            <span class="zoom-value">100%</span>
           </div>
         </div>
         <div class="timeline-ruler">
@@ -1458,8 +1581,46 @@
         <div class="timeline-body">
           <div class="track-controls">
             <div class="control-meta">
-              <span>V1</span>
-              <span>眼</span>
+              <div class="track-actions" aria-label="V1 轨道控制">
+                <span class="track-action" title="待确认：轨道控制第一项（外观按参考图占位）" aria-label="待确认">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <path d="M7 3v18M17 3v18"></path>
+                    <path d="M3 8h4M3 16h4M17 8h4M17 16h4"></path>
+                    <path d="M10.5 9.2l4.2 2.8-4.2 2.8z" fill="currentColor" stroke="none"></path>
+                  </svg>
+                </span>
+                <span class="track-action" title="锁定轨道" aria-label="锁定轨道">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                </span>
+                <span class="track-action" title="隐藏轨道" aria-label="隐藏轨道">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2.5 12S6 5.9 12 5.9 21.5 12 21.5 12 18 18.1 12 18.1 2.5 12 2.5 12Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </span>
+                <span class="track-action" title="静音" aria-label="静音">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M11 5 6 9H2v6h4l5 4V5Z"></path>
+                    <path d="M15.5 8.3a5 5 0 0 1 0 7.4"></path>
+                  </svg>
+                </span>
+                <span class="track-action" title="设置（轨道高度、波形图占比）" aria-label="轨道设置">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.4"></circle>
+                    <circle cx="12" cy="12" r="1.4"></circle>
+                    <circle cx="19" cy="12" r="1.4"></circle>
+                  </svg>
+                </span>
+              </div>
+              <button class="track-collapse" type="button" title="收起轨道控制" aria-label="收起轨道控制">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 6 6 6-6 6"></path>
+                </svg>
+              </button>
             </div>
           </div>
           <div class="track-stage">
