@@ -5561,7 +5561,7 @@ export const NativeProgramPreview: React.FC = () => {
                 {playbackStats && clock.state === "playing" && (
                   <div className="absolute top-3 left-3 z-30 pointer-events-none flex items-center gap-2 px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-md border border-white/10 text-[11px] font-mono text-white/90 shadow-lg select-none">
                     <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>{playbackStats.fps} fps</span>
+                    <span>{playbackStats.fps} 帧/秒</span>
                     <span className="text-white/30">•</span>
                     <span>{playbackStats.avgTotalMs.toFixed(1)}ms</span>
                     <span className="text-white/30">•</span>

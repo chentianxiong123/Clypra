@@ -1055,57 +1055,57 @@ export const CLIP_PALETTE_META: Record<
   ClipPalette,
   { name: string; description: string }
 > = {
-  dark: { name: "Dark", description: "Teal video and green audio" },
-  midnight: { name: "Midnight", description: "Deep blue video and cyan audio" },
-  ocean: { name: "Ocean", description: "Cool cyan clip colours" },
-  forest: { name: "Forest", description: "Natural green and olive clips" },
+  dark: { name: "深色", description: "青蓝视频与绿色音频" },
+  midnight: { name: "午夜", description: "深蓝视频与青色音频" },
+  ocean: { name: "海洋", description: "冷调青色片段配色" },
+  forest: { name: "森林", description: "自然绿与橄榄色片段" },
   "midnight-carbon": {
-    name: "Midnight Carbon",
-    description: "Steel and sage clips",
+    name: "午夜碳黑",
+    description: "钢灰与鼠尾草色片段",
   },
   "ember-studio": {
-    name: "Ember Studio",
-    description: "Amber video and teal audio",
+    name: "余烬工作室",
+    description: "琥珀视频与青蓝音频",
   },
   "forest-console": {
-    name: "Forest Console",
-    description: "Low-contrast green clips",
+    name: "森林终端",
+    description: "低对比绿色片段",
   },
-  "slate-noir": { name: "Slate Noir", description: "Neutral slate clips" },
+  "slate-noir": { name: "深灰暗影", description: "中性石板灰片段" },
   "rose-cut": {
-    name: "Rose Cut",
-    description: "Mauve video and emerald audio",
+    name: "玫瑰切面",
+    description: "紫红视频与祖母绿音频",
   },
 };
 
 /** Human-readable metadata for each theme (used by SettingsModal) */
 export const THEME_META: Record<Theme, { name: string; description: string }> =
   {
-    dark: { name: "Dark", description: "Classic dark" },
-    midnight: { name: "Midnight", description: "Deep blue tones" },
-    ocean: { name: "Ocean", description: "Cool cyan accents" },
-    forest: { name: "Forest", description: "Natural green hues" },
+    dark: { name: "深色", description: "经典深色" },
+    midnight: { name: "午夜", description: "深蓝基调" },
+    ocean: { name: "海洋", description: "冷调青色点缀" },
+    forest: { name: "森林", description: "自然绿色调" },
     "midnight-carbon": {
-      name: "Midnight Carbon",
-      description: "Professional broadcast-grade cold precision",
+      name: "午夜碳黑",
+      description: "专业广播级冷调精准",
     },
     "ember-studio": {
-      name: "Ember Studio",
-      description: "Warm creative workspace",
+      name: "余烬工作室",
+      description: "温暖创作工作区",
     },
     "forest-console": {
-      name: "Forest Console",
-      description: "Low eye strain terminal aesthetic",
+      name: "森林终端",
+      description: "低用眼疲劳终端风格",
     },
     "slate-noir": {
-      name: "Slate Noir",
-      description: "Maximum neutrality broadcast interface",
+      name: "深灰暗影",
+      description: "极致中性广播界面",
     },
     "rose-cut": {
-      name: "Rose Cut",
-      description: "Modern approachable aesthetic",
+      name: "玫瑰切面",
+      description: "现代亲和风格",
     },
-    custom: { name: "Custom", description: "Your custom theme" },
+    custom: { name: "自定义", description: "你的自定义主题" },
   };
 
 /** Returns the raw theme color tokens for a given theme (for live previews) */
@@ -1161,8 +1161,8 @@ export const FONT_META: Record<FontFamily, { name: string; stack: string }> = {
     name: "Space Grotesk",
     stack: fontFamilies["space-grotesk"],
   },
-  system: { name: "System", stack: fontFamilies.system },
-  mono: { name: "Mono", stack: fontFamilies.mono },
+  system: { name: "系统", stack: fontFamilies.system },
+  mono: { name: "等宽", stack: fontFamilies.mono },
 };
 
 export function applyTheme(

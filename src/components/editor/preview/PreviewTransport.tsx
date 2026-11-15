@@ -224,7 +224,7 @@ export const PreviewTransport: React.FC<PreviewTransportProps> = ({
                     ? "text-text-muted cursor-not-allowed"
                     : "text-accent cursor-pointer hover:underline"
                 }`}
-                title={disabled ? undefined : "Click to jump to timecode (e.g. +10, -1:00, 01:23:00)"}
+                title={disabled ? undefined : "点击跳转到时间码（例如 +10、-1:00、01:23:00）"}
               >
                 {formatTime(currentTime)}
               </span>
@@ -252,8 +252,8 @@ export const PreviewTransport: React.FC<PreviewTransportProps> = ({
                   ? "cursor-not-allowed text-text-muted/50"
                   : "hover:bg-white/6 text-text-muted hover:text-text-primary"
               }`}
-              title={disabled ? "No clips on timeline" : "Previous frame"}
-              aria-label="Previous frame"
+              title={disabled ? "时间轴上没有片段" : "上一帧"}
+              aria-label="上一帧"
             >
               <SkipBack className="w-3.5 h-3.5" />
             </button>
@@ -266,8 +266,8 @@ export const PreviewTransport: React.FC<PreviewTransportProps> = ({
                 ? "cursor-not-allowed text-text-muted/50"
                 : "hover:bg-white/10 text-text-primary hover:shadow-sm"
             }`}
-            title={disabled ? "No clips on timeline" : isPlaying ? "Pause (Space)" : "Play (Space)"}
-            aria-label={isPlaying ? "Pause playback" : "Play playback"}
+            title={disabled ? "时间轴上没有片段" : isPlaying ? "暂停（空格）" : "播放（空格）"}
+            aria-label={isPlaying ? "暂停播放" : "开始播放"}
           >
             {isPlaying ? (
               <Pause className="w-4 h-4" />
@@ -284,8 +284,8 @@ export const PreviewTransport: React.FC<PreviewTransportProps> = ({
                   ? "cursor-not-allowed text-text-muted/50"
                   : "hover:bg-white/6 text-text-muted hover:text-text-primary"
               }`}
-              title={disabled ? "No clips on timeline" : "Next frame"}
-              aria-label="Next frame"
+              title={disabled ? "时间轴上没有片段" : "下一帧"}
+              aria-label="下一帧"
             >
               <SkipForward className="w-3.5 h-3.5" />
             </button>

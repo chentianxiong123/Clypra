@@ -144,7 +144,7 @@ const TopBarComponent: React.FC<TopBarProps> = ({ onRequestClose }) => {
 
           <LayoutPresetMenu />
 
-          <Button variant="ghost" size="icon-sm" onClick={toggleTransferModal} title="Phone Transfer (Local WiFi)" style={{ WebkitAppRegion: "no-drag", cursor: "pointer" } as React.CSSProperties}>
+          <Button variant="ghost" size="icon-sm" onClick={toggleTransferModal} title="手机传片（本地 WiFi）" style={{ WebkitAppRegion: "no-drag", cursor: "pointer" } as React.CSSProperties}>
             <Smartphone className="w-3.5 h-3.5" />
           </Button>
 

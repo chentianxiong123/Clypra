@@ -32,7 +32,7 @@ export const PlaybackQualitySelector: React.FC<PlaybackQualitySelectorProps> = (
             ? "bg-accent/15 text-accent"
             : "text-text-muted hover:text-text-primary hover:bg-white/6"
         )}
-        title="Playback quality"
+        title="播放画质"
         aria-expanded={qualityMenuOpen}
         aria-haspopup="listbox"
       >
@@ -48,23 +48,23 @@ export const PlaybackQualitySelector: React.FC<PlaybackQualitySelectorProps> = (
             {[
               {
                 value: "full",
-                label: "Full quality",
-                description: "Original video resolution",
+                label: "完整画质",
+                description: "原始视频分辨率",
               },
               {
                 value: "high",
-                label: "High quality",
-                description: "Smooth playback, no impact on exported video",
+                label: "高画质",
+                description: "流畅播放，不影响导出视频",
               },
               {
                 value: "medium",
-                label: "Medium quality",
-                description: "Smoother playback, no impact on exported video",
+                label: "中画质",
+                description: "更流畅播放，不影响导出视频",
               },
               {
                 value: "low",
-                label: "Low quality",
-                description: "Smoothest playback, no impact on exported video",
+                label: "低画质",
+                description: "最流畅播放，不影响导出视频",
               },
             ].map((q) => (
               <button

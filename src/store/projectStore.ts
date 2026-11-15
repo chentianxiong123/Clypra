@@ -1796,7 +1796,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       if (get().project) {
         try {
           await get().saveCurrentProject();
-          get().showToast("Project saved");
+          get().showToast("项目已保存");
         } catch (error) {
           get().showToast("Failed to save before closing", "error");
           throw error;
@@ -1995,7 +1995,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
           void client.clearOpfs(`${scheduledProjectId}.patches.json`);
           set({ isDirty: false });
         }
-        get().showToast("Project saved");
+        get().showToast("项目已保存");
 
         // ── Canonical Project Thumbnail Generation ───────────────────────
         try {

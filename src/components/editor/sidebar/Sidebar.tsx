@@ -25,16 +25,16 @@ import { FeaturePlaceholder } from "@/components/ui/FeaturePlaceholder";
 import { SIDEBAR_PLACEHOLDERS } from "./placeholders";
 
 const SIDEBAR_TABS = [
-  { id: "media" as const, icon: YouTubeIcon, label: "Media" },
-  { id: "audio" as const, icon: Music, label: "Audio" },
-  { id: "text" as const, icon: TextIcon, label: "Text" },
+  { id: "media" as const, icon: YouTubeIcon, label: "媒体" },
+  { id: "audio" as const, icon: Music, label: "音频" },
+  { id: "text" as const, icon: TextIcon, label: "文本" },
   // Overlays tab hidden for now
   // { id: "smart-overlays" as const, icon: Sparkles, label: "Overlays" },
-  { id: "stickers" as const, icon: Smile, label: "Stickers" },
-  { id: "effects" as const, icon: Wand2, label: "Effects" },
-  { id: "filters" as const, icon: Filter, label: "Filters" },
-  { id: "transitions" as const, icon: Shuffle, label: "Transitions" },
-  { id: "captions" as const, icon: MessageSquare, label: "Captions" },
+  { id: "stickers" as const, icon: Smile, label: "贴纸" },
+  { id: "effects" as const, icon: Wand2, label: "特效" },
+  { id: "filters" as const, icon: Filter, label: "滤镜" },
+  { id: "transitions" as const, icon: Shuffle, label: "转场" },
+  { id: "captions" as const, icon: MessageSquare, label: "字幕" },
 ] as const;
 
 export interface SidebarProps extends MediaTabProps {
@@ -74,7 +74,7 @@ const SidebarComponent: React.FC<SidebarProps> = ({
               <button
                 onClick={onToggleCollapse}
                 className="w-6 h-6 flex items-center justify-center rounded text-text-muted hover:text-accent hover:bg-white/5 transition-colors cursor-pointer"
-                title="Expand media panel"
+                title="展开媒体面板"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -118,7 +118,7 @@ const SidebarComponent: React.FC<SidebarProps> = ({
               <button
                 onClick={onToggleCollapse}
                 className="absolute right-1 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded text-text-muted hover:text-accent hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-                title="Collapse media panel"
+                title="收起媒体面板"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>

@@ -54,8 +54,8 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
         onClick={() => setIsMuted((m) => !m)}
         onWheel={handleWheel}
         className="w-6 h-6 flex items-center justify-center rounded text-text-muted hover:text-text-primary hover:bg-white/6 transition-colors cursor-pointer"
-        title={isMuted ? "Unmute" : `Mute (${volume}%) • Scroll to adjust`}
-        aria-label={isMuted ? "Unmute audio" : "Mute audio"}
+        title={isMuted ? "取消静音" : `静音（${volume}%）• 滚动调节`}
+        aria-label={isMuted ? "取消静音" : "静音"}
       >
         <VolumeIcon className="w-3.5 h-3.5" />
       </button>
@@ -72,7 +72,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
             setVolume(Number(e.target.value));
           }}
           className="w-12 h-1 bg-surface-raised rounded-full appearance-none outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent cursor-pointer"
-          title={`Volume: ${volume}%`}
+          title={`音量：${volume}%`}
         />
       </div>
 
@@ -93,7 +93,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
               setVolume(Number(e.target.value));
             }}
             className="w-16 h-1 bg-surface-raised rounded-full appearance-none outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent cursor-pointer"
-            title={`Volume: ${volume}%`}
+            title={`音量：${volume}%`}
           />
           <span className="text-[10px] text-text-muted font-mono w-7 text-right select-none">
             {isMuted ? "0%" : `${volume}%`}

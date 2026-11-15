@@ -165,7 +165,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
 
   // State
   const [preset, setPreset] = useState<ExportPreset>("1080p-fast");
-  const [outputPath, setOutputPath] = useState<string>("");
+  const [outputPath, set输出Path] = useState<string>("");
   const [phase, setPhase] = useState<ExportPhase>("configure");
   const [progress, setProgress] = useState<VideoExportProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -365,8 +365,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     setIsEditingName(false);
   }, []);
 
-  // ─── Output path picker ───────────────────────────────────────────
-  const handleSelectOutputPath = useCallback(async () => {
+  // ─── 输出 path picker ───────────────────────────────────────────
+  const handleSelect输出Path = useCallback(async () => {
     try {
       const { save } = await import("@tauri-apps/plugin-dialog");
       const ext = selectedPreset.codecValue === "prores" ? "mov" : "mp4";
@@ -374,7 +374,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         defaultPath: `${project?.name || "video"}.${ext}`,
         filters: [{ name: "Video", extensions: [ext] }],
       });
-      if (path) setOutputPath(path);
+      if (path) set输出Path(path);
     } catch (err) {
       console.error("[ExportDialog] File picker failed:", err);
     }
@@ -499,7 +499,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     abortControllerRef.current = controller;
 
     try {
-      // 1. Analyze the native zero-copy path only in Tauri. Browser and mobile
+      // 1. Analyze the native zero-copy path only in Tauri. 浏览…r and mobile
       // exports must use their platform-specific compatibility path; invoking a
       // Tauri IPC command there would turn a valid export into a false failure.
       if (platform.isTauri()) {
@@ -693,7 +693,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     setProgress(null);
     setResult(null);
     setError(null);
-    setOutputPath("");
+    set输出Path("");
   }, []);
 
   // ─── Truncated path display ────────────────────────────────────────
@@ -750,7 +750,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 <div className="flex items-center gap-2 px-1">
                   <div className="w-2 h-2 rounded-full bg-text-muted/30 animate-pulse" />
                   <span className="text-[10px] text-text-muted">
-                    Checking export engine…
+                    正在检查导出引擎…
                   </span>
                 </div>
               )}
@@ -761,13 +761,13 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                     className="text-[10px] text-text-muted truncate"
                     title={
                       cleanEngineVersion(ffmpegVersion)
-                        ? `Clypra Media Engine (Bundled · v${cleanEngineVersion(ffmpegVersion)})`
-                        : "Clypra Media Engine (Bundled)"
+                        ? `Clypra 媒体引擎（内置 · v${cleanEngineVersion(ffmpegVersion)})`
+                        : "Clypra 媒体引擎（内置)"
                     }
                   >
                     {cleanEngineVersion(ffmpegVersion)
-                      ? `Export engine ready (v${cleanEngineVersion(ffmpegVersion)})`
-                      : "Export engine ready"}
+                      ? `导出引擎就绪（v${cleanEngineVersion(ffmpegVersion)}）`
+                      : "导出引擎就绪"}
                   </span>
                 </div>
               )}
@@ -776,10 +776,10 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                   <div className="w-2 h-2 rounded-full bg-destructive mt-0.5 shrink-0" />
                   <div>
                     <span className="text-[10px] font-medium text-destructive block">
-                      Export engine unavailable
+                      导出引擎不可用
                     </span>
                     <span className="text-[9px] text-text-muted leading-tight block mt-0.5">
-                      Please restart Clypra
+                      请重启 Clypra
                     </span>
                   </div>
                 </div>
@@ -804,7 +804,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                       <div className="flex items-center justify-between py-1.5 min-h-[32px]">
                         <div className="flex items-center gap-2 text-text-muted">
                           <Film className="w-3.5 h-3.5" />
-                          <span className="text-[12px]">Name</span>
+                          <span className="text-[12px]">名称</span>
                         </div>
                         {isEditingName ? (
                           <div className="flex items-center gap-1.5 flex-1 justify-end pl-4">
@@ -831,7 +831,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                                   MAX_PROJECT_NAME_LENGTH
                               }
                               className="text-accent hover:text-accent-soft disabled:opacity-30 disabled:cursor-not-allowed p-1 rounded hover:bg-white/5 cursor-pointer flex items-center justify-center shrink-0"
-                              title="Save Name"
+                              title="保存名称"
                             >
                               <Check className="w-3.5 h-3.5" />
                             </button>
@@ -839,7 +839,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                               onClick={handleCancelRename}
                               disabled={isRenaming}
                               className="text-text-muted hover:text-text-primary disabled:opacity-30 disabled:cursor-not-allowed p-1 rounded hover:bg-white/5 cursor-pointer flex items-center justify-center shrink-0"
-                              title="Cancel"
+                              title="取消"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -851,7 +851,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                               setIsEditingName(true);
                             }}
                             className="group flex items-center gap-1.5 hover:text-accent text-[12px] font-medium text-text-primary transition-colors cursor-pointer text-right max-w-[240px] truncate"
-                            title="Click to rename project"
+                            title="点击重命名项目"
                           >
                             <span className="truncate">{project.name}</span>
                             <Pencil className="w-3.5 h-3.5 text-text-muted group-hover:text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -892,8 +892,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                       value={selectedPreset.codecLabel}
                     />
                     <DetailRow
-                      label="Quality"
-                      value={`CRF ${selectedPreset.crf} / ${selectedPreset.preset}`}
+                      label="质量档位"
+                      value={`CRF ${selectedPreset.crf} / ${selectedPreset.preset === "fast" ? "快速" : selectedPreset.preset === "slow" ? "高质" : "均衡"}`}
                     />
                     <DetailRow
                       label="Pixel Format"
@@ -912,7 +912,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                   </div>
                 </section>
 
-                {/* Output/Sharing section */}
+                {/* 输出/Sharing section */}
                 {platform.isCapacitor() ? (
                   <section>
                     <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5">
@@ -954,7 +954,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 ) : (
                   <section>
                     <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5">
-                      Output
+                      输出
                     </h3>
                     <div className="flex items-center gap-2">
                       <div
@@ -962,16 +962,16 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                       >
                         <FolderOpen className="w-3.5 h-3.5 shrink-0 text-text-muted" />
                         <span className="truncate">
-                          {displayPath || "No output file selected…"}
+                          {displayPath || "尚未选择输出文件…"}
                         </span>
                       </div>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={handleSelectOutputPath}
+                        onClick={handleSelect输出Path}
                         className="shrink-0 text-[12px]"
                       >
-                        Browse
+                        浏览…
                       </Button>
                     </div>
                   </section>
@@ -981,7 +981,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                   <section>
                     <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5 flex items-center gap-1.5">
                       <History className="w-3.5 h-3.5" />
-                      Recent Exports
+                      最近导出
                     </h3>
                     <div className="rounded-lg border border-white/6 bg-white/2 divide-y divide-white/6">
                       {recentProjectExports.map((entry) => (
@@ -996,8 +996,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                           </div>
                           <div className="mt-1 text-text-muted">
                             {entry.degradedTextEffects.length > 0
-                              ? `Base typography fallback (${entry.degradedTextEffects.length} effect${entry.degradedTextEffects.length === 1 ? "" : "s"})`
-                              : `${entry.totalFrames.toLocaleString()} frames`}
+                              ? `基础排版回退 (${entry.degradedTextEffects.length} effect${entry.degradedTextEffects.length === 1 ? "" : "s"})`
+                              : `${entry.totalFrames.toLocaleString()} 帧`}
                           </div>
                         </div>
                       ))}
@@ -1026,11 +1026,10 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                     <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
                       <p className="text-[12px] font-medium text-destructive">
-                        Export Engine Unavailable
+                        导出引擎不可用
                       </p>
                       <p className="text-[11px] text-text-muted mt-0.5 leading-relaxed">
-                        The video export engine could not be initialized. Please
-                        restart Clypra or contact support if the issue persists.
+                        无法初始化视频导出引擎。请重启 Clypra；若问题仍然存在，请联系支持。
                       </p>
                     </div>
                   </div>
@@ -1098,7 +1097,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                     {progress.currentFrame !== undefined &&
                     progress.totalFrames !== undefined ? (
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 p-3 rounded-lg border border-white/6 bg-white/1 text-[11px]">
-                        <div className="text-left text-text-muted">Frames</div>
+                        <div className="text-left text-text-muted">帧</div>
                         <div className="text-right font-medium text-text-primary tabular-nums">
                           {progress.currentFrame} / {progress.totalFrames}
                         </div>
@@ -1179,14 +1178,14 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-text-muted">Rendered Frames</span>
+                      <span className="text-text-muted">已渲染帧</span>
                       <span className="font-medium text-text-primary">
-                        {result.totalFrames} frames
+                        {result.totalFrames} 帧
                       </span>
                     </div>
                     {result.avgTimePerFrameMs > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-text-muted">Average Speed</span>
+                        <span className="text-text-muted">平均速度</span>
                         <span className="font-medium text-text-primary">
                           {(1000 / result.avgTimePerFrameMs).toFixed(1)} fps (
                           {result.avgTimePerFrameMs.toFixed(1)}ms/f)

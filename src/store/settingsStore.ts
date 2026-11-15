@@ -37,7 +37,7 @@ export const useSettingsStore = create<SettingsStore>()(
       proxyEditingEnabled: false,
       autoClearCacheOnProjectClose: false,
       // Layout — read legacy localStorage on first load, fall back to viewport-relative defaults
-      layoutPreset: "default",
+      layoutPreset: "bcut-workbench",
       sidebarWidth: (() => {
         if (typeof window === "undefined") return 300;
         const v = parseInt(
@@ -142,7 +142,7 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: "clypra-settings",
-      version: 3,
+      version: 4,
       migrate: (persistedState: unknown, version: number) => {
         const persisted = (persistedState || {}) as Partial<SettingsStore>;
 
@@ -163,6 +163,12 @@ export const useSettingsStore = create<SettingsStore>()(
           // Reset tallPlayerWidth if still at the old hardcoded default (480px)
           if (!persisted.tallPlayerWidth || persisted.tallPlayerWidth === 480)
             persisted.tallPlayerWidth = Math.round(Math.min(Math.max(vw * 0.32, 320), 600));
+        }
+
+        // v3 -> v4: make the Bcut workbench the default editor shell. Existing
+        // users who explicitly selected another preset keep their choice.
+        if (version < 4 && (!persisted.layoutPreset || persisted.layoutPreset === "default")) {
+          persisted.layoutPreset = "bcut-workbench";
         }
 
         const legacyTheme = persisted.theme;

@@ -228,20 +228,8 @@ export type I18nValue = {
 const I18nContext = createContext<I18nValue | null>(null);
 
 function initialLanguage(): AppLanguage {
-  const saved = localStorage.getItem(STORAGE_KEY) as AppLanguage | null;
-  if (saved && SUPPORTED_LANGUAGES.some((l) => l.code === saved)) {
-    return saved;
-  }
-  const nav = navigator.language.toLowerCase();
-  if (nav.startsWith("ru")) return "ru";
-  if (nav.startsWith("es")) return "es";
-  if (nav.startsWith("ja")) return "ja";
-  if (nav.startsWith("de")) return "de";
-  if (nav.startsWith("fr")) return "fr";
-  if (nav.startsWith("ko")) return "ko";
-  if (nav === "zh-cn" || nav.startsWith("zh-cn-") || nav.startsWith("zh-sg")) return "zh-CN";
-  if (nav.startsWith("zh")) return "zh-TW";
-  return "en";
+  // UI 表层统一使用简体中文；忽略浏览器语言与历史语言偏好。
+  return "zh-CN";
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {

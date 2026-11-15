@@ -1019,7 +1019,7 @@ export const PreviewDiagnosticsTab: React.FC = () => {
                       518KB Burst Rate
                     </span>
                     <span className="text-sm font-semibold text-text-primary">
-                      {pushGateResult.fullBurst.fps} FPS
+                      {pushGateResult.fullBurst.fps} 帧/秒
                     </span>
                   </div>
                 </div>

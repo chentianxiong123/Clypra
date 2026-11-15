@@ -11,7 +11,7 @@ import { KeyboardShortcutsSettings } from "@/components/settings/KeyboardShortcu
 import { refitClipsForCanvasChange } from "@/lib/timeline/refitClips";
 import { isTauriDesktop } from "@/services/updaterService";
 import { useAutoUpdater } from "@/hooks/useAutoUpdater";
-import { useI18n, SUPPORTED_LANGUAGES, AppLanguage } from "@/i18n/I18nProvider";
+import { useI18n } from "@/i18n/I18nProvider";
 import { getVersion } from "@tauri-apps/api/app";
 import { ClypraColorPicker } from "@clypra/ui-color-picker";
 import { toast } from "@/lib/toast";
@@ -25,13 +25,13 @@ interface SettingsModalProps {
 type Tab = "appearance" | "editor" | "shortcuts" | "captions" | "cache" | "diagnostics" | "about";
 
 const TABS: { id: Tab; label: string; icon: React.FC<{ className?: string }> }[] = [
-  { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "editor", label: "Editor", icon: SlidersHorizontal },
-  { id: "shortcuts", label: "Shortcuts", icon: Keyboard },
-  { id: "captions", label: "Auto-Captions", icon: Captions },
-  { id: "cache", label: "Storage & Cache", icon: HardDrive },
-  { id: "diagnostics", label: "Diagnostics", icon: Activity },
-  { id: "about", label: "About", icon: Info },
+  { id: "appearance", label: "外观", icon: Palette },
+  { id: "editor", label: "编辑器", icon: SlidersHorizontal },
+  { id: "shortcuts", label: "快捷键", icon: Keyboard },
+  { id: "captions", label: "自动字幕", icon: Captions },
+  { id: "cache", label: "存储与缓存", icon: HardDrive },
+  { id: "diagnostics", label: "诊断", icon: Activity },
+  { id: "about", label: "关于", icon: Info },
 ];
 
 // ─── Enhanced theme preview with timeline ────────────────────────────────
@@ -265,14 +265,14 @@ function CustomThemeEditor() {
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-white/6">
-        <h3 className="text-[13px] font-semibold text-text-primary">Custom Theme Editor</h3>
+        <h3 className="text-[13px] font-semibold text-text-primary">自定义主题编辑器</h3>
         {/* Import/Export buttons in header */}
         <div className="flex items-center gap-2">
-          <button onClick={handleImport} className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-surface-raised border border-white/6 text-text-muted hover:text-accent hover:border-accent/40 transition-colors" title="Import theme from JSON file">
+          <button onClick={handleImport} className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-surface-raised border border-white/6 text-text-muted hover:text-accent hover:border-accent/40 transition-colors" title="从 JSON 文件导入主题">
             <Upload className="w-3.5 h-3.5" />
             Import
           </button>
-          <button onClick={handleExport} className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-surface-raised border border-white/6 text-text-muted hover:text-accent hover:border-accent/40 transition-colors" title="Export theme to JSON file">
+          <button onClick={handleExport} className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-surface-raised border border-white/6 text-text-muted hover:text-accent hover:border-accent/40 transition-colors" title="将主题导出为 JSON 文件">
             <Download className="w-3.5 h-3.5" />
             Export
           </button>
@@ -283,18 +283,18 @@ function CustomThemeEditor() {
       <div className="flex items-center justify-between gap-3">
         {/* Base theme group */}
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-medium text-text-muted uppercase tracking-wide">Base:</span>
+          <span className="text-[10px] font-medium text-text-muted uppercase tracking-wide">基底：</span>
           <div className="relative">
             <select value={baseTheme} onChange={(e) => handleBaseThemeChange(e.target.value as Exclude<Theme, "custom">)} className="appearance-none text-[11px] pl-3 pr-8 py-1.5 rounded-md bg-surface-raised border border-white/6 text-text-primary hover:border-white/12 transition-colors cursor-pointer focus:outline-none focus:border-accent/40">
-              <option value="dark">Dark</option>
-              <option value="midnight">Midnight</option>
-              <option value="ocean">Ocean</option>
-              <option value="forest">Forest</option>
-              <option value="midnight-carbon">Midnight Carbon</option>
-              <option value="ember-studio">Ember Studio</option>
-              <option value="forest-console">Forest Console</option>
-              <option value="slate-noir">Slate Noir</option>
-              <option value="rose-cut">Rose Cut</option>
+              <option value="dark">深色</option>
+              <option value="midnight">午夜</option>
+              <option value="ocean">海洋</option>
+              <option value="forest">森林</option>
+              <option value="midnight-carbon">午夜碳黑</option>
+              <option value="ember-studio">余烬工作室</option>
+              <option value="forest-console">森林终端</option>
+              <option value="slate-noir">深灰暗影</option>
+              <option value="rose-cut">玫瑰切面</option>
             </select>
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted">
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -302,7 +302,7 @@ function CustomThemeEditor() {
               </svg>
             </div>
           </div>
-          <button onClick={handleCopyFromBase} className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-surface-raised border border-white/6 text-text-muted hover:text-text-primary hover:border-white/12 transition-colors" title="Copy all colors from selected base theme">
+          <button onClick={handleCopyFromBase} className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md bg-surface-raised border border-white/6 text-text-muted hover:text-text-primary hover:border-white/12 transition-colors" title="从所选基底主题复制全部颜色">
             <Copy className="w-3.5 h-3.5" />
             Copy
           </button>
@@ -353,7 +353,7 @@ function CustomThemeEditor() {
 
       {/* Apply button */}
       <button onClick={handleApply} className="w-full py-2 px-4 text-[12px] font-semibold rounded-lg bg-accent text-white hover:bg-accent-soft transition-colors">
-        Apply Custom Theme
+        应用自定义主题
       </button>
     </div>
   );
@@ -362,7 +362,7 @@ function CustomThemeEditor() {
 // ─── Appearance Tab ──────────────────────────────────────────────────────
 function AppearanceTab() {
   const { theme, uiTheme, clipPalette, fontFamily, customTheme, setTheme, setUiTheme, setClipPalette, setFontFamily } = useSettingsStore();
-  const { language, setLanguage, t } = useI18n();
+  const { t } = useI18n();
   const [showCustomEditor, setShowCustomEditor] = useState(false);
   const themeKeys: UiTheme[] = ["dark", "midnight", "ocean", "forest", "midnight-carbon", "ember-studio", "forest-console", "slate-noir", "rose-cut"];
   const clipPaletteKeys: ClipPalette[] = CLIP_PALETTE_IDS;
@@ -371,20 +371,11 @@ function AppearanceTab() {
   return (
     <div className="space-y-7">
       <section>
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-3">{t("settings.language.label")}</h3>
-        <SettingRow label={t("settings.language.label")} description={t("settings.language.description")}>
-          <select
-            value={language}
-            onChange={(event) => setLanguage(event.target.value as AppLanguage)}
-            aria-label={t("settings.language.label")}
-            className="px-3 py-1.5 text-[11px] rounded-lg bg-surface-raised border border-white/6 text-text-primary focus:outline-none focus:border-accent/40"
-          >
-            {SUPPORTED_LANGUAGES.map((lang) => (
-              <option key={lang.code} value={lang.code} data-no-i18n>
-                {lang.code === "en" ? lang.name : `${lang.nativeName} (${lang.name})`}
-              </option>
-            ))}
-          </select>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-3">语言</h3>
+        <SettingRow label="界面语言" description="界面固定使用简体中文">
+          <span className="px-3 py-1.5 text-[11px] rounded-lg bg-surface-raised border border-white/6 text-text-primary">
+            简体中文
+          </span>
         </SettingRow>
       </section>
 
@@ -412,8 +403,8 @@ function AppearanceTab() {
 
       <section>
         <div className="mb-3">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Clip palette</h3>
-          <p className="text-[10px] text-text-muted mt-1">Choose clip colours independently from the interface theme.</p>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">片段配色</h3>
+          <p className="text-[10px] text-text-muted mt-1">可独立于界面主题选择片段配色。</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {clipPaletteKeys.map((palette) => (
@@ -499,7 +490,7 @@ function EditorTab() {
     <div className="space-y-4">
       {/* Timeline */}
       <section className="rounded-xl bg-surface-raised/40 border border-white/5 p-4 space-y-3">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Timeline</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">时间轴</h3>
         <div className="space-y-3">
           <SettingRow label="Snap to grid" description="Clips snap to ruler ticks when dragging">
             <ToggleSwitch checked={snapToGrid} onChange={setSnapToGrid} />
@@ -557,7 +548,7 @@ function EditorTab() {
       {/* Sequence Settings */}
       {project && (
         <section className="rounded-xl bg-surface-raised/40 border border-white/5 p-4 space-y-3">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Sequence Settings</h3>
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">序列设置</h3>
           <div className="space-y-3">
             <SettingRow label="Aspect ratio" description="Canvas dimensions for export">
               <div className="flex flex-col gap-1.5">
@@ -580,7 +571,7 @@ function EditorTab() {
                     {fr.label}
                   </button>
                 ))}
-                <span className="px-2 py-1 text-[10px] text-text-muted bg-surface-raised flex items-center">fps</span>
+                <span className="px-2 py-1 text-[10px] text-text-muted bg-surface-raised flex items-center">帧/秒</span>
               </div>
             </SettingRow>
           </div>
@@ -589,7 +580,7 @@ function EditorTab() {
 
       {/* Defaults */}
       <section className="rounded-xl bg-surface-raised/40 border border-white/5 p-4 space-y-3">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Defaults</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">默认值</h3>
         <div className="space-y-3">
           <SettingRow label="Auto-save" description="Periodically save project state">
             <ToggleSwitch checked={autoSave} onChange={setAutoSave} />
@@ -601,7 +592,7 @@ function EditorTab() {
                   {fr.label}
                 </button>
               ))}
-              <span className="px-2 py-1 text-[10px] text-text-muted bg-surface-raised flex items-center">fps</span>
+              <span className="px-2 py-1 text-[10px] text-text-muted bg-surface-raised flex items-center">帧/秒</span>
             </div>
           </SettingRow>
         </div>
@@ -710,14 +701,14 @@ function AboutTab() {
       </div>
       <div>
         <h3 className="text-lg font-bold text-text-primary">Clypra</h3>
-        <p className="text-xs text-text-muted mt-1">Version {appVersion}</p>
+        <p className="text-xs text-text-muted mt-1">版本 {appVersion}</p>
       </div>
-      <p className="text-xs text-text-muted max-w-70 leading-relaxed">A modern, native video editor built with Tauri, React, and FFmpeg. Designed for speed and creative freedom.</p>
+      <p className="text-xs text-text-muted max-w-70 leading-relaxed">基于 Tauri、React 与 FFmpeg 构建的现代原生视频编辑器，为速度与创作自由而生。</p>
 
       {/* Auto-updater card */}
       <div className="w-full max-w-85 bg-linear-to-b from-white/4 to-white/1 border border-white/10 rounded-2xl p-5 flex flex-col items-center gap-4 shadow-xl backdrop-blur-md">
         <div className="flex items-center gap-2 w-full justify-between pb-3 border-b border-white/5">
-          <span className="text-xs font-semibold text-text-primary tracking-wide uppercase">Software Update</span>
+          <span className="text-xs font-semibold text-text-primary tracking-wide uppercase">软件更新</span>
           {updateStatus === "up-to-date" ? (
             <span className="flex h-2 w-2 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
@@ -733,15 +724,15 @@ function AboutTab() {
 
         <div className="flex flex-col items-center gap-1.5 w-full">
           {!isDesktop ? (
-            <p className="text-[11px] text-text-muted">Auto-updates are only available in the desktop app.</p>
+            <p className="text-[11px] text-text-muted">桌面版才支持自动更新。</p>
           ) : (
             <>
               {updateStatus === "idle" && (
                 <>
-                  <p className="text-[11px] text-text-muted mb-2">Keep Clypra running at peak performance.</p>
+                  <p className="text-[11px] text-text-muted mb-2">让 Clypra 始终保持最佳性能。</p>
                   <button onClick={handleCheckUpdate} className="flex items-center gap-1.5 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-text-primary rounded-xl text-xs font-semibold cursor-pointer shadow-sm transition-all duration-200 active:scale-95">
                     <RefreshCw className="w-3.5 h-3.5" />
-                    Check for Updates
+                    检查更新
                   </button>
                 </>
               )}
@@ -751,7 +742,7 @@ function AboutTab() {
                   <div className="relative flex items-center justify-center">
                     <div className="w-8 h-8 border-[3px] border-accent/20 border-t-accent rounded-full animate-spin"></div>
                   </div>
-                  <p className="text-xs text-text-muted">Searching for newer releases...</p>
+                  <p className="text-xs text-text-muted">正在查找新版本…</p>
                 </div>
               )}
 
@@ -760,10 +751,10 @@ function AboutTab() {
                   <div className="w-8 h-8 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center">
                     <Check className="w-4 h-4 text-green-400" />
                   </div>
-                  <p className="text-xs text-green-400 font-medium">Clypra is up to date</p>
-                  <p className="text-[10px] text-text-muted">You are currently running the latest version.</p>
+                  <p className="text-xs text-green-400 font-medium">Clypra 已是最新版本</p>
+                  <p className="text-[10px] text-text-muted">当前已是最新版本。</p>
                   <button onClick={handleCheckUpdate} className="mt-2 text-[10px] text-text-muted hover:text-text-primary transition-colors hover:underline cursor-pointer">
-                    Check again
+                    再次检查
                   </button>
                 </div>
               )}
@@ -771,47 +762,47 @@ function AboutTab() {
               {updateStatus === "available" && updateInfo && (
                 <div className="flex flex-col items-center gap-3 w-full">
                   <div className="flex flex-col items-center gap-1">
-                    <p className="text-xs text-text-primary font-bold">New Version Available</p>
+                    <p className="text-xs text-text-primary font-bold">发现新版本</p>
                     <p className="text-[10px] text-accent font-semibold">v{updateInfo.version}</p>
                   </div>
 
                   {updateInfo.body && (
                     <div className="w-full text-left">
-                      <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-1">Release Notes</p>
+                      <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider mb-1">更新说明</p>
                       <div className="text-[10px] text-text-muted max-h-20 overflow-y-auto px-2.5 py-2 w-full leading-normal border border-white/5 bg-white/2 rounded-xl scrollbar-thin">{updateInfo.body}</div>
                     </div>
                   )}
 
                   <button onClick={() => void downloadUpdate()} className="w-full py-2 bg-linear-to-r from-accent to-violet-500 hover:from-accent-hover hover:to-violet-600 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-[0_0_15px_rgba(96,165,250,0.2)] hover:shadow-[0_0_20px_rgba(96,165,250,0.4)] transition-all duration-200 active:scale-[0.98]">
-                    Download update
+                    下载更新
                   </button>
-                  <p className="text-[9px] text-text-muted">You can keep editing while the update downloads.</p>
+                  <p className="text-[9px] text-text-muted">下载期间可继续编辑。</p>
                 </div>
               )}
 
               {updateStatus === "downloading" && (
                 <div className="flex flex-col items-center gap-3 w-full py-1">
                   <div className="flex justify-between text-[11px] text-text-primary font-medium w-full">
-                    <span>Downloading update...</span>
+                    <span>正在下载更新…</span>
                     <span className="font-semibold text-accent">{downloadProgress}%</span>
                   </div>
                   <div className="w-full bg-white/5 border border-white/5 h-2 rounded-full overflow-hidden p-px">
                     <div className="bg-linear-to-r from-accent to-violet-500 h-full rounded-full transition-all duration-300" style={{ width: `${downloadProgress}%` }}></div>
                   </div>
-                  <p className="text-[9px] text-text-muted">The app will not restart until you choose to apply the update.</p>
+                  <p className="text-[9px] text-text-muted">在你选择应用更新前，应用不会重启。</p>
                 </div>
               )}
 
               {updateStatus === "downloaded" && updateInfo && (
                 <div className="flex flex-col items-center gap-3 w-full py-1">
-                  <p className="text-xs text-text-primary font-semibold">Update downloaded</p>
-                  <p className="text-[10px] text-text-muted text-center">Clypra will save your project, close the active session, and restart only when you choose to apply it.</p>
+                  <p className="text-xs text-text-primary font-semibold">更新已下载</p>
+                  <p className="text-[10px] text-text-muted text-center">Clypra 会先保存项目、关闭当前会话，并仅在你选择应用更新时重启。</p>
                   <div className="flex gap-2 w-full">
                     <button onClick={() => void applyUpdate()} className="flex-1 py-2 bg-linear-to-r from-accent to-violet-500 hover:from-accent-hover hover:to-violet-600 text-white rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 active:scale-[0.98]">
-                      Restart and update
+                      重启并更新
                     </button>
                     <button onClick={later} className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-text-muted rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200">
-                      Later
+                      稍后
                     </button>
                   </div>
                 </div>
@@ -820,7 +811,7 @@ function AboutTab() {
               {updateStatus === "applying" && (
                 <div className="flex flex-col items-center gap-3 py-2">
                   <div className="w-8 h-8 border-[3px] border-accent/20 border-t-accent rounded-full animate-spin"></div>
-                  <p className="text-xs text-text-muted">Saving project and preparing restart...</p>
+                  <p className="text-xs text-text-muted">正在保存项目并准备重启…</p>
                 </div>
               )}
 

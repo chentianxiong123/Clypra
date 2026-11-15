@@ -32,7 +32,7 @@ export const PlaybackSpeedSelector: React.FC<PlaybackSpeedSelectorProps> = ({
             ? "bg-accent/15 text-accent"
             : "text-text-muted hover:text-text-primary hover:bg-white/6"
         )}
-        title="Playback speed"
+        title="播放速度"
         aria-expanded={speedMenuOpen}
         aria-haspopup="listbox"
       >

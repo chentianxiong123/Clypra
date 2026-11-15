@@ -212,7 +212,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
           size="sm"
           className="border-dashed cursor-pointer text-accent hover:bg-accent/10 px-2.5 shrink-0"
           onClick={() => useUIStore.getState().setTransferModal(true)}
-          title="Transfer from Phone (Local WiFi)"
+          title="从手机传片（本地 WiFi）"
         >
           <Smartphone className="w-4 h-4" />
         </Button>

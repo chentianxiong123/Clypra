@@ -14,17 +14,17 @@ export const VoiceoverRecorderButton: React.FC = () => {
           ? "bg-red-500/20 text-red-400 border-red-500/40 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.4)]"
           : "bg-surface-raised border-border/60 text-text-muted hover:text-text-primary hover:border-accent/40"
       }`}
-      title={voiceoverActive ? "Stop Voiceover Recording" : "Record Live Voiceover at Playhead"}
+      title={voiceoverActive ? "停止旁白录制" : "在播放头录制实时旁白"}
     >
       {voiceoverActive ? (
         <>
           <Square className="w-3 h-3 text-red-400 fill-current" />
-          <span>Recording Voiceover...</span>
+          <span>正在录制旁白…</span>
         </>
       ) : (
         <>
           <Mic className="w-3.5 h-3.5 text-accent" />
-          <span>Record Voiceover</span>
+          <span>录制旁白</span>
         </>
       )}
     </button>

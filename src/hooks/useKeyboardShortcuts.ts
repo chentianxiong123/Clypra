@@ -404,7 +404,7 @@ export const useKeyboardShortcuts = () => {
             .saveCurrentProject()
             .then((result) => {
               if (result?.verified) {
-                toast.success("Project saved");
+                toast.success("项目已保存");
               }
             })
             .catch(() => {

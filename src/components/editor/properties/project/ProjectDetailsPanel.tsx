@@ -16,7 +16,7 @@ export const ProjectDetailsPanel: React.FC = () => {
 
   // Helper function to format aspect ratio
   const formatAspectRatio = (aspectRatio: string): string => {
-    if (aspectRatio === "original") return "Original";
+    if (aspectRatio === "original") return "原始";
     return aspectRatio; // Returns the ratio string like "16:9", "9:16", etc.
   };
 
@@ -80,12 +80,12 @@ export const ProjectDetailsPanel: React.FC = () => {
 
           <div className="flex items-start justify-between py-2 border-b border-white/5">
             <span className="text-xs text-white/60">Frame rate:</span>
-            <span className="text-xs text-white">{project.frameRate}fps</span>
+            <span className="text-xs text-white">{project.frameRate} 帧/秒</span>
           </div>
         </div>
       </div>
 
-      {/* Modify Button */}
+      {/* 修改 Button */}
       <div className="flex justify-end pt-2">
         <button
           className="px-4 py-2 text-xs font-medium text-white bg-[#2a2a2e] hover:bg-[#3a3a3e] border border-white/10 rounded transition-colors"
@@ -94,7 +94,7 @@ export const ProjectDetailsPanel: React.FC = () => {
             console.log("Open project settings");
           }}
         >
-          Modify
+          修改
         </button>
       </div>
     </div>

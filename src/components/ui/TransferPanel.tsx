@@ -192,7 +192,7 @@ function QRCodeSVG({
         ) : (
           <div className="flex flex-col items-center gap-2 text-zinc-400">
             <Loader2 className="w-6 h-6 animate-spin text-accent" />
-            <span className="text-[11px]">Generating QR…</span>
+            <span className="text-[11px]">正在生成二维码…</span>
           </div>
         )}
       </div>
@@ -207,7 +207,7 @@ function QRCodeSVG({
             <button
               onClick={copyUrl}
               className="text-text-muted hover:text-text-primary p-0.5 cursor-pointer transition-colors"
-              title="Copy URL"
+              title="复制链接"
             >
               {copied ? (
                 <CheckIcon className="w-3.5 h-3.5 text-green-400" />
@@ -673,14 +673,14 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-text-primary">
-                  Local File Sharing
+                  本机文件共享
                 </h2>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-accent/10 border border-accent/20 text-accent">
-                  WiFi Transfer
+                  WiFi 传输
                 </span>
               </div>
               <p className="text-xs text-text-muted">
-                Laptop ↔ Mobile Phone · No cloud · Full quality
+                电脑 ↔ 手机 · 无云端 · 全画质
               </p>
             </div>
           </div>
@@ -703,7 +703,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
             }`}
           >
             <Upload className="w-4 h-4" />
-            <span>Send to Phone</span>
+            <span>发送到手机</span>
             {stagedFiles.length > 0 && (
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-accent text-white font-bold">
                 {stagedFiles.length}
@@ -720,7 +720,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
             }`}
           >
             <Download className="w-4 h-4" />
-            <span>Receive from Phone</span>
+            <span>从手机接收</span>
             {consentRequest && (
               <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             )}
@@ -735,7 +735,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
             }`}
           >
             <HelpCircle className="w-4 h-4" />
-            <span>Connection Guide</span>
+            <span>连接指南</span>
           </button>
         </div>
 
@@ -746,13 +746,13 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
               <Folder className="w-4 h-4 text-accent shrink-0" />
               <div className="min-w-0">
                 <span className="text-[10px] uppercase font-bold tracking-wider text-text-muted">
-                  Save files to:
+                  保存文件到：
                 </span>
                 <p
                   className="font-mono text-xs font-semibold text-text-primary truncate"
                   title={saveDirectory}
                 >
-                  {saveDirectory || "Default: ~/Downloads/Clypra Transfers"}
+                  {saveDirectory || "默认：~/Downloads/Clypra Transfers"}
                 </p>
               </div>
             </div>
@@ -760,17 +760,17 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
               <button
                 onClick={handleOpenDirectory}
                 className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-text-primary text-[11px] font-medium border border-white/10 transition-colors cursor-pointer flex items-center gap-1"
-                title="Reveal folder in Finder / Explorer"
+                title="在 Finder / 资源管理器中显示"
               >
                 <FolderOpen className="w-3.5 h-3.5" />
-                <span>Open</span>
+                <span>打开</span>
               </button>
               <button
                 onClick={handleChangeDirectory}
                 className="px-2.5 py-1 rounded-lg bg-accent/20 hover:bg-accent text-accent hover:text-white text-[11px] font-semibold border border-accent/30 transition-colors cursor-pointer"
-                title="Choose custom folder on your system"
+                title="选择系统上的自定义文件夹"
               >
-                Change…
+                更改…
               </button>
             </div>
           </div>
@@ -782,21 +782,21 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
             <div className="flex items-center gap-2 text-sm text-yellow-400 p-4 rounded-xl bg-yellow-400/10 border border-yellow-400/20">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <span>
-                Local transfer is only available in the Clypra desktop app.
+                本地传输仅在 Clypra 桌面版中可用。
               </span>
             </div>
           ) : serverError ? (
             <div className="flex items-start gap-3 text-sm text-red-400 p-4 rounded-xl bg-red-400/10 border border-red-400/20">
               <XCircle className="w-5 h-5 mt-0.5 shrink-0" />
               <div>
-                <p className="font-semibold">Server Error</p>
+                <p className="font-semibold">服务器错误</p>
                 <p className="text-xs text-red-400/80">{serverError}</p>
               </div>
             </div>
           ) : !serverRunning ? (
             <div className="flex items-center justify-center gap-3 py-12 text-text-muted">
               <Loader2 className="w-5 h-5 animate-spin text-accent" />
-              <span>Starting transfer engine…</span>
+              <span>正在启动传输引擎…</span>
             </div>
           ) : activeTab === "send" ? (
             /* ─────────────────────────────────────────────────────────── */
@@ -822,7 +822,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                   onClick={() => setActiveTab("guide")}
                   className="shrink-0 px-2.5 py-1 rounded-lg bg-accent/20 hover:bg-accent text-accent hover:text-white text-[11px] font-semibold border border-accent/30 transition-all flex items-center gap-1 cursor-pointer"
                 >
-                  <span>View Guide</span>
+                  <span>查看指南</span>
                   <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
@@ -833,14 +833,14 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                   <QRCodeSVG
                     svg={qrCodeSvg}
                     url={serverUrl}
-                    subtitle="Scan with Phone Camera to download in mobile browser"
+                    subtitle="用手机相机扫码，在手机浏览器中下载"
                   />
 
                   {/* How to download on phone */}
                   <div className="w-full mt-3 p-3.5 rounded-xl bg-white/3 border border-white/8 space-y-1.5 text-left">
                     <h4 className="text-[11px] font-bold text-text-primary uppercase tracking-wider flex items-center gap-1.5">
                       <Download className="w-3.5 h-3.5 text-accent" />
-                      <span>How to download on phone</span>
+                      <span>如何在手机上下载</span>
                     </h4>
                     <ol className="text-xs text-text-muted space-y-1 list-decimal list-inside leading-relaxed">
                       <li>Add files on the right to stage them for your phone.</li>
@@ -854,7 +854,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                 <div className="md:col-span-7 flex flex-col gap-4">
                   <div className="flex flex-col gap-y-2">
                     <div>
-                      <h3 className="text-sm font-bold">Staged Files</h3>
+                      <h3 className="text-sm font-bold">待传文件</h3>
                       <p className="text-[11px] text-text-muted">
                         Files ready for phone download
                       </p>
@@ -864,10 +864,10 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                         <button
                           onClick={handleClearStaged}
                           className="text-[11px] flex-1 text-red-400 bg-red-800 rounded-md hover:text-red-300 p-1 cursor-pointer flex items-center justify-center gap-1"
-                          title="Clear all staged files"
+                          title="清空全部待传文件"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Clear</span>
+                          <span>清空</span>
                         </button>
                       )}
                       <button
@@ -875,7 +875,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                         className="px-3 flex-1 py-1.5 rounded-md bg-accent text-white text-xs font-semibold hover:bg-accent/90 cursor-pointer flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-accent/20"
                       >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>Add Files…</span>
+                        <span>添加文件…</span>
                       </button>
                     </div>
                   </div>
@@ -916,7 +916,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                           <button
                             onClick={() => handleUnstage(file.id)}
                             className="text-text-muted hover:text-red-400 p-1 cursor-pointer"
-                            title="Remove"
+                            title="移除"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -965,7 +965,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Laptop className="w-4 h-4 text-accent" />
-                    <h3 className="text-sm font-bold">Discovered Devices</h3>
+                    <h3 className="text-sm font-bold">发现设备</h3>
                     <span className="text-xs text-text-muted">
                       ({discoveredDevices.length})
                     </span>
@@ -1020,7 +1020,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                           className="px-2.5 py-1 rounded-lg bg-accent/20 text-accent hover:bg-accent text-xs font-semibold hover:text-white transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed shrink-0 flex items-center gap-1"
                         >
                           <Send className="w-3 h-3" />
-                          <span>Push</span>
+                          <span>推送到手机</span>
                         </button>
                       </div>
                     ))}
@@ -1052,7 +1052,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                   onClick={() => setActiveTab("guide")}
                   className="shrink-0 px-2.5 py-1 rounded-lg bg-accent/20 hover:bg-accent text-accent hover:text-white text-[11px] font-semibold border border-accent/30 transition-all flex items-center gap-1 cursor-pointer"
                 >
-                  <span>View Guide</span>
+                  <span>查看指南</span>
                   <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
@@ -1115,7 +1115,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                   <QRCodeSVG
                     svg={qrCodeSvg}
                     url={serverUrl}
-                    subtitle="Scan with Phone Camera to upload directly into Clypra"
+                    subtitle="用手机相机扫码，直接上传到 Clypra"
                   />
                 </div>
 
@@ -1123,7 +1123,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                   <div className="p-4 rounded-xl bg-white/3 border border-white/8 space-y-2">
                     <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider flex items-center gap-1.5">
                       <Upload className="w-3.5 h-3.5 text-accent" />
-                      <span>How to upload from phone</span>
+                      <span>如何从手机上传</span>
                     </h3>
                     <ol className="text-xs text-text-muted space-y-1.5 list-decimal list-inside leading-relaxed">
                       <li>Point your phone camera at the QR code.</li>
@@ -1254,7 +1254,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                                               handleOpenFile(filePath)
                                             }
                                             className="w-11 h-11 rounded-lg overflow-hidden bg-black/40 border border-white/15 shrink-0 cursor-pointer hover:opacity-85 transition-opacity relative group shadow-sm"
-                                            title="Click to view full image on PC"
+                                            title="点击在电脑上查看完整图片"
                                           >
                                             <img
                                               src={fileSrc}
@@ -1296,7 +1296,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                                             handleOpenFile(filePath)
                                           }
                                           className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-[11px] font-medium text-text-primary transition-all cursor-pointer shadow-sm active:scale-95"
-                                          title="Open and view locally on PC"
+                                          title="在电脑上本地打开并查看"
                                         >
                                           <Eye className="w-3.5 h-3.5 text-accent" />
                                           <span>
@@ -1308,7 +1308,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                                             handleShowInFolder(filePath)
                                           }
                                           className="p-1.5 rounded-lg hover:bg-white/10 border border-transparent hover:border-white/10 text-text-muted hover:text-text-primary transition-colors cursor-pointer"
-                                          title="Reveal in Finder / Explorer"
+                                          title="在 Finder / 资源管理器中显示"
                                         >
                                           <FolderOpen className="w-3.5 h-3.5" />
                                         </button>
@@ -1358,15 +1358,15 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                   <div className="flex items-center gap-2 p-2 rounded-lg bg-black/25 border border-white/5 text-[11px]">
                     <span className="text-emerald-400 font-bold text-sm">0 MB</span>
-                    <span className="text-text-muted">Mobile data used</span>
+                    <span className="text-text-muted">手机流量消耗</span>
                   </div>
                   <div className="flex items-center gap-2 p-2 rounded-lg bg-black/25 border border-white/5 text-[11px]">
                     <span className="text-sky-400 font-bold text-sm">100%</span>
-                    <span className="text-text-muted">Offline & private</span>
+                    <span className="text-text-muted">离线且私密</span>
                   </div>
                   <div className="flex items-center gap-2 p-2 rounded-lg bg-black/25 border border-white/5 text-[11px]">
                     <span className="text-amber-400 font-bold text-sm">Lossless</span>
-                    <span className="text-text-muted">Original 4K / Audio</span>
+                    <span className="text-text-muted">原始 4K / 音频</span>
                   </div>
                 </div>
               </div>
@@ -1517,7 +1517,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
               <div className="p-4 rounded-xl bg-white/2 border border-white/6 space-y-3">
                 <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider flex items-center gap-2">
                   <Info className="w-4 h-4 text-accent" />
-                  <span>Mobile Browser Tips & Warnings</span>
+                  <span>手机浏览器提示与注意</span>
                 </h4>
 
                 <div className="space-y-2.5 text-xs text-text-muted">
@@ -1549,7 +1549,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
                   onClick={() => setActiveTab("send")}
                   className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-semibold hover:bg-accent/90 transition-colors cursor-pointer shadow-md shadow-accent/20 flex items-center gap-1.5"
                 >
-                  <span>Go to Send / Receive</span>
+                  <span>前往发送 / 接收</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -1562,7 +1562,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
             <span className="font-medium text-text-primary">
-              LAN IP: {localIp || "Detecting…"}
+              局域网 IP： {localIp || "正在检测…"}
             </span>
             {interfaces.length > 1 && (
               <span className="text-[10px] text-text-muted">
@@ -1572,7 +1572,7 @@ export const TransferPanel: React.FC<TransferPanelProps> = ({
           </div>
           <div className="flex items-center gap-1.5 text-[11px]">
             <Wifi className="w-3.5 h-3.5 text-accent" />
-            <span>Port 53317 (LocalSend v2)</span>
+            <span>端口 53317（LocalSend v2）</span>
           </div>
         </div>
       </div>

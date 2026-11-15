@@ -34,7 +34,8 @@ export type LayoutPreset =
   | "dual-player"
   | "cinema-preview"
   | "vertical-shorts"
-  | "inspector-focus";
+  | "inspector-focus"
+  | "bcut-workbench";
 
 export interface SettingsStore {
   // Appearance

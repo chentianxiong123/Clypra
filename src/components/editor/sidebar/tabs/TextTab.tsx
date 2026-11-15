@@ -649,25 +649,25 @@ export const TextTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             onClick={() => handleTabChange("effects")}
             className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "effects" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
-            Text Effects
+            文字效果
           </button>
           <button
             onClick={() => handleTabChange("templates")}
             className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "templates" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
-            Templates
+            模板
           </button>
           <button
             onClick={() => handleTabChange("yours")}
             className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "yours" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
-            Favorites ({favorites.length})
+            收藏（{favorites.length}）
           </button>
           <button
             onClick={() => handleTabChange("captions")}
             className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "captions" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
-            Captions
+            字幕
           </button>
         </div>
       </div>
@@ -681,7 +681,7 @@ export const TextTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
               type="text"
               value={effectsSearch}
               onChange={(e) => setEffectsSearch(e.target.value)}
-              placeholder="Search effects…"
+              placeholder="搜索效果…"
               className="w-full bg-surface-raised/40 border border-border/40 rounded-md pl-6 pr-6 py-1 text-[11px] text-text-primary placeholder:text-text-muted/50 outline-none focus:border-accent/40 transition-colors"
             />
             {effectsSearch && (
@@ -703,15 +703,15 @@ export const TextTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           {activeTab === "yours" && (
             <div className="p-2">
               <h4 className="text-xs font-semibold text-text-muted mb-2.5 uppercase tracking-wide">
-                Favorites ({favorites.length})
+                收藏（{favorites.length}）
               </h4>
               {favorites.length === 0 ? (
                 <p className="text-xs text-text-muted/60 italic py-2 pl-1">
-                  Heart an effect or template to save it here.
+                  点亮效果或模板上的爱心，即可收藏到这里。
                 </p>
               ) : (
                 <p className="text-xs text-text-muted/60 italic py-2 pl-1">
-                  Switch to Effects or Templates to manage your favorites.
+                  切换到效果或模板页签管理收藏。
                 </p>
               )}
             </div>
