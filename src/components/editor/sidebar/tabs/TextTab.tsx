@@ -657,7 +657,7 @@ export const TextTab: React.FC<TextTabProps> = ({
             onClick={() => handleTabChange("effects")}
             className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "effects" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
-            文字效果
+            文本
           </button>
           <button
             onClick={() => handleTabChange("templates")}
@@ -675,7 +675,7 @@ export const TextTab: React.FC<TextTabProps> = ({
             onClick={() => handleTabChange("captions")}
             className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "captions" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
-            字幕
+            识别字幕
           </button>
         </div>
       </div>
@@ -727,10 +727,28 @@ export const TextTab: React.FC<TextTabProps> = ({
 
           {/* Text Effects Display Grid */}
           {activeTab === "effects" && (
-            <TextEffectGrid
-              searchQuery={effectsSearch}
-              onAddToTimeline={onAddToTimeline}
-            />
+            <div className="bcut-text-effects-body">
+              <section className="bcut-text-section">
+                <div className="bcut-text-section-label">默认</div>
+                <button
+                  type="button"
+                  className="bcut-default-text-card"
+                  onClick={() =>
+                    onAddToTimeline?.({ name: "Text", text: "CLYPRA" }, "text")
+                  }
+                >
+                  <span className="bcut-default-text-thumb">文</span>
+                  <span className="bcut-default-text-name">默认文本</span>
+                </button>
+              </section>
+              <section className="bcut-text-section">
+                <div className="bcut-text-section-label">花字</div>
+                <TextEffectGrid
+                  searchQuery={effectsSearch}
+                  onAddToTimeline={onAddToTimeline}
+                />
+              </section>
+            </div>
           )}
 
           {/* Templates Display Grid — per-category fetch via TemplateGrid */}
@@ -760,19 +778,19 @@ export const TextTab: React.FC<TextTabProps> = ({
                 <div className="space-y-3 pt-2">
                   <div>
                     <label className="text-[10px] font-semibold text-text-muted uppercase block mb-1">
-                      Language
+                      识别语言
                     </label>
                     <select className="w-full bg-surface-raised border border-border rounded-md px-2.5 py-1.5 text-text-primary text-xs outline-none">
-                      <option value="en">English (US)</option>
-                      <option value="es">Español</option>
-                      <option value="fr">Français</option>
-                      <option value="de">Deutsch</option>
+                      <option value="zh">中文（普通话）</option>
+                      <option value="en">英语（美国）</option>
+                      <option value="ja">日语</option>
+                      <option value="ko">韩语</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="text-[10px] font-semibold text-text-muted uppercase block mb-1">
-                      Filter gaps & silence
+                      过滤空白与静音
                     </label>
                     <div className="flex items-center gap-2 mt-1">
                       <input
@@ -785,7 +803,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                         htmlFor="filter-silence"
                         className="text-text-muted cursor-pointer"
                       >
-                        Automatically skip silent audio blocks
+                        自动跳过无声片段
                       </label>
                     </div>
                   </div>
@@ -795,8 +813,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                   <div className="flex items-start gap-2 p-2.5 bg-yellow-500/10 border border-yellow-500/25 rounded-lg text-yellow-200 mt-4 leading-normal">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
-                      No audio or video clips found on the timeline. Drag some
-                      media onto the timeline first to transcribe them.
+                      时间线中还没有音频或视频片段，请先把素材拖入时间线再识别。
                     </span>
                   </div>
                 ) : (
@@ -805,7 +822,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                     onClick={startCaptioning}
                   >
                     <Sparkles className="w-4 h-4" />
-                    Start Captioning
+                    开始识别
                   </Button>
                 )}
               </>
@@ -817,16 +834,16 @@ export const TextTab: React.FC<TextTabProps> = ({
                 <div className="text-center space-y-1.5">
                   <div className="font-semibold text-text-primary">
                     {captioningState === "analyzing" &&
-                      "Analyzing Audio Timeline..."}
+                      "正在分析音频时间线…"}
                     {captioningState === "transcribing" &&
-                      "Transcribing Speech (Whisper Offline)..."}
+                      "正在离线转写语音（Whisper）…"}
                     {captioningState === "aligning" &&
-                      "Aligning Word Timestamps..."}
+                      "正在对齐字词时间戳…"}
                     {captioningState === "stitching" &&
-                      "Stitching Subtitle Track..."}
+                      "正在生成字幕轨道…"}
                   </div>
                   <div className="text-[10px] text-text-muted">
-                    Please keep Clypra open. This process runs locally.
+                    请保持应用开启，此过程在本机完成。
                   </div>
                 </div>
 
@@ -848,21 +865,21 @@ export const TextTab: React.FC<TextTabProps> = ({
                 <CheckCircle2 className="w-8 h-8 text-green-500 animate-bounce" />
                 <div className="text-center space-y-1">
                   <div className="font-bold text-text-primary">
-                    Captions Generated Successfully!
+                    字幕生成成功
                   </div>
                   <div className="text-[11px] text-text-muted leading-relaxed">
-                    Created{" "}
+                    已生成{" "}
                     <span className="font-semibold text-accent-soft">
-                      {captionsCount} styled subtitle segments
+                      {captionsCount} 段字幕
                     </span>{" "}
-                    perfectly aligned with your active timeline.
+                    已按当前时间线完成对齐。
                   </div>
                 </div>
                 <Button
                   className="w-full py-2 bg-surface-raised hover:bg-surface-raised/80 text-text-primary border border-border rounded-lg active:scale-[0.98] transition-all cursor-pointer mt-4"
                   onClick={() => setCaptioningState("idle")}
                 >
-                  Caption Again
+                  重新识别
                 </Button>
               </div>
             )}

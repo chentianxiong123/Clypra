@@ -36,11 +36,118 @@ const AUDIO_CATEGORY_LABELS: Record<string, string> = {
   "ui-interface": "界面音",
 };
 
+const MOCK_AUDIO_ITEMS: AudioLibraryItem[] = [
+  {
+    id: "mock-sfx-studio",
+    name: "活全家片头",
+    category: "sound-effects",
+    author: "必剪音效",
+    duration: 8,
+    tags: ["片头", "综艺"],
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-sfx-roar",
+    name: "目力先辈咆哮",
+    category: "sound-effects",
+    author: "必剪音效",
+    duration: 13,
+    tags: ["鬼畜", "咆哮"],
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-sfx-bruh",
+    name: "Bruh",
+    category: "sound-effects",
+    author: "必剪音效",
+    duration: 4,
+    tags: ["热梗", "梗音"],
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-sfx-laugh",
+    name: "综艺爆笑音效",
+    category: "sound-effects",
+    author: "必剪音效",
+    duration: 6,
+    tags: ["综艺", "笑声"],
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-music-1",
+    name: "轻快 Vlog 开场",
+    category: "music",
+    author: "必剪音乐",
+    duration: 32,
+    tags: ["Vlog", "轻快"],
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-music-2",
+    name: "卡点鼓组",
+    category: "music",
+    author: "必剪音乐",
+    duration: 45,
+    tags: ["卡点", "鼓组"],
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-transition-1",
+    name: "Whoosh 转场",
+    category: "transitions",
+    author: "必剪音效",
+    duration: 2,
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-ambient-1",
+    name: "城市氛围底噪",
+    category: "ambient",
+    author: "必剪音效",
+    duration: 60,
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+  {
+    id: "mock-ui-1",
+    name: "界面点击",
+    category: "ui-interface",
+    author: "必剪音效",
+    duration: 1,
+    license: { type: "royalty-free", attributionRequired: false },
+    source: { provider: "本地演示", url: "" },
+    audioUrl: "",
+  },
+];
+
+const mockAudioForCategory = (category: AudioLibraryCategory) =>
+  MOCK_AUDIO_ITEMS.filter((item) => item.category === category);
+
 export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] =
-    useState<AudioLibraryCategory>("music");
-  const [items, setItems] = useState<AudioLibraryItem[]>([]);
+    useState<AudioLibraryCategory>("sound-effects");
+  const [libraryMode, setLibraryMode] = useState<"music" | "sound-effects">(
+    "sound-effects",
+  );
+  const [items, setItems] = useState<AudioLibraryItem[]>(() =>
+    mockAudioForCategory("sound-effects"),
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isNetworkError, setIsNetworkError] = useState(false);
@@ -50,6 +157,7 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
     setLoading(true);
     setError(null);
     setIsNetworkError(false);
+    setItems(mockAudioForCategory(activeCategory));
 
     AudioLibraryApi.getAudioByCategory(activeCategory)
       .then((nextItems: AudioLibraryItem[]) => {
@@ -59,14 +167,10 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         if (!cancelled) {
           const errorMessage =
             err instanceof Error ? err.message : "Failed to load audio library";
-          setError(errorMessage);
-          // Detect network errors
-          const isNetwork =
-            errorMessage.toLowerCase().includes("network") ||
-            errorMessage.toLowerCase().includes("fetch") ||
-            errorMessage.toLowerCase().includes("connection") ||
-            errorMessage.toLowerCase().includes("offline");
-          setIsNetworkError(isNetwork);
+          console.warn("[AudioTab] Using local demo audio:", errorMessage);
+          setItems(mockAudioForCategory(activeCategory));
+          setError(null);
+          setIsNetworkError(false);
         }
       })
       .finally(() => {
@@ -95,24 +199,57 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   }, [items, searchQuery]);
 
   return (
-    <>
-      <div
-        className="flex gap-1 overflow-x-auto scrollbar-none border-b border-border p-1"
-        style={{ scrollbarWidth: "none" }}
-      >
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-transparent">
+      <div className="bcut-audio-header">
+        <div className="bcut-audio-tabs" role="tablist">
+          {(
+            [
+              ["sound-effects", "音效"],
+              ["music", "音乐库"],
+            ] as const
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              role="tab"
+              aria-selected={libraryMode === mode}
+              onClick={() => {
+                setLibraryMode(mode);
+                setActiveCategory(mode);
+              }}
+              className={`bcut-audio-tab ${libraryMode === mode ? "active" : ""}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="bcut-audio-search">
+        <Search size={11} />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder={libraryMode === "music" ? "搜索音乐" : "搜索视频场景 / 元素"}
+        />
+      </div>
+
+      <div className="bcut-audio-categories">
         {AUDIO_LIBRARY_CATEGORIES.map((category) => (
           <button
             key={category}
+            type="button"
             onClick={() => setActiveCategory(category)}
-            className={`shrink-0 cursor-pointer rounded px-2 py-1 text-[11px] font-semibold capitalize transition-colors ${activeCategory === category ? "bg-accent text-white" : "text-text-muted hover:bg-surface-raised hover:text-text-primary"}`}
+            className={`${activeCategory === category ? "active" : ""}`}
           >
             {AUDIO_CATEGORY_LABELS[category] ?? category}
           </button>
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto scrollbar-thin p-1 space-y-2">
-        {loading && (
+      <div className="bcut-audio-list">
+        {loading && filteredItems.length === 0 && (
           <div className="flex items-center justify-center gap-2 py-10 text-xs text-text-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
             加载音频库…
@@ -155,7 +292,7 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             />
           ))}
       </div>
-    </>
+    </div>
   );
 };
 
@@ -249,7 +386,7 @@ const AudioItem: React.FC<AudioItemProps> = ({ item, onAddToTimeline }) => {
   return (
     <div
       onClick={handlePreview}
-      className="group flex items-center gap-3 p-1 bg-surface-raised/40 hover:bg-surface-raised/60 rounded-lg transition-colors cursor-pointer"
+      className="bcut-audio-item group flex items-center gap-3 p-1 bg-surface-raised/40 hover:bg-surface-raised/60 rounded-lg transition-colors cursor-pointer"
     >
       {/* Hidden audio element for inline streaming */}
       <audio
@@ -315,7 +452,7 @@ const AudioItem: React.FC<AudioItemProps> = ({ item, onAddToTimeline }) => {
             {isDownloadedFlag && !isDownloading && (
               <span className="flex items-center gap-1 text-[10px] text-green-400/80">
                 <CheckCircle className="w-3 h-3" />
-                Cached
+                已缓存
               </span>
             )}
             {isDownloading && (
@@ -345,7 +482,7 @@ const AudioItem: React.FC<AudioItemProps> = ({ item, onAddToTimeline }) => {
             </button>
           </TooltipTrigger>
           <TooltipContent side="top">
-            <p>{isDownloadedFlag ? "Add to Timeline" : "Download & Add"}</p>
+            <p>{isDownloadedFlag ? "添加到时间线" : "下载并添加"}</p>
           </TooltipContent>
         </Tooltip>
       </div>

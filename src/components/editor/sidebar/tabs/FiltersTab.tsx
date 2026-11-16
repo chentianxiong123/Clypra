@@ -42,11 +42,78 @@ const DEFAULT_FILTER_CATEGORIES = [
   { id: "life", name: "生活" },
 ];
 
+const FALLBACK_FILTERS: FilterAsset[] = [
+  {
+    id: "fallback-natural",
+    name: "自然",
+    type: "filter",
+    category: "essentials",
+    description: "自然原色",
+    thumbnail: "/bcut-assets/meme-oh.jpg",
+  },
+  {
+    id: "fallback-spring",
+    name: "青提",
+    type: "filter",
+    category: "portrait",
+    description: "清新青提",
+    thumbnail: "/bcut-assets/meme-green-screen.jpg",
+  },
+  {
+    id: "fallback-pink",
+    name: "粉黛",
+    type: "filter",
+    category: "portrait",
+    description: "柔和粉调",
+    thumbnail: "/bcut-assets/meme-thinking.jpg",
+  },
+  {
+    id: "fallback-klein",
+    name: "轻克莱因",
+    type: "filter",
+    category: "cinematic",
+    description: "静谧蓝调",
+    thumbnail: "/bcut-assets/meme-spongebob.jpg",
+  },
+  {
+    id: "fallback-warm",
+    name: "氛围暖调",
+    type: "filter",
+    category: "landscape",
+    description: "温暖氛围",
+    thumbnail: "/bcut-assets/meme-stage.jpg",
+  },
+  {
+    id: "fallback-autumn",
+    name: "暖秋",
+    type: "filter",
+    category: "landscape",
+    description: "秋日暖色",
+    thumbnail: "/bcut-assets/meme-happy-now.jpg",
+  },
+  {
+    id: "fallback-mono",
+    name: "告白胶片",
+    type: "filter",
+    category: "vintage",
+    description: "胶片质感",
+    thumbnail: "/bcut-assets/meme-oh.jpg",
+  },
+  {
+    id: "fallback-momo",
+    name: "干物妹",
+    type: "filter",
+    category: "aesthetic",
+    description: "宅系滤镜",
+    thumbnail: "/bcut-assets/meme-green-screen.jpg",
+  },
+];
+
 export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("essentials");
   const [categories, setCategories] = useState(DEFAULT_FILTER_CATEGORIES);
-  const [filters, setFilters] = useState<FilterAsset[]>([]);
+  const [filters, setFilters] = useState<FilterAsset[]>(FALLBACK_FILTERS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,7 +149,8 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         setFilters(data);
       } catch (err) {
         console.error(`[FiltersTab] Failed to load category ${activeCategory}:`, err);
-        setError(err instanceof Error ? err.message : "Failed to load filters");
+        setFilters(FALLBACK_FILTERS);
+        setError(null);
       } finally {
         setLoading(false);
       }
@@ -103,7 +171,7 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface/5 select-none">
       <div className="flex items-center gap-2.5 p-1 border-b border-border/50 shrink-0 bg-surface/10">
-        <div className="grow overflow-x-auto flex items-center gap-0.5 pb-0.5 whitespace-nowrap" style={{ scrollbarWidth: "none" }}>
+        <div className="bcut-skin-categories" style={{ scrollbarWidth: "none" }}>
           {categories.map((category) => (
             <button key={category.id} onClick={() => setActiveCategory(category.id)} className={`px-2 py-1 rounded text-xs font-semibold transition-all cursor-pointer shrink-0 text-[11px] hover:bg-accent/10 hover:text-accent ${activeCategory === category.id ? "bg-accent/10 text-accent" : "text-text-muted"}`}>
               {category.name}
@@ -112,19 +180,29 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         </div>
       </div>
 
+      <div className="bcut-catalog-search shrink-0">
+        <Search size={11} />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="搜索滤镜"
+        />
+      </div>
+
       <div className="grow overflow-y-auto scrollbar-thin p-1" style={{ scrollbarWidth: "none" }}>
         {error && (
           <div className="mb-3 p-3 rounded-lg border border-red-500/20 bg-red-500/5 text-red-200 flex items-start gap-2.5 text-xs">
             <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold">Failed to load filters</p>
+              <p className="font-semibold">滤镜加载失败</p>
               <p className="opacity-80 mt-0.5">{error}</p>
             </div>
           </div>
         )}
 
         {loading && filteredFilters.length === 0 ? (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
@@ -139,7 +217,7 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             <p className="opacity-60">换个分类试试</p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {filteredFilters.map((filter) => (
               <FilterCard
                 key={filter.id}
@@ -229,23 +307,23 @@ const FilterCard: React.FC<FilterCardProps> = ({ filter, isFavorite, onFavorite,
       onAddToTimeline(e);
 
       // Show success feedback
-      useProjectStore.getState().showToast(`Added ${filter.name} filter`);
+      useProjectStore.getState().showToast(`已添加 ${filter.name} 滤镜`);
     } catch (error) {
       console.error("[FilterCard] Add to timeline failed:", error);
-      useProjectStore.getState().showToast("Failed to add filter", "error");
+      useProjectStore.getState().showToast("滤镜添加失败", "error");
     } finally {
       setIsDownloading(false);
     }
   };
 
   return (
-    <div onClick={handleAddToTimeline} onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className="w-full aspect-square bg-surface-raised/40 hover:bg-surface-raised/80 border border-border/40 hover:border-accent/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+    <div onClick={handleAddToTimeline} onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className="bcut-card-landscape w-full aspect-square bg-surface-raised/40 hover:bg-surface-raised/80 border border-border/40 hover:border-accent/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
       {/* Downloading Overlay */}
       {isDownloading && (
         <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-20 pointer-events-none">
           <div className="flex flex-col items-center gap-2">
             <Loader2 className="w-8 h-8 text-accent animate-spin" />
-            <span className="text-[10px] font-semibold text-accent">Downloading...</span>
+            <span className="text-[10px] font-semibold text-accent">下载中…</span>
           </div>
         </div>
       )}

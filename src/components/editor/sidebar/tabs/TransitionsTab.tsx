@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Wand2, Plus, AlertCircle } from "lucide-react";
+import { Wand2, Plus, AlertCircle, Search } from "lucide-react";
 import type { TabProps } from "../types";
 import { useProjectStore } from "@/store/projectStore";
 import { useTimelineStore } from "@/store/timelineStore";
@@ -28,11 +28,104 @@ const TRANSITION_CATEGORIES = [
 
 type TransitionCategory = (typeof TRANSITION_CATEGORIES)[number]["id"];
 
+const FALLBACK_TRANSITIONS: TransitionAsset[] = [
+  {
+    id: "fallback-fold",
+    name: "折叠翻页",
+    type: "transition",
+    category: "geometric",
+    description: "折叠翻页过渡",
+    thumbnail: "/bcut-assets/meme-oh.jpg",
+    preview: "",
+    renderer: "fold",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+  {
+    id: "fallback-blackout",
+    name: "黑场过渡",
+    type: "transition",
+    category: "geometric",
+    description: "黑场过渡",
+    thumbnail: "/bcut-assets/meme-green-screen.jpg",
+    preview: "",
+    renderer: "blackout",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+  {
+    id: "fallback-crossfade",
+    name: "交叉淡化",
+    type: "transition",
+    category: "geometric",
+    description: "交叉淡化",
+    thumbnail: "/bcut-assets/meme-thinking.jpg",
+    preview: "",
+    renderer: "crossfade",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+  {
+    id: "fallback-blur",
+    name: "模糊转场",
+    type: "transition",
+    category: "geometric",
+    description: "模糊转场",
+    thumbnail: "/bcut-assets/meme-spongebob.jpg",
+    preview: "",
+    renderer: "blur",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+  {
+    id: "fallback-radial",
+    name: "放射转场",
+    type: "transition",
+    category: "geometric",
+    description: "放射转场",
+    thumbnail: "/bcut-assets/meme-stage.jpg",
+    preview: "",
+    renderer: "radial",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+  {
+    id: "fallback-push",
+    name: "推镜转场",
+    type: "transition",
+    category: "geometric",
+    description: "推镜转场",
+    thumbnail: "/bcut-assets/meme-happy-now.jpg",
+    preview: "",
+    renderer: "push",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+  {
+    id: "fallback-wobble",
+    name: "花式晃动",
+    type: "transition",
+    category: "geometric",
+    description: "花式晃动转场",
+    thumbnail: "/bcut-assets/meme-oh.jpg",
+    preview: "",
+    renderer: "wobble",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+  {
+    id: "fallback-pull",
+    name: "推拉晃动",
+    type: "transition",
+    category: "geometric",
+    description: "推拉晃动转场",
+    thumbnail: "/bcut-assets/meme-green-screen.jpg",
+    preview: "",
+    renderer: "pull",
+    duration: { min: 200, max: 1200, default: 500, step: 100 },
+  },
+];
+
 export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [activeCategory, setActiveCategory] = useState<TransitionCategory>("geometric");
-  const [transitions, setTransitions] = useState<TransitionAsset[]>([]);
+  const [transitions, setTransitions] =
+    useState<TransitionAsset[]>(FALLBACK_TRANSITIONS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Get selection state from stores
   const selectedClipIds = useUIStore((s) => s.selectedClipIds);
@@ -50,7 +143,8 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         setTransitions(data);
       } catch (err) {
         console.error(`[TransitionsTab] Failed to load category ${activeCategory}:`, err);
-        setError(err instanceof Error ? err.message : "Failed to load transitions");
+        setTransitions(FALLBACK_TRANSITIONS);
+        setError(null);
       } finally {
         setLoading(false);
       }
@@ -60,7 +154,15 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   }, [activeCategory]);
 
   // Filter transitions based on category
-  const filteredTransitions = useMemo(() => transitions, [transitions]);
+  const filteredTransitions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return transitions;
+    return transitions.filter(
+      (transition) =>
+        transition.name.toLowerCase().includes(query) ||
+        transition.description?.toLowerCase().includes(query),
+    );
+  }, [transitions, searchQuery]);
 
   // Check if transition can be applied: requires 2 selected clips OR playhead at a cut
   const canApplyTransition = useMemo(() => {
@@ -93,7 +195,7 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface/5 select-none">
       {/* Header with category tabs */}
       <div className="flex items-center gap-2.5 p-1 border-b border-border/50 shrink-0 bg-surface/10">
-        <div className="grow overflow-x-auto flex items-center gap-2 pb-0.5 whitespace-nowrap" style={{ scrollbarWidth: "none" }}>
+        <div className="bcut-skin-categories" style={{ scrollbarWidth: "none" }}>
           {TRANSITION_CATEGORIES.map((category) => (
             <button key={category.id} onClick={() => setActiveCategory(category.id)} className={`px-2 py-1 rounded text-xs font-semibold transition-all cursor-pointer shrink-0 hover:bg-accent/10 hover:text-accent ${activeCategory === category.id ? "bg-accent/10 text-accent" : "text-text-muted"}`}>
               {category.label}
@@ -102,20 +204,30 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         </div>
       </div>
 
+      <div className="bcut-catalog-search shrink-0">
+        <Search size={11} />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="搜索转场"
+        />
+      </div>
+
       {/* Content area */}
       <div className="grow overflow-y-auto scrollbar-thin p-1" style={{ scrollbarWidth: "none" }}>
         {error && (
           <div className="mb-3 p-3 rounded-lg border border-red-500/20 bg-red-500/5 text-red-200 flex items-start gap-2.5 text-xs">
             <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold">Failed to load transitions</p>
+              <p className="font-semibold">转场加载失败</p>
               <p className="opacity-80 mt-0.5">{error}</p>
             </div>
           </div>
         )}
 
         {loading && filteredTransitions.length === 0 ? (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
@@ -130,7 +242,7 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             <p className="opacity-60">换个分类试试</p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {filteredTransitions.map((transition) => (
               <TransitionCard key={transition.id} transition={transition} onAddToTimeline={() => onAddToTimeline?.(transition as any, "transitions")} disabled={!canApplyTransition} />
             ))}
@@ -183,11 +295,11 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
     e.stopPropagation();
     if (disabled) return;
     onAddToTimeline();
-    useProjectStore.getState().showToast(`Added ${transition.name} transition`);
+    useProjectStore.getState().showToast(`已添加 ${transition.name} 转场`);
   };
 
   const cardContent = (
-    <div onMouseEnter={() => !disabled && setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className={`w-full aspect-square bg-surface-raised/40 border border-border/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group shadow-[0_4px_16px_rgba(0,0,0,0.3)] ${disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-surface-raised/80 hover:border-accent/40 cursor-pointer"}`}>
+    <div onMouseEnter={() => !disabled && setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className={`bcut-card-landscape w-full aspect-square bg-surface-raised/40 border border-border/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group shadow-[0_4px_16px_rgba(0,0,0,0.3)] ${disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-surface-raised/80 hover:border-accent/40 cursor-pointer"}`}>
       {/* Premium Badge - top-left, appears on hover */}
       {transition.isPremium && !disabled && (
         <button className={`absolute top-1 left-1 p-1 rounded-full bg-surface/40 hover:bg-surface/60 border border-border/50 transition-all duration-200 z-10 ${isHovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`}>
@@ -227,7 +339,7 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
       <Tooltip>
         <TooltipTrigger asChild>{cardContent}</TooltipTrigger>
         <TooltipContent side="top" className="text-xs">
-          Select two adjacent clips or place playhead at a cut
+          选中两个相邻片段，或将播放头置于剪切点
         </TooltipContent>
       </Tooltip>
     );

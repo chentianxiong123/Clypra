@@ -76,7 +76,7 @@ export function EffectsPanel({ onAddToTimeline }: EffectsPanelProps) {
         <div className="w-[2px] h-full bg-accent" />
 
         {/* Category Pills - Scrollable */}
-        <div className="flex gap-1 overflow-x-auto scrollbar-none" style={{ scrollbarWidth: "none" }}>
+        <div className="bcut-skin-categories" style={{ scrollbarWidth: "none" }}>
           {activeTab === "video" &&
             VIDEO_EFFECT_CATEGORIES.map((cat) => (
               <button key={cat.id} onClick={() => setSelectedCategory(cat.id)} className={`shrink-0 cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold transition-colors flex items-center hover:bg-accent/10 hover:text-accent ${selectedCategory === cat.id ? "bg-accent/10 text-accent" : "text-text-muted"}`}>

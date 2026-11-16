@@ -35,6 +35,38 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
 
   const loadEffects = async () => {
     setLoading(true);
+
+    // Show the local renderer registry right away so a slow remote catalog
+    // never leaves the panel on an empty spinner.
+    try {
+      const { getEffectsByCategory } = await import("@clypra-studio/engine");
+      const localCategoryEffects = getEffectsByCategory(
+        selectedCategory as any,
+      );
+      if (
+        Array.isArray(localCategoryEffects) &&
+        localCategoryEffects.length > 0
+      ) {
+        setEffects(
+          localCategoryEffects.map((effect: any) => ({
+            id: effect.renderer ?? effect.id,
+            name: effect.name,
+            category: effect.category,
+            description: effect.description,
+            defaultParams: effect.params ?? effect.defaultParams,
+            parameterSchema: effect.parameterSchema,
+            tags: effect.tags,
+            premium: effect.premium ?? effect.isPremium,
+          })),
+        );
+      }
+    } catch (fallbackError) {
+      console.warn(
+        "[RendererEffectsBrowser] Local registry unavailable:",
+        fallbackError,
+      );
+    }
+
     try {
       // Load effects from API by category
       const categoryEffects = await VideoEffectsApi.getRendererEffectsByCategory(selectedCategory);
@@ -133,7 +165,7 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
     <div className="flex flex-col h-full bg-transparent">
       {/* Effects Grid */}
       <div className="flex-1 overflow-y-auto p-1.5 scrollbar-thin">
-        {loading ? (
+        {loading && effects.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-10 text-xs text-text-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
             加载特效中…
@@ -142,10 +174,10 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
           <div className="rounded-lg border border-border bg-surface-raised/40 p-4 text-center">
             <Smile className="mx-auto mb-2 h-5 w-5 text-text-muted" />
             <p className="text-xs font-semibold text-text-primary">暂无匹配特效</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-text-muted">Try a different search or category</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-text-muted">换个搜索词或分类试试</p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {filteredEffects.map((effect: EffectMetadata) => (
               <EffectCard
                 key={effect.id}
@@ -201,13 +233,13 @@ function EffectCard({ effect, previewUrl, isFavorite, isDownloaded, isDownloadin
   }, [isHovered, previewUrl]);
 
   return (
-    <div onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className="w-full aspect-square bg-surface-raised/40 hover:bg-surface-raised/80 border border-border/40 hover:border-accent/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+    <div onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className="bcut-card-landscape w-full aspect-square bg-surface-raised/40 hover:bg-surface-raised/80 border border-border/40 hover:border-accent/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
       {/* Downloading Overlay */}
       {isDownloading && (
         <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-20 pointer-events-none">
           <div className="flex flex-col items-center gap-2">
             <div className="w-8 h-8 rounded-full border-3 border-accent border-t-transparent animate-spin" />
-            <span className="text-[10px] font-semibold text-accent">Downloading...</span>
+            <span className="text-[10px] font-semibold text-accent">下载中…</span>
           </div>
         </div>
       )}
@@ -236,7 +268,7 @@ function EffectCard({ effect, previewUrl, isFavorite, isDownloaded, isDownloadin
                 onDownloadPreview();
               }}
               className="p-1.5 bg-white/20 backdrop-blur-sm rounded-full hover:bg-white/30 text-white transition-colors"
-              title="Download animated preview"
+              title="下载动效预览"
             >
               <Download size={12} />
             </button>

@@ -42,6 +42,10 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   // Initialize stickers cache and seed starters
   useEffect(() => {
     useStickersStore.getState().initializeCache();
+    const starters = StickersApi.getOfflineFallback();
+    if (starters.length > 0) {
+      setStickers((current) => (current.length > 0 ? current : starters));
+    }
   }, []);
 
   // Fetch stickers from API
@@ -142,10 +146,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
       </div>
 
       {/* Category Pills */}
-      <div
-        className="flex gap-1 overflow-x-auto scrollbar-none border-b border-border/40 p-1 shrink-0"
-        style={{ scrollbarWidth: "none" }}
-      >
+      <div className="bcut-sticker-categories" style={{ scrollbarWidth: "none" }}>
         <button
           key={ALL_CATEGORY}
           onClick={() => setActiveCategory(ALL_CATEGORY)}
