@@ -122,12 +122,12 @@ const RAIL_ITEMS = [
 ] as const;
 
 const MEME_CARDS = [
-  { name: "孙悟空 变装", tone: "green" },
-  { name: "摆手三连", tone: "photo" },
-  { name: "啊哈哈哈哈哈", tone: "pale" },
-  { name: "震惊猫猫", tone: "" },
-  { name: "大运赛场名场面", tone: "photo" },
-  { name: "开饭了开饭了", tone: "green" },
+  { name: "OH 震惊", thumb: "/bcut-assets/meme-oh.jpg" },
+  { name: "绿幕人物", thumb: "/bcut-assets/meme-green-screen.jpg" },
+  { name: "陷入沉思", thumb: "/bcut-assets/meme-thinking.jpg" },
+  { name: "海绵宝宝 开心", thumb: "/bcut-assets/meme-spongebob.jpg" },
+  { name: "舞台 Live", thumb: "/bcut-assets/meme-stage.jpg" },
+  { name: "你现在开心了吧", thumb: "/bcut-assets/meme-happy-now.jpg" },
 ];
 
 const MemePanel: React.FC = () => (
@@ -147,7 +147,9 @@ const MemePanel: React.FC = () => (
     <div className="bcut-meme-grid">
       {MEME_CARDS.map((card) => (
         <button type="button" className="bcut-meme-card" key={card.name}>
-          <div className={`bcut-meme-thumb ${card.tone}`} />
+          <div className="bcut-meme-thumb">
+            <img src={card.thumb} alt={card.name} loading="lazy" />
+          </div>
           <div className="bcut-meme-name">{card.name}</div>
         </button>
       ))}

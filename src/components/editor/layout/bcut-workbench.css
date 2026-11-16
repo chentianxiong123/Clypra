@@ -252,22 +252,11 @@
     var(--bcut-workbench-raised);
 }
 
-.bcut-meme-thumb.green {
-  background:
-    linear-gradient(160deg, transparent 46%, rgba(0, 0, 0, 0.28) 47% 100%),
-    #89f30d;
-}
-
-.bcut-meme-thumb.photo {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 34%),
-    linear-gradient(25deg, #2b2524, #78695c 52%, #242829);
-}
-
-.bcut-meme-thumb.pale {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.4), transparent 35%),
-    #a9a59c;
+.bcut-meme-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .bcut-meme-thumb::after {
