@@ -342,6 +342,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                     className={`bcut-rail-item ${activeRail === item.id ? "active" : ""}`}
                     onClick={() => {
                       setActiveRail(item.id);
+                      setRailExpanded(false);
                       if (item.id === "text") {
                         setTextPanelSection("effects");
                       }
@@ -356,7 +357,11 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
               })}
             <button
               type="button"
-              className={`bcut-rail-more ${railExpanded ? "active" : ""}`}
+              className={`bcut-rail-more ${
+                railExpanded || RAIL_ITEMS.slice(5).some((item) => item.id === activeRail)
+                  ? "active"
+                  : ""
+              }`}
               onClick={() => setRailExpanded((expanded) => !expanded)}
               title={railExpanded ? "收起更多面板" : "更多面板"}
               aria-label={railExpanded ? "收起更多面板" : "更多面板"}
