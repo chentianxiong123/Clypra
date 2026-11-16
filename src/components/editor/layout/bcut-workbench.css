@@ -371,6 +371,25 @@
   color: var(--bcut-workbench-text);
 }
 
+.bcut-transport button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 50%;
+  background: var(--bcut-workbench-raised);
+  color: var(--bcut-workbench-muted);
+  cursor: pointer;
+}
+
+.bcut-transport button:hover,
+.bcut-transport button.active {
+  border-color: rgba(224, 93, 133, 0.5);
+  color: var(--bcut-workbench-accent);
+}
+
 .bcut-preview-actions {
   justify-self: end;
   color: var(--bcut-workbench-dim);
@@ -407,6 +426,9 @@
 
 .bcut-clip-tab {
   position: relative;
+  padding: 0 2px;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 
@@ -440,6 +462,153 @@
   overflow: auto;
   color: var(--bcut-workbench-muted);
   font-size: 8px;
+}
+
+.bcut-properties-empty-state {
+  display: grid;
+  place-items: center;
+  color: var(--bcut-workbench-dim);
+  text-align: center;
+}
+
+.bcut-property-slider-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+}
+
+.bcut-property-slider-row input[type="range"] {
+  width: 100%;
+  height: 2px;
+  accent-color: var(--bcut-workbench-accent);
+  cursor: pointer;
+}
+
+.bcut-property-slider-row b {
+  color: var(--bcut-workbench-text);
+  font-size: 8px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.bcut-property-coord-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.bcut-property-coord-grid label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+}
+
+.bcut-property-coord-grid input {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 3px;
+  background: #0d0e13;
+  color: var(--bcut-workbench-text);
+  font-size: 9px;
+  text-align: right;
+  outline: none;
+}
+
+.bcut-mirror-options button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.bcut-mirror-options button:hover {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-mirror-options button.active {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-property-button-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0;
+}
+
+.bcut-property-action {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 3px;
+  background: var(--bcut-workbench-raised);
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.bcut-property-action:hover:not(:disabled) {
+  background: var(--bcut-workbench-raised-2);
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-property-action.active {
+  border-color: rgba(224, 93, 133, 0.5);
+  background: rgba(224, 93, 133, 0.14);
+  color: var(--bcut-workbench-accent);
+}
+
+.bcut-property-action:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.bcut-property-note {
+  padding: 16px 0;
+  color: var(--bcut-workbench-dim);
+  font-size: 9px;
+}
+
+.bcut-property-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.bcut-property-info > div {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 8px;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+}
+
+.bcut-property-info b {
+  overflow: hidden;
+  color: var(--bcut-workbench-text);
+  font-size: 8px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  word-break: break-all;
+}
+
+.bcut-property-path {
+  white-space: normal;
 }
 
 .bcut-property-tabs {
@@ -1088,11 +1257,25 @@
 .bcut-shell-tool-center {
   display: flex;
   height: 18px;
-  justify-self: center;
   align-items: center;
+  padding: 0;
+  border: 0;
+  justify-self: center;
   gap: 0;
+  background: none;
   color: var(--bcut-workbench-dim);
   font-size: 9px;
+  cursor: pointer;
+}
+
+.bcut-shell-tool-center:hover,
+.bcut-shell-tool-center.active {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-shell-tool-center.active .bcut-shell-tool-center-icon {
+  background: rgba(224, 93, 133, 0.16);
+  color: var(--bcut-workbench-accent);
 }
 
 .bcut-shell-tool-center-icon {
@@ -1184,6 +1367,17 @@
 .bcut-shell-track-btn:hover {
   color: var(--bcut-workbench-text);
   background: rgba(255, 255, 255, 0.1);
+}
+
+.bcut-shell-track-btn.active {
+  border-color: rgba(224, 93, 133, 0.55);
+  background: rgba(224, 93, 133, 0.16);
+  color: var(--bcut-workbench-accent);
+}
+
+.bcut-shell-track-btn:disabled {
+  cursor: default;
+  opacity: 0.35;
 }
 
 .bcut-shell-track-btn:nth-child(1) {

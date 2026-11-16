@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {
-  ChevronRight,
   Flame,
   FolderOpen,
   Library,
@@ -8,6 +7,7 @@ import {
   Type,
   RefreshCw,
   Play,
+  Pause,
   SkipBack,
   SkipForward,
 } from "lucide-react";
@@ -17,16 +17,25 @@ import { PreviewPanel } from "../preview/PreviewPanel";
 import { Timeline } from "../timeline/Timeline";
 import { CurveEditorModal } from "../curves/CurveEditorModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { usePlaybackClock } from "@/hooks/usePlaybackClock";
+import {
+  usePlaybackClock,
+  usePlaybackStatus,
+  useTransportControls,
+} from "@/hooks/usePlaybackClock";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useProjectStore } from "@/store/projectStore";
 import { useUIStore } from "@/store/uiStore";
 import { formatEditorTimecode } from "@/lib/media/projectThumbnail";
 import { BcutEmptyTimeline } from "./BcutEmptyTimeline";
 import {
+  BcutPropertiesPanel,
+  type BcutInspectorTab,
+} from "./BcutPropertiesPanel";
+import {
   BcutTimelineToolbar,
   BcutTrackControlContent,
 } from "./BcutTimelineToolbar";
+import type { TextTabSection } from "../sidebar/types";
 import "./bcut-workbench.css";
 
 type PointerHandler = (e: React.PointerEvent) => void;
@@ -73,83 +82,6 @@ const SafeTimeline: React.FC = () => (
     <Timeline />
   </ErrorBoundary>
 );
-
-const PROPERTY_ROWS = [
-  { label: "不透明度", value: "100%" },
-  { label: "缩放", value: "100%" },
-  { label: "坐标", value: "0, 0" },
-  { label: "旋转", value: "0°" },
-] as const;
-
-const BcutPropertiesMock: React.FC<{
-  collapsed: boolean;
-  onExpand: () => void;
-}> = ({ collapsed, onExpand }) => {
-  const [page, setPage] = useState<"basic" | "mask" | "matting">("basic");
-
-  if (collapsed) {
-    return (
-      <div className="bcut-properties-collapsed">
-        <button
-          type="button"
-          aria-label="展开属性面板"
-          title="展开属性面板"
-          onClick={onExpand}
-        >
-          <ChevronRight size={13} />
-        </button>
-        <span>片段属性</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="bcut-properties-mock">
-      <div className="bcut-property-tabs">
-        {(["basic", "mask", "matting"] as const).map((id) => (
-          <button
-            key={id}
-            type="button"
-            className={page === id ? "active" : ""}
-            onClick={() => setPage(id)}
-          >
-            {id === "basic" ? "基础" : id === "mask" ? "蒙版" : "抠图"}
-          </button>
-        ))}
-      </div>
-
-      {page === "basic" ? (
-        <>
-          {PROPERTY_ROWS.map((row) => (
-            <div className="bcut-property-row" key={row.label}>
-              <span>{row.label}</span>
-              <span className="bcut-property-line" />
-              <span className="bcut-property-number">{row.value}</span>
-            </div>
-          ))}
-          <div className="bcut-property-row">
-            <span>镜像</span>
-            <span className="bcut-mirror-options">
-              <span className="active">无</span>
-              <span>水平</span>
-              <span>垂直</span>
-            </span>
-          </div>
-          <div className="bcut-property-section-gap" />
-          <div className="bcut-property-section-label">画面裁切</div>
-          <div className="bcut-property-reason-row">画布中 x0 / 0</div>
-          <button type="button" className="bcut-modify-button">
-            修改
-          </button>
-        </>
-      ) : (
-        <div className="bcut-property-empty">
-          {page === "mask" ? "蒙版" : "抠图"}
-        </div>
-      )}
-    </div>
-  );
-};
 
 function formatMockDuration(seconds?: number): string {
   if (!seconds || seconds <= 0) return "0:00";
@@ -244,11 +176,24 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
   isTimelineDragging,
 }) => {
   const [activeRail, setActiveRail] = useState("meme");
+  const [inspectorTab, setInspectorTab] =
+    useState<BcutInspectorTab>("basic");
+  const [textPanelSection, setTextPanelSection] =
+    useState<TextTabSection>("effects");
   const clock = usePlaybackClock();
+  const { isPlaying } = usePlaybackStatus();
+  const transport = useTransportControls();
   const tracks = useTimelineStore((s) => s.tracks);
   const clips = useTimelineStore((s) => s.clips);
   const hasTracks = tracks.length > 0;
   const activeRailItem = RAIL_ITEMS.find((item) => item.id === activeRail);
+  const captioningActive =
+    activeRail === "text" && textPanelSection === "captions";
+  const openCaptioning = () => {
+    setActiveRail("text");
+    setTextPanelSection("captions");
+    if (sidebarCollapsed) onToggleSidebar();
+  };
 
   // Bcut opens with the first clip selected so the inspector shows the
   // clip property page instead of the empty project details fallback.
@@ -292,7 +237,12 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                   key={item.id}
                   type="button"
                   className={`bcut-rail-item ${activeRail === item.id ? "active" : ""}`}
-                  onClick={() => setActiveRail(item.id)}
+                  onClick={() => {
+                    setActiveRail(item.id);
+                    if (item.id === "text") {
+                      setTextPanelSection("effects");
+                    }
+                  }}
                 >
                   <span className="bcut-rail-icon">
                     <Icon size={12} />
@@ -323,6 +273,9 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                 width={sidebarCollapsed ? 44 : undefined}
                 collapsed={sidebarCollapsed}
                 onToggleCollapse={onToggleSidebar}
+                textInitialSection={
+                  activeRail === "text" ? textPanelSection : undefined
+                }
               />
             )}
           </div>
@@ -352,9 +305,41 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
               {formatEditorTimecode(clock.duration)}
             </span>
             <div className="bcut-transport">
-              <SkipBack size={12} />
-              <Play size={12} />
-              <SkipForward size={12} />
+              <button
+                type="button"
+                title="后退 5 秒"
+                aria-label="后退 5 秒"
+                onClick={() =>
+                  transport.seek(
+                    Math.max(0, clock.time - 5),
+                    { source: "bcut-skip-back", mode: "seek" },
+                  )
+                }
+              >
+                <SkipBack size={12} />
+              </button>
+              <button
+                type="button"
+                title={isPlaying ? "暂停" : "播放"}
+                aria-label={isPlaying ? "暂停" : "播放"}
+                className={isPlaying ? "active" : ""}
+                onClick={transport.togglePlayback}
+              >
+                {isPlaying ? <Pause size={12} /> : <Play size={12} />}
+              </button>
+              <button
+                type="button"
+                title="前进 5 秒"
+                aria-label="前进 5 秒"
+                onClick={() =>
+                  transport.seek(
+                    Math.min(clock.duration, clock.time + 5),
+                    { source: "bcut-skip-forward", mode: "seek" },
+                  )
+                }
+              >
+                <SkipForward size={12} />
+              </button>
             </div>
             <span className="bcut-preview-actions">原始 &nbsp; 适配</span>
           </div>
@@ -374,18 +359,29 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
 
         <aside className="bcut-right">
           <div className="bcut-clip-tabs">
-            {["画面", "音频", "变速", "调色", "片段信息"].map((tab, index) => (
-              <span
-                key={tab}
-                className={`bcut-clip-tab ${index === 0 ? "active" : ""}`}
+            {(
+              [
+                ["basic", "画面"],
+                ["audio", "音频"],
+                ["speed", "变速"],
+                ["color", "调色"],
+                ["info", "片段信息"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`bcut-clip-tab ${inspectorTab === id ? "active" : ""}`}
+                onClick={() => setInspectorTab(id)}
               >
-                {tab}
-              </span>
+                {label}
+              </button>
             ))}
           </div>
           <div className="bcut-right-body">
-            <BcutPropertiesMock
+            <BcutPropertiesPanel
               collapsed={propertiesCollapsed}
+              tab={inspectorTab}
               onExpand={onToggleProperties}
             />
           </div>
@@ -402,7 +398,10 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
       <div className="bcut-timeline-shell" style={{ height: timelineHeight }}>
         {hasTracks ? (
           <div className="bcut-real-timeline">
-            <BcutTimelineToolbar />
+            <BcutTimelineToolbar
+              captioningActive={captioningActive}
+              onOpenCaptioning={openCaptioning}
+            />
             <div className="bcut-real-timeline-stage">
               <SafeTimeline />
             </div>
