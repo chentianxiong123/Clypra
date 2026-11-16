@@ -2,6 +2,62 @@ import React, { useState, useCallback, useRef } from "react";
 import { RotateCcw, Keyboard, Search, AlertTriangle, Check } from "lucide-react";
 import { useShortcutStore, formatBinding, getShortcutCategories, type KeyBinding, PRESET_NAME_MAP, type ShortcutPreset } from "@/store/shortcutStore";
 
+const ACTION_LABELS: Record<string, string> = {
+  "Add New Track": "添加轨道",
+  "Add Timeline Marker": "添加时间线标记",
+  "Clear Selection": "清除选择",
+  "Copy Selected Clips": "复制所选片段",
+  "Delete Left of Playhead": "删除播放头左侧",
+  "Delete Right of Playhead": "删除播放头右侧",
+  "Deselect All Clips": "取消全选片段",
+  "Duplicate Selected Clips": "快速复制片段",
+  "Exit Source Mode": "退出源素材模式",
+  "Group Selected Clips": "组合所选片段",
+  "Mark In Point (Source)": "源素材入点",
+  "Mark Out Point (Source)": "源素材出点",
+  "Nudge Left 1 Frame": "向左微移 1 帧",
+  "Nudge Left 10 Frames": "向左微移 10 帧",
+  "Nudge Right 1 Frame": "向右微移 1 帧",
+  "Nudge Right 10 Frames": "向右微移 10 帧",
+  "Pack Track (Remove Gaps)": "打包轨道（移除空隙）",
+  "Paste Clips": "粘贴片段",
+  Pause: "暂停",
+  "Play / Pause": "播放 / 暂停",
+  Redo: "重做",
+  "Redo (Alt)": "重做（Alt）",
+  "Roll Cut Point (Hold N + Arrow)": "滚动剪切点（按住 N + 方向键）",
+  "Select All Clips": "全选片段",
+  "Select Clip on Track Above": "选择上方轨道片段",
+  "Select Clip on Track Below": "选择下方轨道片段",
+  "Shuttle Forward (1x / 2x / 4x)": "快进（1x / 2x / 4x）",
+  "Shuttle Reverse / Slow Down": "快退 / 慢放",
+  "Slide Clip (Hold U + Arrow)": "滑动片段（按住 U + 方向键）",
+  "Slip Clip (Hold Y + Arrow)": "滑移片段（按住 Y + 方向键）",
+  "Split All at Playhead": "在播放头全部分割",
+  "Split Selected at Playhead": "分割所选片段",
+  "Split at Playhead": "在播放头分割",
+  "Step Back One Frame": "后退一帧",
+  "Step Forward One Frame": "前进一帧",
+  "Swap Clips": "交换片段",
+  "Toggle Ripple Edit": "切换波纹编辑",
+  "Toggle Track Lock": "切换轨道锁定",
+  "Toggle Track Mute": "切换轨道静音",
+  "Toggle Track Visibility": "切换轨道可见",
+  Undo: "撤销",
+  "Zoom In Timeline": "时间线放大",
+  "Zoom Out Timeline": "时间线缩小",
+};
+
+const CATEGORY_LABELS: Record<string, string> = {
+  Edit: "编辑",
+  Nudge: "微移",
+  Navigation: "导航",
+  "Source Mode": "源素材",
+  Timeline: "剪辑",
+  Track: "轨道",
+  Transport: "播放",
+};
+
 // ─── Key chip ──────────────────────────────────────────────────────────────
 
 function KeyChip({ binding }: { binding: KeyBinding }) {
@@ -67,7 +123,7 @@ function CaptureInput({ onCapture, onCancel }: CaptureInputProps) {
       onKeyDown={handleKeyDown}
       onBlur={onCancel}
       value={captured ? formatBinding(captured) : ""}
-      placeholder="Press a key..."
+      placeholder="按下键盘…"
       className="w-full px-2 py-1 text-[11px] font-mono rounded-md bg-accent/10 border border-accent/50 text-accent placeholder:text-accent/50 focus:outline-none focus:border-accent text-center cursor-pointer"
     />
   );
@@ -107,11 +163,13 @@ function ShortcutRow({
       className={`flex items-center justify-between gap-3 py-2 px-2 rounded-lg transition-colors ${isEditing ? "bg-accent/6 border border-accent/20" : "hover:bg-white/3 border border-transparent"}`}
     >
       <div className="flex items-center gap-2 min-w-0">
-        <span className="text-[12px] text-text-primary truncate">{label}</span>
+        <span className="text-[12px] text-text-primary truncate">
+          {ACTION_LABELS[label] ?? label}
+        </span>
         {conflictWith && (
           <span className="flex items-center gap-0.5 text-[9px] text-amber-400">
             <AlertTriangle className="w-2.5 h-2.5" />
-            conflict
+            冲突
           </span>
         )}
       </div>
@@ -128,13 +186,13 @@ function ShortcutRow({
           <button
             onClick={() => onEdit(id)}
             className="group relative"
-            title="Click to rebind"
+            title="点击重新绑定"
           >
             <span className="group-hover:opacity-0 transition-opacity">
               <KeyChip binding={binding} />
             </span>
             <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[10px] text-accent font-medium">
-              Edit
+              编辑
             </span>
           </button>
         )}
@@ -142,7 +200,7 @@ function ShortcutRow({
         <button
           onClick={() => onReset(id)}
           disabled={!isModified}
-          title="Reset to default"
+          title="恢复默认"
           className={`p-1 rounded transition-colors ${isModified ? "text-text-muted hover:text-accent cursor-pointer" : "text-white/10 cursor-default"}`}
         >
           <RotateCcw className="w-3 h-3" />
@@ -226,23 +284,23 @@ export function KeyboardShortcutsSettings() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <p className="text-[11px] text-text-muted leading-relaxed max-w-xs">
-          Click any binding to rebind it. Press <kbd className="px-1 py-0.5 text-[10px] bg-surface-raised border border-white/10 rounded">Esc</kbd> to cancel.
+          点击任意快捷键即可重新绑定，按 <kbd className="px-1 py-0.5 text-[10px] bg-surface-raised border border-white/10 rounded">Esc</kbd> 取消。
         </p>
 
         {showResetConfirm ? (
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-text-muted">Reset all?</span>
+            <span className="text-[11px] text-text-muted">全部恢复默认？</span>
             <button
               onClick={handleResetAll}
               className="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-danger/15 text-danger border border-danger/30 hover:bg-danger/25 transition-colors"
             >
-              Confirm
+              确认
             </button>
             <button
               onClick={() => setShowResetConfirm(false)}
               className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-surface-raised border border-white/6 text-text-muted hover:text-text-primary transition-colors"
             >
-              Cancel
+              取消
             </button>
           </div>
         ) : (
@@ -252,7 +310,7 @@ export function KeyboardShortcutsSettings() {
             className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-colors ${hasAnyModified ? "bg-surface-raised border border-white/6 text-text-muted hover:text-danger hover:border-danger/40 cursor-pointer" : "bg-surface border border-white/4 text-white/20 cursor-default"}`}
           >
             <RotateCcw className="w-3 h-3" />
-            Reset All
+            全部重置
           </button>
         )}
       </div>
@@ -262,8 +320,8 @@ export function KeyboardShortcutsSettings() {
         <div className="flex items-center gap-2">
           <Keyboard className="w-4 h-4 text-accent" />
           <div>
-            <span className="text-[11px] font-medium text-text-primary block">Hotkey Layout Preset</span>
-            <span className="text-[10px] text-text-muted">Choose industry standard keybindings</span>
+            <span className="text-[11px] font-medium text-text-primary block">快捷键方案</span>
+            <span className="text-[10px] text-text-muted">选择行业标准键位</span>
           </div>
         </div>
         <select
@@ -284,7 +342,7 @@ export function KeyboardShortcutsSettings() {
         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
         <input
           type="text"
-          placeholder="Search shortcuts..."
+          placeholder="搜索快捷键…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full pl-8 pr-3 py-2 text-[12px] rounded-lg bg-surface-raised border border-white/6 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/40"
@@ -294,7 +352,7 @@ export function KeyboardShortcutsSettings() {
       {/* Shortcut list by category */}
       <div className="space-y-5 max-h-[420px] overflow-y-auto pr-1 scrollbar-thin">
         {filteredCategories.length === 0 && (
-          <p className="text-center text-[12px] text-text-muted py-8">No shortcuts match "{searchQuery}"</p>
+          <p className="text-center text-[12px] text-text-muted py-8">没有匹配“{searchQuery}”的快捷键</p>
         )}
         {filteredCategories.map((category) => {
           const actionsInCat = Object.values(shortcuts).filter(
@@ -306,7 +364,7 @@ export function KeyboardShortcutsSettings() {
           return (
             <section key={category}>
               <h4 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-1.5 px-2">
-                {category}
+                {CATEGORY_LABELS[category] ?? category}
               </h4>
               <div className="space-y-0.5">
                 {actionsInCat.map((action) => (
