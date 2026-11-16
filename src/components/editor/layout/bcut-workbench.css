@@ -433,6 +433,151 @@
   overflow: hidden;
 }
 
+.bcut-properties-mock {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 14px 16px;
+  overflow: auto;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+}
+
+.bcut-property-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 22px;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.bcut-property-tabs button {
+  height: 24px;
+  border: 0;
+  border-right: 1px solid var(--bcut-workbench-line);
+  background: #0d0e13;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.bcut-property-tabs button:last-child {
+  border-right: 0;
+}
+
+.bcut-property-tabs button.active {
+  background: var(--bcut-workbench-raised);
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-property-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+}
+
+.bcut-property-line {
+  position: relative;
+  height: 2px;
+  background: var(--bcut-workbench-line);
+}
+
+.bcut-property-line::before {
+  position: absolute;
+  top: -2px;
+  left: 48%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bcut-workbench-text);
+  content: "";
+}
+
+.bcut-property-number {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--bcut-workbench-text);
+  font-size: 8px;
+}
+
+.bcut-mirror-options {
+  display: flex;
+  gap: 12px;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+}
+
+.bcut-mirror-options .active {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-property-section-gap {
+  height: 18px;
+}
+
+.bcut-property-section-label {
+  padding: 10px 0 6px;
+  color: var(--bcut-workbench-text);
+  font-size: 8px;
+}
+
+.bcut-property-reason-row {
+  padding: 6px 0;
+  color: var(--bcut-workbench-muted);
+  font-size: 8px;
+}
+
+.bcut-modify-button {
+  display: block;
+  height: 20px;
+  margin: 14px 0 0 auto;
+  padding: 0 10px;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 2px;
+  background: var(--bcut-workbench-raised);
+  color: var(--bcut-workbench-text);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.bcut-property-empty {
+  padding: 30px 0;
+  color: var(--bcut-workbench-dim);
+  font-size: 9px;
+  text-align: center;
+}
+
+.bcut-properties-collapsed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.bcut-properties-collapsed button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 4px;
+  background: var(--bcut-workbench-raised);
+  color: var(--bcut-workbench-dim);
+  cursor: pointer;
+}
+
+.bcut-properties-collapsed span {
+  color: var(--bcut-workbench-dim);
+  font-size: 8px;
+  writing-mode: vertical-lr;
+}
+
 .bcut-timeline-shell {
   display: flex;
   min-width: 0;
@@ -499,10 +644,10 @@
 
 .bcut-empty-stage {
   position: relative;
-  display: grid;
+  display: flex;
   min-height: 0;
   flex: 1 1 auto;
-  grid-template-rows: 30px 184px 58px minmax(0, 1fr) 22px;
+  flex-direction: column;
   overflow: hidden;
   background-image:
     repeating-linear-gradient(
@@ -517,6 +662,9 @@
 .bcut-empty-ruler {
   position: relative;
   display: flex;
+  height: 30px;
+  min-height: 30px;
+  flex: 0 0 30px;
   margin-left: 166px;
   align-items: center;
   border-bottom: 1px solid var(--bcut-workbench-line-soft);
@@ -540,16 +688,21 @@
 }
 
 .bcut-empty-gap {
+  min-height: 0;
+  flex: 1 1 184px;
   margin-left: 166px;
   border-bottom: 1px solid var(--bcut-workbench-line-soft);
 }
 
 .bcut-empty-row {
   display: grid;
+  height: 65px;
+  min-height: 65px;
+  flex: 0 0 65px;
   grid-template-columns: 166px minmax(0, 1fr);
   border-top: 1px solid var(--bcut-workbench-line-soft);
   border-bottom: 1px solid var(--bcut-workbench-line-soft);
-  background: #000;
+  background: #23242a;
 }
 
 .bcut-empty-track-controls {
@@ -617,15 +770,20 @@
 }
 
 .bcut-empty-track-lane {
-  background:
-    repeating-linear-gradient(
-      to right,
-      transparent 0,
-      transparent 49px,
-      rgba(255, 255, 255, 0.025) 49px,
-      rgba(255, 255, 255, 0.025) 50px
-    ),
-    #000;
+  position: relative;
+  background-color: #26272e;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.bcut-empty-lane-hint {
+  position: absolute;
+  top: 50%;
+  left: 112px;
+  transform: translateY(-50%);
+  color: var(--bcut-workbench-dim);
+  font-size: 10px;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 /* Real Timeline in Bcut shell: keep the raw Timeline logic but skin its
@@ -674,7 +832,7 @@
 }
 
 .bcut-timeline-shell #timeline-tracks-container > div[style*="surface-workspace"] {
-  background: #000 !important;
+  background: #23242a !important;
   border-left-color: rgba(255, 255, 255, 0.06) !important;
 }
 
@@ -742,11 +900,70 @@
 }
 
 .bcut-real-timeline [data-clip-id] {
+  top: 0 !important;
+  height: 65px !important;
+  min-height: 65px !important;
   max-height: 65px !important;
 }
 
-.bcut-real-timeline [data-clip-id] > div {
-  max-height: 65px !important;
+/* Match the mock's inset clip card: 44px tall with 10px breathing room
+   inside the 65px V1 row. The outer hit area stays untouched for drag/resize. */
+.bcut-real-timeline [data-clip-id] > [data-testid$="-body"] {
+  top: 10.5px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  border-color: var(--bcut-workbench-accent) !important;
+  border-radius: 2px !important;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(224, 93, 133, 0.38) 0 34px,
+      rgba(224, 93, 133, 0.22) 34px 35px
+    ),
+    #1f202b !important;
+}
+
+.bcut-real-timeline [data-clip-id] [data-testid$="-body"] > * {
+  visibility: hidden !important;
+}
+
+.bcut-real-timeline [data-clip-id]::after {
+  position: absolute;
+  bottom: 13px;
+  left: 6px;
+  z-index: 4;
+  color: #fff;
+  font-size: 8px;
+  line-height: 1;
+  white-space: nowrap;
+  content: attr(data-clip-duration) "s · B站热梗";
+  pointer-events: none;
+  visibility: visible;
+}
+
+/* Empty hint at the same slot as the mock's "拖拽素材到这里". */
+.bcut-real-timeline::after {
+  position: absolute;
+  top: 298px;
+  left: 444px;
+  z-index: 5;
+  color: var(--bcut-workbench-dim);
+  font-size: 10px;
+  pointer-events: none;
+  content: "拖拽素材到这里";
+}
+
+.bcut-real-timeline
+  [data-clip-id]
+  > [data-testid$="-resize-left"],
+.bcut-real-timeline
+  [data-clip-id]
+  > [data-testid$="-resize-right"] {
+  top: 10.5px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
 }
 
 .bcut-timeline-statusbar {
@@ -760,6 +977,19 @@
   border-top: 1px solid var(--bcut-workbench-line-soft);
   color: var(--bcut-workbench-dim);
   font-size: 9px;
+}
+
+.bcut-timeline-statusbar .bcut-statusbar-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bcut-timeline-statusbar .bcut-statusbar-action:hover {
+  color: var(--bcut-workbench-text);
 }
 
 /* Bcut shell toolbar: mirrors the mock's fixed button slots while the real
@@ -779,7 +1009,12 @@
   left: 0;
   right: 0;
   z-index: 80;
+  display: grid;
   height: 34px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--bcut-workbench-line);
   background: var(--bcut-workbench-panel);
   color: var(--bcut-workbench-text);
@@ -790,16 +1025,27 @@
   flex: 0 0 34px;
 }
 
-.bcut-shell-tool-btn,
-.bcut-shell-zoom-range {
-  position: absolute;
-  top: 8px;
+.bcut-shell-tool-left,
+.bcut-shell-tool-right {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.bcut-shell-tool-left {
+  gap: 6px;
+}
+
+.bcut-shell-tool-right {
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .bcut-shell-tool-btn {
   display: grid;
   width: 18px;
   height: 18px;
+  flex: 0 0 18px;
   place-items: center;
   padding: 0;
   border: 0;
@@ -825,100 +1071,51 @@
 }
 
 .bcut-shell-tool-wide {
-  left: 29px;
   width: 52px;
+  flex-basis: 52px;
   grid-auto-flow: column;
   gap: 2px;
   justify-content: center;
 }
 
-.bcut-shell-tool-btn[data-bcut-slot="undo"] {
-  left: 101px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="redo"] {
-  left: 131px;
-}
-
 .bcut-shell-tool-divider {
-  position: absolute;
-  top: 9px;
-  left: 166px;
   width: 1px;
   height: 16px;
+  flex: 0 0 1px;
   background: var(--bcut-workbench-line);
 }
 
-.bcut-shell-tool-btn[data-bcut-slot="split"] {
-  left: 182px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="freeze"] {
-  left: 212px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="reverse"] {
-  left: 242px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="mirror"] {
-  left: 272px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="marker"] {
-  left: 302px;
-}
-
 .bcut-shell-tool-center {
-  position: absolute;
-  top: 8px;
-  left: 895px;
   display: flex;
   height: 18px;
+  justify-self: center;
   align-items: center;
   gap: 0;
   color: var(--bcut-workbench-dim);
   font-size: 9px;
 }
 
-.bcut-shell-tool-center span {
+.bcut-shell-tool-center-icon {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  margin-left: 0;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-shell-tool-center-label {
   margin-left: 6px;
   white-space: nowrap;
 }
 
-.bcut-shell-tool-btn[data-bcut-slot="snap"] {
-  left: 1520px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="adsorb"] {
-  left: 1546px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="link"] {
-  left: 1572px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="preview-line"] {
-  left: 1598px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="adaptive"] {
-  left: 1624px;
-}
-
-.bcut-shell-tool-divider[data-bcut-slot="divider-right"] {
-  left: 1652px;
-}
-
-.bcut-shell-tool-btn[data-bcut-slot="zoom-out"] {
-  left: 1667px;
-}
-
 .bcut-shell-zoom-range {
-  left: 1693px;
-  width: 126px;
+  width: 90px;
   height: 2px;
-  margin: 8px 0 0;
+  margin: 0;
   -webkit-appearance: none;
   appearance: none;
   background: var(--bcut-workbench-line);
@@ -942,16 +1139,10 @@
   background: var(--bcut-workbench-text);
 }
 
-.bcut-shell-tool-btn[data-bcut-slot="zoom-in"] {
-  left: 1827px;
-}
-
 .bcut-shell-zoom-value {
-  position: absolute;
-  top: 8px;
-  left: 1853px;
   width: 34px;
   height: 18px;
+  flex: 0 0 34px;
   color: var(--bcut-workbench-muted);
   font-size: 9px;
   line-height: 18px;
@@ -1049,11 +1240,16 @@
 }
 
 .bcut-empty-spacer {
+  min-height: 0;
+  flex: 1 1 0;
   background: transparent;
 }
 
 .bcut-empty-footer {
   display: flex;
+  height: 22px;
+  min-height: 22px;
+  flex: 0 0 22px;
   align-items: center;
   justify-content: space-between;
   padding: 0 14px;

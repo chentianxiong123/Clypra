@@ -35,7 +35,9 @@ export const BcutEmptyTimeline: React.FC = () => (
         <div className="bcut-empty-track-controls">
           <BcutTrackControlContent />
         </div>
-        <div className="bcut-empty-track-lane" aria-hidden="true" />
+        <div className="bcut-empty-track-lane">
+          <span className="bcut-empty-lane-hint">拖拽素材到这里</span>
+        </div>
       </div>
       <div className="bcut-empty-spacer" aria-hidden="true" />
       <div className="bcut-empty-footer">
