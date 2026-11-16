@@ -58,6 +58,44 @@ const CATEGORY_LABELS: Record<string, string> = {
   Transport: "播放",
 };
 
+const SHORTCUT_GROUPS: Array<{
+  id: string;
+  label: string;
+  match: (action: { id: string; label: string; category: string }) => boolean;
+}> = [
+  {
+    id: "file",
+    label: "文件",
+    match: () => false,
+  },
+  {
+    id: "clip",
+    label: "剪辑",
+    match: (action) => action.category === "Transport",
+  },
+  {
+    id: "edit",
+    label: "编辑",
+    match: (action) =>
+      action.category === "Edit" || action.category === "Nudge",
+  },
+  {
+    id: "display",
+    label: "显示",
+    match: (action) =>
+      action.category === "Navigation" || action.category === "Timeline",
+  },
+  {
+    id: "mark",
+    label: "标记",
+    match: (action) =>
+      action.category === "Track" ||
+      action.category === "Source Mode" ||
+      action.label.toLowerCase().includes("mark") ||
+      action.label.toLowerCase().includes("marker"),
+  },
+];
+
 // ─── Key chip ──────────────────────────────────────────────────────────────
 
 function KeyChip({ binding }: { binding: KeyBinding }) {
@@ -216,6 +254,7 @@ export function KeyboardShortcutsSettings() {
   const { shortcuts, setShortcut, resetShortcut, resetAll, activePreset, applyPreset } = useShortcutStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeGroupId, setActiveGroupId] = useState("clip");
   const [recentlySaved, setRecentlySaved] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
@@ -266,10 +305,15 @@ export function KeyboardShortcutsSettings() {
     setEditingId(null);
   };
 
+  const activeGroup =
+    SHORTCUT_GROUPS.find((group) => group.id === activeGroupId) ??
+    SHORTCUT_GROUPS[1];
+
   const filteredCategories = categories.filter((cat) => {
     const actionsInCat = Object.values(shortcuts).filter(
       (a) =>
         a.category === cat &&
+        activeGroup.match(a) &&
         (!searchQuery || a.label.toLowerCase().includes(searchQuery.toLowerCase()))
     );
     return actionsInCat.length > 0;
@@ -280,7 +324,24 @@ export function KeyboardShortcutsSettings() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex gap-4 min-h-0">
+      <aside className="w-24 shrink-0 flex flex-col gap-1 border-r border-white/6 pr-3">
+        {SHORTCUT_GROUPS.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            onClick={() => setActiveGroupId(group.id)}
+            className={`w-full rounded-md px-2.5 py-1.5 text-left text-[12px] font-medium transition-colors cursor-pointer ${
+              activeGroupId === group.id
+                ? "bg-accent/15 text-accent"
+                : "text-text-muted hover:bg-white/[0.04] hover:text-text-primary"
+            }`}
+          >
+            {group.label}
+          </button>
+        ))}
+      </aside>
+      <div className="min-w-0 flex-1 space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <p className="text-[11px] text-text-muted leading-relaxed max-w-xs">
@@ -352,12 +413,17 @@ export function KeyboardShortcutsSettings() {
       {/* Shortcut list by category */}
       <div className="space-y-5 max-h-[420px] overflow-y-auto pr-1 scrollbar-thin">
         {filteredCategories.length === 0 && (
-          <p className="text-center text-[12px] text-text-muted py-8">没有匹配“{searchQuery}”的快捷键</p>
+          <p className="text-center text-[12px] text-text-muted py-8">
+            {activeGroup.id === "file" && !searchQuery
+              ? "文件类操作由界面按钮与菜单完成，暂未提供可绑定快捷键。"
+              : `没有匹配“${searchQuery}”的快捷键`}
+          </p>
         )}
         {filteredCategories.map((category) => {
           const actionsInCat = Object.values(shortcuts).filter(
             (a) =>
               a.category === category &&
+              activeGroup.match(a) &&
               (!searchQuery || a.label.toLowerCase().includes(searchQuery.toLowerCase()))
           );
 
@@ -386,6 +452,7 @@ export function KeyboardShortcutsSettings() {
             </section>
           );
         })}
+      </div>
       </div>
     </div>
   );
