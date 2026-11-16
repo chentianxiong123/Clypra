@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ChevronRight,
   Flame,
   FolderOpen,
   Library,
@@ -13,13 +14,13 @@ import {
 import { TopBar } from "../TopBar";
 import { Sidebar as MediaPanel } from "../sidebar";
 import { PreviewPanel } from "../preview/PreviewPanel";
-import { PropertiesPanel } from "../properties/core/PropertiesPanel";
 import { Timeline } from "../timeline/Timeline";
 import { CurveEditorModal } from "../curves/CurveEditorModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { usePlaybackClock } from "@/hooks/usePlaybackClock";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useProjectStore } from "@/store/projectStore";
+import { useUIStore } from "@/store/uiStore";
 import { formatEditorTimecode } from "@/lib/media/projectThumbnail";
 import { BcutEmptyTimeline } from "./BcutEmptyTimeline";
 import {
@@ -59,14 +60,6 @@ const SafeMediaPanel: React.FC<
   </ErrorBoundary>
 );
 
-const SafePropertiesPanel: React.FC<
-  React.ComponentProps<typeof PropertiesPanel>
-> = (props) => (
-  <ErrorBoundary name="Bcut Properties Inspector">
-    <PropertiesPanel {...props} />
-  </ErrorBoundary>
-);
-
 const SafePreviewPanel: React.FC<React.ComponentProps<typeof PreviewPanel>> = (
   props,
 ) => (
@@ -81,18 +74,109 @@ const SafeTimeline: React.FC = () => (
   </ErrorBoundary>
 );
 
+const PROPERTY_ROWS = [
+  { label: "不透明度", value: "100%" },
+  { label: "缩放", value: "100%" },
+  { label: "坐标", value: "0, 0" },
+  { label: "旋转", value: "0°" },
+] as const;
+
+const BcutPropertiesMock: React.FC<{
+  collapsed: boolean;
+  onExpand: () => void;
+}> = ({ collapsed, onExpand }) => {
+  const [page, setPage] = useState<"basic" | "mask" | "matting">("basic");
+
+  if (collapsed) {
+    return (
+      <div className="bcut-properties-collapsed">
+        <button
+          type="button"
+          aria-label="展开属性面板"
+          title="展开属性面板"
+          onClick={onExpand}
+        >
+          <ChevronRight size={13} />
+        </button>
+        <span>片段属性</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bcut-properties-mock">
+      <div className="bcut-property-tabs">
+        {(["basic", "mask", "matting"] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={page === id ? "active" : ""}
+            onClick={() => setPage(id)}
+          >
+            {id === "basic" ? "基础" : id === "mask" ? "蒙版" : "抠图"}
+          </button>
+        ))}
+      </div>
+
+      {page === "basic" ? (
+        <>
+          {PROPERTY_ROWS.map((row) => (
+            <div className="bcut-property-row" key={row.label}>
+              <span>{row.label}</span>
+              <span className="bcut-property-line" />
+              <span className="bcut-property-number">{row.value}</span>
+            </div>
+          ))}
+          <div className="bcut-property-row">
+            <span>镜像</span>
+            <span className="bcut-mirror-options">
+              <span className="active">无</span>
+              <span>水平</span>
+              <span>垂直</span>
+            </span>
+          </div>
+          <div className="bcut-property-section-gap" />
+          <div className="bcut-property-section-label">画面裁切</div>
+          <div className="bcut-property-reason-row">画布中 x0 / 0</div>
+          <button type="button" className="bcut-modify-button">
+            修改
+          </button>
+        </>
+      ) : (
+        <div className="bcut-property-empty">
+          {page === "mask" ? "蒙版" : "抠图"}
+        </div>
+      )}
+    </div>
+  );
+};
+
+function formatMockDuration(seconds?: number): string {
+  if (!seconds || seconds <= 0) return "0:00";
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const ms = String(minutes).padStart(2, "0");
+  const ss = String(secs).padStart(2, "0");
+  return hours > 0 ? `${hours}:${ms}:${ss}` : `${Number(ms)}:${ss}`;
+}
+
 const BcutTimelineStatusBar: React.FC = () => {
   const clock = usePlaybackClock();
   const frameRate = useProjectStore((s) => s.project?.frameRate ?? 30);
-  const aspectRatio =
-    useProjectStore((s) => s.project?.aspectRatio) ?? "16:9";
-  const time = formatEditorTimecode(clock.time);
-  const duration = formatEditorTimecode(clock.duration);
-  const resolution = `${aspectRatio} · ${frameRate}fps`;
+  const addTrack = useTimelineStore((s) => s.addTrack);
+  const duration = formatMockDuration(clock.duration);
   return (
     <div className="bcut-timeline-statusbar">
-      <span>{`${time} / ${duration}`}</span>
-      <span>{resolution}</span>
+      <button
+        type="button"
+        className="bcut-statusbar-action"
+        onClick={() => addTrack("video")}
+      >
+        添加轨道
+      </button>
+      <span>{`时间线整区 · ${frameRate}fps · ${duration}`}</span>
     </div>
   );
 };
@@ -162,8 +246,30 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
   const [activeRail, setActiveRail] = useState("meme");
   const clock = usePlaybackClock();
   const tracks = useTimelineStore((s) => s.tracks);
+  const clips = useTimelineStore((s) => s.clips);
   const hasTracks = tracks.length > 0;
   const activeRailItem = RAIL_ITEMS.find((item) => item.id === activeRail);
+
+  // Bcut opens with the first clip selected so the inspector shows the
+  // clip property page instead of the empty project details fallback.
+  // ProjectSession clears selection asynchronously during hydration, so a
+  // short poll keeps the initial clip selected once the timeline is ready.
+  useEffect(() => {
+    const trySelect = () => {
+      const timeline = useTimelineStore.getState();
+      if (timeline.clips.length === 0) return;
+      const ui = useUIStore.getState();
+      if (ui.selectedClipIds.length > 0) return;
+      ui.selectClip(timeline.clips[0].id);
+    };
+    trySelect();
+    const timer = window.setInterval(trySelect, 250);
+    const stop = window.setTimeout(() => window.clearInterval(timer), 8000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(stop);
+    };
+  }, []);
 
   return (
     <div className="bcut-workbench">
@@ -278,11 +384,9 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
             ))}
           </div>
           <div className="bcut-right-body">
-            <SafePropertiesPanel
-              fillWidth={!propertiesCollapsed}
-              width={propertiesCollapsed ? 44 : undefined}
+            <BcutPropertiesMock
               collapsed={propertiesCollapsed}
-              onToggleCollapse={onToggleProperties}
+              onExpand={onToggleProperties}
             />
           </div>
         </aside>
