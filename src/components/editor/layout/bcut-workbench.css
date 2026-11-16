@@ -36,6 +36,36 @@
     "Microsoft YaHei", sans-serif;
 }
 
+.bcut-workbench * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.bcut-workbench ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.bcut-workbench ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bcut-workbench ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+  background-clip: padding-box;
+}
+
+.bcut-workbench ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 77, 125, 0.5);
+  background-clip: padding-box;
+}
+
+.bcut-workbench ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .bcut-workbench-topbar {
   position: relative;
   display: flex;
