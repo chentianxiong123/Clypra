@@ -19,6 +19,89 @@ interface RendererEffectsBrowserProps {
   selectedCategory?: string;
 }
 
+const FALLBACK_EFFECTS = [
+  {
+    id: "fallback-motion-right",
+    name: "活力-向右",
+    category: "essentials",
+    description: "向右弹跳的动态文字效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "动感"],
+    premium: false,
+  },
+  {
+    id: "fallback-motion-left",
+    name: "活力-向左",
+    category: "essentials",
+    description: "向左弹跳的动态文字效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "动感"],
+    premium: false,
+  },
+  {
+    id: "fallback-motion-3d",
+    name: "活力-立体",
+    category: "essentials",
+    description: "立体弹跳的动态文字效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "立体"],
+    premium: false,
+  },
+  {
+    id: "fallback-flip",
+    name: "四翻转",
+    category: "essentials",
+    description: "四方向翻转的文字效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "翻转"],
+    premium: false,
+  },
+  {
+    id: "fallback-speed-up",
+    name: "速度渐强",
+    category: "essentials",
+    description: "速度逐渐增强的文字效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "速度"],
+    premium: false,
+  },
+  {
+    id: "fallback-tv",
+    name: "打开电视",
+    category: "essentials",
+    description: "电视开机扫屏效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "电视"],
+    premium: false,
+  },
+  {
+    id: "fallback-jump",
+    name: "跳跃开场",
+    category: "essentials",
+    description: "跳跃式开场文字效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "跳跃"],
+    premium: false,
+  },
+  {
+    id: "fallback-glitch",
+    name: "遮罩故障",
+    category: "essentials",
+    description: "遮罩故障风格文字效果",
+    defaultParams: {},
+    parameterSchema: {},
+    tags: ["基础", "故障"],
+    premium: false,
+  },
+] as unknown as EffectMetadata[];
+
 export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showApplyButton = true, selectedCategory = "essentials" }: RendererEffectsBrowserProps) {
   const [effects, setEffects] = useState<EffectMetadata[]>([]);
   const [loading, setLoading] = useState(false);
@@ -35,6 +118,7 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
 
   const loadEffects = async () => {
     setLoading(true);
+    setEffects(FALLBACK_EFFECTS);
 
     // Show the local renderer registry right away so a slow remote catalog
     // never leaves the panel on an empty spinner.
@@ -83,7 +167,7 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
         premium: effect.isPremium,
       }));
 
-      setEffects(metadata);
+      if (metadata.length > 0) setEffects(metadata);
     } catch (error) {
       console.error("Failed to load effects:", error);
       // Fallback to local registry if API fails

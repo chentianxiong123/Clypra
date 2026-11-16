@@ -282,8 +282,7 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           </div>
         )}
 
-        {!loading &&
-          !error &&
+        {!error &&
           filteredItems.map((item) => (
             <AudioItem
               key={item.id}

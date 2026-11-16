@@ -183,7 +183,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
 
       {/* Content Area */}
       <div className="flex-1 overflow-y-auto scrollbar-thin p-1.5 space-y-2">
-        {loading && (
+        {loading && filteredStickers.length === 0 && (
           <div className="flex items-center justify-center gap-2 py-12 text-xs text-text-muted">
             <Loader2 className="h-4 w-4 animate-spin text-accent" />
             <span>加载贴纸中…</span>
@@ -213,7 +213,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           </div>
         )}
 
-        {!loading && (!error || isOfflineMode) && filteredStickers.length > 0 && (
+        {(!error || isOfflineMode) && filteredStickers.length > 0 && (
           <div className="grid grid-cols-3 gap-1.5">
             {filteredStickers.map((sticker) => (
               <StickerCard
