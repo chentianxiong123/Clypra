@@ -9,6 +9,19 @@
   --bcut-workbench-muted: #9597a8;
   --bcut-workbench-dim: #565762;
   --bcut-workbench-accent: #e05d85;
+
+  /* Re-theme the shared Tailwind/semantic palette inside the Bcut shell so
+     every real catalog panel (Audio, Text, Stickers, Effects, Transition,
+     Filter) inherits the Bcut pink/dark chrome instead of the app accents. */
+  --clypra-theme-accent: #ff4d7d;
+  --clypra-theme-bg: #101116;
+  --clypra-theme-surface-panel: #17181f;
+  --clypra-theme-surface: #131419;
+  --clypra-theme-surface-raised: #1d1e26;
+  --clypra-theme-surface-floating: #23242d;
+  --clypra-theme-text-primary: #ececf1;
+  --clypra-theme-border: rgba(255, 255, 255, 0.09);
+  --clypra-theme-border-soft: rgba(255, 255, 255, 0.17);
   position: relative;
   display: flex;
   width: 100%;
@@ -158,24 +171,526 @@
 
 .bcut-panel-titlebar {
   display: flex;
-  height: clamp(28px, 3.6vh, 36px);
+  height: clamp(32px, 4.2vh, 39px);
   flex: 0 0 auto;
+  position: relative;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
+  align-items: flex-end;
+  padding: 0 14px 8px;
   border-bottom: 1px solid var(--bcut-workbench-line-soft);
-  background: rgba(255, 255, 255, 0.012);
+  background: #17181f;
 }
 
 .bcut-panel-title {
+  position: relative;
+  padding-bottom: 6px;
   color: var(--bcut-workbench-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
+}
+
+.bcut-panel-title::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bcut-workbench-accent);
+  content: "";
 }
 
 .bcut-tiny-control {
   color: var(--bcut-workbench-muted);
   font-size: 10px;
+}
+
+.bcut-panel-skin {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bcut-workbench-panel);
+}
+
+/* ── 本地素材 (reference 01) ─────────────────────────────────────── */
+.bcut-media-header {
+  display: flex;
+  height: 38px;
+  min-height: 38px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--bcut-workbench-line-soft);
+  background: #17181f;
+}
+
+.bcut-media-tabs {
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.bcut-media-tab {
+  position: relative;
+  height: 100%;
+  padding: 0 0 8px;
+  border: 0;
+  background: none;
+  color: var(--bcut-workbench-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bcut-media-tab:hover {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-media-tab.active {
+  color: var(--bcut-workbench-text);
+  font-weight: 600;
+}
+
+.bcut-media-tab.active::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bcut-workbench-accent);
+  content: "";
+}
+
+.bcut-media-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 7px;
+}
+
+.bcut-media-action {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 3px;
+  background: var(--bcut-workbench-raised);
+  color: var(--bcut-workbench-muted);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.bcut-media-action:hover {
+  border-color: rgba(255, 77, 125, 0.45);
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-media-content {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.bcut-import-tile {
+  display: flex;
+  width: 156px;
+  max-width: calc(100% - 24px);
+  margin: 18px 0 0 12px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 15px 10px 13px;
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--bcut-workbench-muted);
+  cursor: pointer;
+}
+
+.bcut-import-tile:hover {
+  border-color: rgba(255, 77, 125, 0.5);
+  background: rgba(255, 77, 125, 0.06);
+}
+
+.bcut-import-tile:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.bcut-import-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 77, 125, 0.14);
+  color: var(--bcut-workbench-accent);
+}
+
+.bcut-import-title {
+  color: var(--bcut-workbench-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bcut-import-hint {
+  color: var(--bcut-workbench-dim);
+  font-size: 8px;
+}
+
+.bcut-media-empty {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--bcut-workbench-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bcut-media-empty span:last-child {
+  color: var(--bcut-workbench-muted);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.bcut-missing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 12px 0;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 92, 108, 0.25);
+  border-radius: 4px;
+  background: #2a161b;
+}
+
+.bcut-missing-relink {
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 92, 108, 0.35);
+  border-radius: 3px;
+  background: transparent;
+  color: #f2aab4;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.bcut-missing-relink:hover {
+  background: rgba(255, 92, 108, 0.12);
+}
+
+/* ── 音频 (reference 03) ─────────────────────────────────────────── */
+.bcut-audio-header {
+  display: flex;
+  height: 38px;
+  min-height: 38px;
+  align-items: flex-end;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--bcut-workbench-line-soft);
+  background: #17181f;
+}
+
+.bcut-audio-tabs {
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.bcut-audio-tab {
+  position: relative;
+  height: 100%;
+  padding: 0 0 8px;
+  border: 0;
+  background: none;
+  color: var(--bcut-workbench-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bcut-audio-tab:hover {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-audio-tab.active {
+  color: var(--bcut-workbench-text);
+  font-weight: 600;
+}
+
+.bcut-audio-tab.active::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bcut-workbench-accent);
+  content: "";
+}
+
+.bcut-audio-search {
+  display: flex;
+  height: 30px;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 12px 0;
+  padding: 0 10px;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 4px;
+  background: #1b1c22;
+  color: var(--bcut-workbench-dim);
+}
+
+.bcut-audio-search input {
+  min-width: 0;
+  flex: 1 1 auto;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--bcut-workbench-text);
+  font-size: 10px;
+}
+
+.bcut-audio-search input::placeholder {
+  color: var(--bcut-workbench-dim);
+}
+
+.bcut-audio-categories {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  gap: 8px 13px;
+  margin: 10px 12px 4px;
+  color: var(--bcut-workbench-muted);
+  font-size: 10px;
+}
+
+.bcut-audio-categories button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bcut-audio-categories button:hover {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-audio-categories .active {
+  color: var(--bcut-workbench-accent);
+  font-weight: 700;
+}
+
+.bcut-audio-list {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 14px;
+  overflow-y: auto;
+}
+
+.bcut-audio-list > * {
+  flex: 0 0 auto;
+}
+
+.bcut-audio-item {
+  border-radius: 4px !important;
+}
+
+.bcut-audio-item .relative.w-14.h-14 {
+  width: 44px;
+  height: 44px;
+}
+
+.bcut-audio-item h4 {
+  font-size: 11px;
+}
+
+.bcut-audio-item .text-xs {
+  font-size: 9px;
+}
+
+/* ── 文本 (reference 04) ─────────────────────────────────────────── */
+.bcut-text-effects-body {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bcut-text-section {
+  display: block;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+.bcut-text-section:last-child {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bcut-text-section:last-child > * {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.bcut-text-section-label {
+  padding: 12px 12px 6px;
+  color: var(--bcut-workbench-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bcut-default-text-card {
+  display: flex;
+  width: 96px;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 12px 4px;
+  padding: 0;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 4px;
+  background: var(--bcut-workbench-raised);
+  color: var(--bcut-workbench-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bcut-default-text-card:hover {
+  border-color: rgba(255, 77, 125, 0.5);
+}
+
+.bcut-default-text-thumb {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  place-items: center;
+  border-bottom: 1px solid var(--bcut-workbench-line);
+  background:
+    linear-gradient(135deg, rgba(255, 77, 125, 0.22), transparent 52%),
+    #26252d;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.bcut-default-text-name {
+  padding: 0 6px 5px;
+  color: var(--bcut-workbench-muted);
+  font-size: 9px;
+}
+
+/* ── 贴纸 / 特效 / 转场 / 滤镜 分类与搜索 ─────────────────────────── */
+.bcut-sticker-categories,
+.bcut-skin-categories {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  gap: 7px 13px;
+  padding: 10px 12px 8px;
+  overflow: visible !important;
+  color: var(--bcut-workbench-muted);
+  white-space: nowrap;
+}
+
+.bcut-sticker-categories button,
+.bcut-skin-categories button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.bcut-sticker-categories button:hover,
+.bcut-skin-categories button:hover {
+  background: none;
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-sticker-categories button.active,
+.bcut-skin-categories button.active,
+.bcut-sticker-categories [class*="text-accent"],
+.bcut-skin-categories [class*="text-accent"] {
+  background: none !important;
+  color: var(--bcut-workbench-accent) !important;
+  font-weight: 700;
+}
+
+.bcut-sticker-categories button[class*="bg-accent"],
+.bcut-skin-categories button[class*="bg-accent"] {
+  background: none !important;
+  color: var(--bcut-workbench-accent) !important;
+}
+
+.bcut-catalog-search {
+  display: flex;
+  height: 30px;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 12px 2px;
+  padding: 0 10px;
+  border: 1px solid var(--bcut-workbench-line);
+  border-radius: 4px;
+  background: #1b1c22;
+  color: var(--bcut-workbench-dim);
+}
+
+.bcut-catalog-search input {
+  min-width: 0;
+  flex: 1 1 auto;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--bcut-workbench-text);
+  font-size: 10px;
+}
+
+.bcut-catalog-search input::placeholder {
+  color: var(--bcut-workbench-dim);
+}
+
+.bcut-card-landscape {
+  aspect-ratio: 16 / 10 !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+
+.bcut-panel-stickers .bcut-sticker-categories {
+  padding-top: 12px;
+}
+
+.bcut-panel-effects .bcut-skin-categories {
+  padding-top: 8px;
 }
 
 .bcut-meme-panel {
@@ -302,6 +817,15 @@
   overflow: hidden;
 }
 
+.bcut-library-panel .bcut-category-row {
+  flex-wrap: wrap;
+  height: auto;
+  margin-top: 12px;
+  padding: 0 12px 4px;
+  row-gap: 9px;
+  overflow: visible;
+}
+
 .bcut-library-search {
   display: flex;
   height: 29px;
@@ -334,8 +858,8 @@
   display: grid;
   min-height: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 9px;
-  padding: 18px 12px 16px;
+  gap: 10px 9px;
+  padding: 14px 12px 16px;
   overflow-y: auto;
 }
 

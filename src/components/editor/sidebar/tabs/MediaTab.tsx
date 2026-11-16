@@ -1,9 +1,12 @@
 import React, { useState, useCallback, useMemo } from "react";
-import { CloudUpload, AlertTriangle, Smartphone } from "lucide-react";
+import {
+  CloudUpload,
+  AlertTriangle,
+  Smartphone,
+  SlidersHorizontal,
+} from "lucide-react";
 import { platform } from "@/core/platform";
 
-import { Button } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ContextMenu } from "@/components/ui/ContextMenu";
 import { useMediaImport } from "@/hooks/useMediaImport";
 import { useFileDrop } from "@/hooks/useFileDrop";
@@ -202,68 +205,71 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
   return (
     <div
       ref={containerRef}
-      className={`flex-1 flex flex-col overflow-hidden transition-colors duration-200 ${isDraggingOver ? "bg-accent/5" : ""}`}
+      className={`bcut-media-import-root flex-1 flex flex-col overflow-hidden transition-colors duration-200 ${isDraggingOver ? "bg-accent/5" : ""}`}
     >
-      <div className="p-1 border-b border-border flex gap-1">
-        <Button
-          variant="secondary"
-          size="sm"
-          className="flex-1 border-dashed cursor-pointer"
-          onClick={importMedia}
-          disabled={isLoading}
-        >
-          <CloudUpload className="w-4 h-4" />
-          {isLoading ? "导入中…" : "导入素材"}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="border-dashed cursor-pointer text-accent hover:bg-accent/10 px-2.5 shrink-0"
-          onClick={() => useUIStore.getState().setTransferModal(true)}
-          title="从手机传片（本地 WiFi）"
-        >
-          <Smartphone className="w-4 h-4" />
-        </Button>
-      </div>
-
-      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/50 bg-surface/5">
-        {(["all", "video", "audio", "image"] as const).map((type) => (
+      <div className="bcut-media-header">
+        <div className="bcut-media-tabs" role="tablist" aria-label="素材类型">
+          {(["all", "video", "image", "audio"] as const).map((type) => {
+            const count =
+              type === "all"
+                ? mediaAssets.length
+                : mediaAssets.filter((asset) => asset.type === type).length;
+            const label =
+              type === "all"
+                ? "全部"
+                : type === "video"
+                  ? "视频"
+                  : type === "audio"
+                    ? "音频"
+                    : "图片";
+            return (
+              <button
+                key={type}
+                type="button"
+                role="tab"
+                aria-selected={activeType === type}
+                onClick={() => setActiveType(type)}
+                className={`bcut-media-tab ${activeType === type ? "active" : ""}`}
+              >
+                {label}({count})
+              </button>
+            );
+          })}
+        </div>
+        <div className="bcut-media-actions">
           <button
-            key={type}
             type="button"
-            onClick={() => setActiveType(type)}
-            className={`shrink-0 rounded px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-              activeType === type
-                ? "bg-accent/15 text-accent"
-                : "text-text-muted hover:bg-surface-raised hover:text-text-primary"
-            }`}
+            className="bcut-media-action"
+            onClick={() => useUIStore.getState().setTransferModal(true)}
+            title="从手机传片（本地 WiFi）"
+            aria-label="从手机传片"
           >
-            {type === "all"
-              ? "全部"
-              : type === "video"
-                ? "视频"
-                : type === "audio"
-                  ? "音频"
-                  : "图片"}
+            <Smartphone size={11} />
           </button>
-        ))}
+          <button
+            type="button"
+            className="bcut-media-action"
+            title="排序"
+            aria-label="排序"
+          >
+            排序
+            <SlidersHorizontal size={11} />
+          </button>
+        </div>
       </div>
 
       {missingAssets.length > 0 && (
         <div
           data-testid="missing-media-banner"
-          className="m-1.5 p-2 bg-red-950/40 border border-red-500/30 rounded-lg flex items-center justify-between gap-2"
+          className="bcut-missing-banner"
         >
-          <div className="flex items-center gap-1.5 text-xs text-red-300">
-            <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
-            <span className="font-medium">
-              {missingAssets.length} 个离线文件
-            </span>
+          <div className="flex items-center gap-1.5 text-[11px] text-red-300">
+            <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
+            <span>{missingAssets.length} 个离线文件</span>
           </div>
-          <Button
-            variant="secondary"
-            size="xs"
-            className="text-[10px] h-6 px-2 border-red-500/40 text-red-200 hover:bg-red-500/20 cursor-pointer"
+          <button
+            type="button"
+            className="bcut-missing-relink"
             onClick={() => {
               if (missingAssets[0]) {
                 void useProjectStore
@@ -273,25 +279,34 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
             }}
           >
             重新关联
-          </Button>
+          </button>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto scrollbar-thin">
+      <div className="bcut-media-content flex-1 overflow-y-auto scrollbar-thin">
         {mediaAssets.length === 0 ? (
-          <EmptyState
-            icon={CloudUpload}
-            title="导入素材"
-            description="支持拖拽或点击导入视频、音频和图片"
-          />
+          <button
+            type="button"
+            className="bcut-import-tile"
+            onClick={importMedia}
+            disabled={isLoading}
+          >
+            <span className="bcut-import-icon">
+              <CloudUpload size={17} />
+            </span>
+            <span className="bcut-import-title">
+              {isLoading ? "导入中…" : "视频 音频 图片"}
+            </span>
+            <span className="bcut-import-hint">点击或拖拽本地文件导入</span>
+          </button>
         ) : filteredAssets.length === 0 ? (
-          <EmptyState
-            icon={CloudUpload}
-            title="暂无素材"
-            description="切换分类查看其它素材"
-          />
+          <div className="bcut-media-empty">
+            <CloudUpload size={18} className="opacity-50" />
+            <span>暂无素材</span>
+            <span className="text-text-muted">切换分类查看其它素材</span>
+          </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2 p-1">
+          <div className="bcut-media-grid grid grid-cols-2 gap-2 p-1">
             {filteredAssets.map((asset) => (
               <MediaCard
                 key={asset.id}
@@ -369,7 +384,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
                   },
                 }
               : {
-                  label: "Add to Track",
+                  label: "添加到轨道",
                   onClick: () => {
                     const asset = mediaAssets.find(
                       (a) => a.id === contextMenu.mediaId,
@@ -378,7 +393,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
                   },
                 },
             {
-              label: "Delete",
+              label: "删除",
               onClick: () => removeMediaAsset(contextMenu.mediaId),
               danger: true,
             },

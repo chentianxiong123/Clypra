@@ -10,7 +10,6 @@ import {
   Smile,
   Type,
   Wand2,
-  RefreshCw,
   Play,
   Pause,
   SkipBack,
@@ -198,7 +197,7 @@ const BcutLibraryPanel: React.FC = () => {
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索素材 / 模板"
+          placeholder="搜索视频场景 / 元素"
         />
       </label>
       <div className="bcut-category-row">
@@ -333,63 +332,67 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
           </nav>
 
           <div className="bcut-media-body">
-            <div className="bcut-panel-titlebar">
-              <span className="bcut-panel-title">
-                {activeRailItem?.label ?? "B站热梗"}
-              </span>
-              <span className="bcut-tiny-control inline-flex items-center gap-1">
-                <RefreshCw size={10} />
-                刷新
-              </span>
-            </div>
+            {activeRail !== "media" &&
+              activeRail !== "audio" &&
+              activeRail !== "text" && (
+                <div className="bcut-panel-titlebar">
+                  <span className="bcut-panel-title">
+                    {activeRailItem?.label ?? "B站热梗"}
+                  </span>
+                </div>
+              )}
             {activeRail === "meme" ? (
-              <MemePanel />
+              <div className="bcut-panel-skin bcut-panel-meme">
+                <MemePanel />
+              </div>
             ) : (
               <ErrorBoundary name="Bcut Catalog Panel">
-                {activeRail === "media" && (
-                  <MediaTab
-                    key="media"
-                    onAddToTimeline={onAddToTimeline}
-                  />
-                )}
-                {activeRail === "library" && <BcutLibraryPanel key="library" />}
-                {activeRail === "audio" && (
-                  <AudioTab
-                    key="audio"
-                    onAddToTimeline={onAddToTimeline}
-                  />
-                )}
-                {activeRail === "text" && (
-                  <TextTab
-                    key="text"
-                    onAddToTimeline={onAddToTimeline}
-                    initialSection={textPanelSection}
-                  />
-                )}
-                {activeRail === "stickers" && (
-                  <StickersTab
-                    key="stickers"
-                    onAddToTimeline={onAddToTimeline}
-                  />
-                )}
-                {activeRail === "effects" && (
-                  <EffectsPanel
-                    key="effects"
-                    onAddToTimeline={onAddToTimeline}
-                  />
-                )}
-                {activeRail === "transitions" && (
-                  <TransitionsTab
-                    key="transitions"
-                    onAddToTimeline={onAddToTimeline}
-                  />
-                )}
-                {activeRail === "filters" && (
-                  <FiltersTab
-                    key="filters"
-                    onAddToTimeline={onAddToTimeline}
-                  />
-                )}
+                <div className={`bcut-panel-skin bcut-panel-${activeRail}`}>
+                  {activeRail === "media" && (
+                    <MediaTab
+                      key="media"
+                      onAddToTimeline={onAddToTimeline}
+                    />
+                  )}
+                  {activeRail === "library" && <BcutLibraryPanel key="library" />}
+                  {activeRail === "audio" && (
+                    <AudioTab
+                      key="audio"
+                      onAddToTimeline={onAddToTimeline}
+                    />
+                  )}
+                  {activeRail === "text" && (
+                    <TextTab
+                      key="text"
+                      onAddToTimeline={onAddToTimeline}
+                      initialSection={textPanelSection}
+                    />
+                  )}
+                  {activeRail === "stickers" && (
+                    <StickersTab
+                      key="stickers"
+                      onAddToTimeline={onAddToTimeline}
+                    />
+                  )}
+                  {activeRail === "effects" && (
+                    <EffectsPanel
+                      key="effects"
+                      onAddToTimeline={onAddToTimeline}
+                    />
+                  )}
+                  {activeRail === "transitions" && (
+                    <TransitionsTab
+                      key="transitions"
+                      onAddToTimeline={onAddToTimeline}
+                    />
+                  )}
+                  {activeRail === "filters" && (
+                    <FiltersTab
+                      key="filters"
+                      onAddToTimeline={onAddToTimeline}
+                    />
+                  )}
+                </div>
               </ErrorBoundary>
             )}
           </div>
