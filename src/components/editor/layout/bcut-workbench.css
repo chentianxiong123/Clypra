@@ -86,7 +86,7 @@
   height: 24px;
   min-height: 24px;
   border-radius: 5px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-workbench-topbar button[class*="group/button"]:not([class*="bg-accent"]) {
@@ -108,7 +108,7 @@
 
 .bcut-workbench-topbar button:not([class*="group/button"]) {
   padding: 0 8px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-workbench-topbar button svg {
@@ -158,7 +158,7 @@
   align-items: center;
   gap: 3px;
   color: var(--bcut-workbench-muted);
-  font-size: 9px;
+  font-size: 11px;
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
@@ -183,7 +183,7 @@
   border-radius: 5px;
   background: var(--bcut-workbench-panel);
   color: inherit;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .bcut-rail-item.active .bcut-rail-icon {
@@ -200,7 +200,7 @@
   align-items: center;
   gap: 3px;
   color: var(--bcut-workbench-muted);
-  font-size: 9px;
+  font-size: 11px;
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
@@ -285,7 +285,7 @@
 
 .bcut-tiny-control {
   color: var(--bcut-workbench-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-panel-skin {
@@ -327,7 +327,7 @@
   border: 0;
   background: none;
   color: var(--bcut-workbench-muted);
-  font-size: 9.5px;
+  font-size: 11px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -370,7 +370,7 @@
   border-radius: 3px;
   background: var(--bcut-workbench-raised);
   color: var(--bcut-workbench-muted);
-  font-size: 8.5px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -426,13 +426,13 @@
 
 .bcut-import-title {
   color: var(--bcut-workbench-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .bcut-import-hint {
   color: var(--bcut-workbench-dim);
-  font-size: 7.5px;
+  font-size: 11px;
 }
 
 .bcut-media-empty {
@@ -450,7 +450,7 @@
 
 .bcut-media-empty span:last-child {
   color: var(--bcut-workbench-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
 }
 
@@ -472,7 +472,7 @@
   border-radius: 3px;
   background: transparent;
   color: #f2aab4;
-  font-size: 9px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -550,7 +550,7 @@
   outline: 0;
   background: transparent;
   color: var(--bcut-workbench-text);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-audio-search input::placeholder {
@@ -564,7 +564,7 @@
   gap: 8px 13px;
   margin: 10px 12px 4px;
   color: var(--bcut-workbench-muted);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-audio-categories button {
@@ -613,7 +613,7 @@
 }
 
 .bcut-audio-item .text-xs {
-  font-size: 9px;
+  font-size: 11px;
 }
 
 /* ── 文本 (reference 04) ─────────────────────────────────────────── */
@@ -687,7 +687,7 @@
 .bcut-default-text-name {
   padding: 0 6px 5px;
   color: var(--bcut-workbench-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 /* ── 贴纸 / 特效 / 转场 / 滤镜 分类与搜索 ─────────────────────────── */
@@ -711,7 +711,7 @@
   border-radius: 0;
   background: none;
   color: inherit;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -757,7 +757,7 @@
   outline: 0;
   background: transparent;
   color: var(--bcut-workbench-text);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-catalog-search input::placeholder {
@@ -798,7 +798,7 @@
   border-radius: 5px;
   background: #0d0e13;
   color: var(--bcut-workbench-dim);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-search-box::before {
@@ -818,7 +818,7 @@
   padding: 0 12px 8px;
   overflow-x: auto;
   color: var(--bcut-workbench-muted);
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
   scrollbar-width: none;
 }
@@ -888,7 +888,7 @@
   margin-top: 5px;
   overflow: hidden;
   color: var(--bcut-workbench-text);
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -932,7 +932,7 @@
   outline: 0;
   background: transparent;
   color: var(--bcut-workbench-text);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .bcut-library-search input::placeholder {
@@ -972,7 +972,7 @@
   margin-top: 5px;
   overflow: hidden;
   color: var(--bcut-workbench-text);
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1049,7 +1049,7 @@
   border-top: 1px solid var(--bcut-workbench-line-soft);
   background: var(--bcut-workbench-panel);
   color: var(--bcut-workbench-muted);
-  font-size: clamp(8px, 0.85vw, 11px);
+  font-size: 11px;
 }
 
 .bcut-transport {
@@ -1080,7 +1080,7 @@
 .bcut-preview-actions {
   justify-self: end;
   color: var(--bcut-workbench-dim);
-  font-size: clamp(8px, 0.85vw, 11px);
+  font-size: 11px;
 }
 
 .bcut-right {
@@ -1102,7 +1102,7 @@
   overflow-x: auto;
   border-bottom: 1px solid var(--bcut-workbench-line);
   color: var(--bcut-workbench-muted);
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
   scrollbar-width: none;
 }
@@ -1148,7 +1148,7 @@
   padding: 14px 16px;
   overflow: auto;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-properties-empty-state {
@@ -1165,7 +1165,7 @@
   gap: 6px;
   padding: 8px 0;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-property-slider-row input[type="range"] {
@@ -1177,7 +1177,7 @@
 
 .bcut-property-slider-row b {
   color: var(--bcut-workbench-text);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 500;
   text-align: right;
 }
@@ -1194,7 +1194,7 @@
   align-items: center;
   gap: 6px;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-property-coord-grid input {
@@ -1205,7 +1205,7 @@
   border-radius: 3px;
   background: #0d0e13;
   color: var(--bcut-workbench-text);
-  font-size: 9px;
+  font-size: 11px;
   text-align: right;
   outline: none;
 }
@@ -1215,7 +1215,7 @@
   border: 0;
   background: none;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -1244,7 +1244,7 @@
   border-radius: 3px;
   background: var(--bcut-workbench-raised);
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -1267,7 +1267,7 @@
 .bcut-property-note {
   padding: 16px 0;
   color: var(--bcut-workbench-dim);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .bcut-property-info {
@@ -1282,13 +1282,13 @@
   grid-template-columns: 58px minmax(0, 1fr);
   gap: 8px;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-property-info b {
   overflow: hidden;
   color: var(--bcut-workbench-text);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 500;
   text-overflow: ellipsis;
   word-break: break-all;
@@ -1313,7 +1313,7 @@
   border-right: 1px solid var(--bcut-workbench-line);
   background: #0d0e13;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -1333,7 +1333,7 @@
   gap: 6px;
   padding: 10px 0;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-property-line {
@@ -1358,14 +1358,14 @@
   align-items: center;
   justify-content: flex-end;
   color: var(--bcut-workbench-text);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-mirror-options {
   display: flex;
   gap: 12px;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-mirror-options .active {
@@ -1379,13 +1379,13 @@
 .bcut-property-section-label {
   padding: 10px 0 6px;
   color: var(--bcut-workbench-text);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-property-reason-row {
   padding: 6px 0;
   color: var(--bcut-workbench-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .bcut-modify-button {
@@ -1397,14 +1397,14 @@
   border-radius: 2px;
   background: var(--bcut-workbench-raised);
   color: var(--bcut-workbench-text);
-  font-size: 8px;
+  font-size: 11px;
   cursor: pointer;
 }
 
 .bcut-property-empty {
   padding: 30px 0;
   color: var(--bcut-workbench-dim);
-  font-size: 9px;
+  font-size: 11px;
   text-align: center;
 }
 
@@ -1430,7 +1430,7 @@
 
 .bcut-properties-collapsed span {
   color: var(--bcut-workbench-dim);
-  font-size: 8px;
+  font-size: 11px;
   writing-mode: vertical-lr;
 }
 
@@ -1540,7 +1540,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 10px;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .bcut-empty-gap {
@@ -1577,7 +1577,7 @@
   height: 22px;
   place-items: center;
   color: var(--bcut-workbench-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -1637,7 +1637,7 @@
   left: 112px;
   transform: translateY(-50%);
   color: var(--bcut-workbench-dim);
-  font-size: 10px;
+  font-size: 11px;
   pointer-events: none;
   white-space: nowrap;
 }
@@ -1744,7 +1744,7 @@
   margin-left: 12px;
   flex: 0 0 auto;
   color: var(--bcut-workbench-text);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   content: "V1";
 }
@@ -1790,7 +1790,7 @@
   left: 6px;
   z-index: 4;
   color: #fff;
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1;
   white-space: nowrap;
   content: attr(data-clip-duration) "s · B站热梗";
@@ -1805,7 +1805,7 @@
   left: 444px;
   z-index: 5;
   color: var(--bcut-workbench-dim);
-  font-size: 10px;
+  font-size: 11px;
   pointer-events: none;
   content: "拖拽素材到这里";
 }
@@ -1832,7 +1832,7 @@
   padding: 0 14px;
   border-top: 1px solid var(--bcut-workbench-line-soft);
   color: var(--bcut-workbench-dim);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .bcut-timeline-statusbar .bcut-statusbar-action {
@@ -1951,7 +1951,7 @@
   gap: 0;
   background: none;
   color: var(--bcut-workbench-dim);
-  font-size: 9px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -2014,7 +2014,7 @@
   height: 18px;
   flex: 0 0 34px;
   color: var(--bcut-workbench-muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 18px;
   text-align: right;
 }
@@ -2136,7 +2136,7 @@
   padding: 0 14px;
   border-top: 1px solid var(--bcut-workbench-line-soft);
   color: var(--bcut-workbench-dim);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .bcut-empty-footer > span:last-child {
