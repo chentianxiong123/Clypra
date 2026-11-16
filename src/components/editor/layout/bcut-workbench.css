@@ -191,12 +191,65 @@
   background: rgba(224, 93, 133, 0.12);
 }
 
+.bcut-rail-more {
+  display: flex;
+  width: min(100%, 56px);
+  margin-top: auto;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--bcut-workbench-muted);
+  font-size: 9px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+
+.bcut-rail-more:hover {
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-rail-more.active {
+  color: var(--bcut-workbench-accent);
+}
+
+.bcut-rail-more.active .bcut-rail-icon {
+  border-color: rgba(224, 93, 133, 0.55);
+  background: rgba(224, 93, 133, 0.12);
+}
+
 .bcut-media-body {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+}
+
+.bcut-media-collapse {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 6;
+  display: grid;
+  width: 12px;
+  height: 52px;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 5px 0 0 5px;
+  background: #23242d;
+  color: var(--bcut-workbench-muted);
+  cursor: pointer;
+}
+
+.bcut-media-collapse:hover {
+  background: #2b2c37;
+  color: var(--bcut-workbench-accent);
 }
 
 .bcut-panel-titlebar {
@@ -251,8 +304,8 @@
   min-height: 38px;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
+  gap: 4px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--bcut-workbench-line-soft);
   background: #17181f;
 }
@@ -260,19 +313,21 @@
 .bcut-media-tabs {
   display: flex;
   height: 100%;
+  min-width: 0;
   align-items: flex-end;
-  gap: 16px;
+  gap: 6px;
   overflow: hidden;
 }
 
 .bcut-media-tab {
   position: relative;
   height: 100%;
-  padding: 0 0 8px;
+  flex: 0 0 auto;
+  padding: 0 0 7px;
   border: 0;
   background: none;
   color: var(--bcut-workbench-muted);
-  font-size: 11px;
+  font-size: 9.5px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -301,21 +356,21 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding-bottom: 7px;
 }
 
 .bcut-media-action {
   display: inline-flex;
-  height: 22px;
+  height: 20px;
   align-items: center;
-  gap: 4px;
-  padding: 0 6px;
+  gap: 3px;
+  padding: 0 4px;
   border: 1px solid var(--bcut-workbench-line);
   border-radius: 3px;
   background: var(--bcut-workbench-raised);
   color: var(--bcut-workbench-muted);
-  font-size: 9px;
+  font-size: 8.5px;
   cursor: pointer;
 }
 
@@ -334,16 +389,16 @@
 
 .bcut-import-tile {
   display: flex;
-  width: 156px;
-  max-width: calc(100% - 24px);
-  margin: 18px 0 0 12px;
+  width: 104px;
+  max-width: calc(100% - 20px);
+  margin: 12px 0 0 10px;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 15px 10px 13px;
+  gap: 4px;
+  padding: 10px 8px 9px;
   border: 1px dashed rgba(255, 255, 255, 0.15);
-  border-radius: 5px;
+  border-radius: 4px;
   background: rgba(255, 255, 255, 0.018);
   color: var(--bcut-workbench-muted);
   cursor: pointer;
@@ -361,23 +416,23 @@
 
 .bcut-import-icon {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 20px;
+  height: 20px;
   place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 77, 125, 0.14);
-  color: var(--bcut-workbench-accent);
+  border-radius: 4px;
+  background: #ff4d7d;
+  color: #fff;
 }
 
 .bcut-import-title {
   color: var(--bcut-workbench-text);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
 }
 
 .bcut-import-hint {
   color: var(--bcut-workbench-dim);
-  font-size: 8px;
+  font-size: 7.5px;
 }
 
 .bcut-media-empty {

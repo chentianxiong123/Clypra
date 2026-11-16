@@ -2,7 +2,8 @@ import React, { useState, useCallback, useMemo } from "react";
 import {
   CloudUpload,
   AlertTriangle,
-  Smartphone,
+  ChevronDown,
+  Plus,
   SlidersHorizontal,
 } from "lucide-react";
 import { platform } from "@/core/platform";
@@ -240,20 +241,12 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
           <button
             type="button"
             className="bcut-media-action"
-            onClick={() => useUIStore.getState().setTransferModal(true)}
-            title="从手机传片（本地 WiFi）"
-            aria-label="从手机传片"
-          >
-            <Smartphone size={11} />
-          </button>
-          <button
-            type="button"
-            className="bcut-media-action"
             title="排序"
             aria-label="排序"
           >
+            <SlidersHorizontal size={10} />
             排序
-            <SlidersHorizontal size={11} />
+            <ChevronDown size={9} />
           </button>
         </div>
       </div>
@@ -292,12 +285,12 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
             disabled={isLoading}
           >
             <span className="bcut-import-icon">
-              <CloudUpload size={17} />
+              <Plus size={13} />
             </span>
             <span className="bcut-import-title">
-              {isLoading ? "导入中…" : "视频 音频 图片"}
+              {isLoading ? "导入中…" : "导入素材"}
             </span>
-            <span className="bcut-import-hint">点击或拖拽本地文件导入</span>
+            <span className="bcut-import-hint">视频 音频 图片</span>
           </button>
         ) : filteredAssets.length === 0 ? (
           <div className="bcut-media-empty">

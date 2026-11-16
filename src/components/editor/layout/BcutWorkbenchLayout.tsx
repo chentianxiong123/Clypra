@@ -14,6 +14,8 @@ import {
   Pause,
   SkipBack,
   SkipForward,
+  MoreHorizontal,
+  ChevronLeft,
 } from "lucide-react";
 import { TopBar } from "../TopBar";
 import { PreviewPanel } from "../preview/PreviewPanel";
@@ -258,6 +260,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
     useState<BcutInspectorTab>("basic");
   const [textPanelSection, setTextPanelSection] =
     useState<TextTabSection>("effects");
+  const [railExpanded, setRailExpanded] = useState(false);
   const clock = usePlaybackClock();
   const { isPlaying } = usePlaybackStatus();
   const transport = useTransportControls();
@@ -308,7 +311,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
       >
         <aside className="bcut-left">
           <nav className="bcut-rail" aria-label="Media navigation">
-            {RAIL_ITEMS.map((item) => {
+            {RAIL_ITEMS.slice(0, 5).map((item) => {
               const Icon = item.icon;
               return (
                 <button
@@ -329,6 +332,39 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                 </button>
               );
             })}
+            {railExpanded &&
+              RAIL_ITEMS.slice(5).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`bcut-rail-item ${activeRail === item.id ? "active" : ""}`}
+                    onClick={() => {
+                      setActiveRail(item.id);
+                      if (item.id === "text") {
+                        setTextPanelSection("effects");
+                      }
+                    }}
+                  >
+                    <span className="bcut-rail-icon">
+                      <Icon size={12} />
+                    </span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            <button
+              type="button"
+              className={`bcut-rail-more ${railExpanded ? "active" : ""}`}
+              onClick={() => setRailExpanded((expanded) => !expanded)}
+              title={railExpanded ? "收起更多面板" : "更多面板"}
+              aria-label={railExpanded ? "收起更多面板" : "更多面板"}
+            >
+              <span className="bcut-rail-icon">
+                <MoreHorizontal size={13} />
+              </span>
+            </button>
           </nav>
 
           <div className="bcut-media-body">
@@ -395,6 +431,15 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                 </div>
               </ErrorBoundary>
             )}
+            <button
+              type="button"
+              className="bcut-media-collapse"
+              onClick={onToggleSidebar}
+              title="收起媒体面板"
+              aria-label="收起媒体面板"
+            >
+              <ChevronLeft size={11} />
+            </button>
           </div>
         </aside>
 
