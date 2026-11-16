@@ -7,6 +7,7 @@ import {
   AlertCircle,
   Search,
   X,
+  Download,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -137,11 +138,13 @@ const generateContextualCaptions = (
 
 interface TextTabProps extends TabProps {
   initialSection?: TextTabSection;
+  variant?: "bcut";
 }
 
 export const TextTab: React.FC<TextTabProps> = ({
   onAddToTimeline,
   initialSection = "effects",
+  variant,
 }) => {
   const [activeTab, setActiveTab] =
     useState<TextTabSection>(initialSection);
@@ -638,16 +641,19 @@ export const TextTab: React.FC<TextTabProps> = ({
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface/5 select-none">
       {/* ── Top Header Control Navigation Row (Overflows X) ────────────── */}
       <div className="flex items-center gap-2.5 p-1 border-b border-border/50 shrink-0 bg-surface/10">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="shrink-0 flex items-center justify-center gap-1 h-min px-2 py-0.5 cursor-pointer bg-accent/10 rounded-sm transition-all text-[12px] text-accent-soft hover:bg-accent/20 border border-accent/20"
-          onClick={() => onAddToTimeline?.({ name: "Text" }, "text")}
-        >
-          添加文本
-        </Button>
-
-        <div className="w-px h-5 bg-border/80 shrink-0" />
+        {variant !== "bcut" && (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 flex items-center justify-center gap-1 h-min px-2 py-0.5 cursor-pointer bg-accent/10 rounded-sm transition-all text-[12px] text-accent-soft hover:bg-accent/20 border border-accent/20"
+              onClick={() => onAddToTimeline?.({ name: "Text" }, "text")}
+            >
+              添加文本
+            </Button>
+            <div className="w-px h-5 bg-border/80 shrink-0" />
+          </>
+        )}
 
         <div
           className="grow overflow-x-auto flex items-center gap-2 pb-0.5 whitespace-nowrap"
@@ -655,25 +661,27 @@ export const TextTab: React.FC<TextTabProps> = ({
         >
           <button
             onClick={() => handleTabChange("effects")}
-            className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "effects" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
+            className={variant === "bcut" ? `bcut-text-tab ${activeTab === "effects" ? "active" : ""}` : `px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "effects" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
             文本
           </button>
           <button
             onClick={() => handleTabChange("templates")}
-            className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "templates" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
+            className={variant === "bcut" ? `bcut-text-tab ${activeTab === "templates" ? "active" : ""}` : `px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "templates" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
             模板
           </button>
-          <button
-            onClick={() => handleTabChange("yours")}
-            className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "yours" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
-          >
-            收藏（{favorites.length}）
-          </button>
+          {variant !== "bcut" && (
+            <button
+              onClick={() => handleTabChange("yours")}
+              className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "yours" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
+            >
+              收藏（{favorites.length}）
+            </button>
+          )}
           <button
             onClick={() => handleTabChange("captions")}
-            className={`px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "captions" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
+            className={variant === "bcut" ? `bcut-text-tab ${activeTab === "captions" ? "active" : ""}` : `px-2 py-0.5 rounded-sm text-xs font-semibold transition-all cursor-pointer ${activeTab === "captions" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}
           >
             识别字幕
           </button>
@@ -681,7 +689,7 @@ export const TextTab: React.FC<TextTabProps> = ({
       </div>
 
       {/* ── Effects search bar (only shown on effects tab) ── */}
-      {activeTab === "effects" && (
+      {variant !== "bcut" && activeTab === "effects" && (
         <div className="shrink-0 px-2 py-1.5 border-b border-border/30">
           <div className="relative flex items-center">
             <Search size={11} className="absolute left-2 text-text-muted/60 pointer-events-none" />
@@ -737,16 +745,22 @@ export const TextTab: React.FC<TextTabProps> = ({
                     onAddToTimeline?.({ name: "Text", text: "CLYPRA" }, "text")
                   }
                 >
-                  <span className="bcut-default-text-thumb">文</span>
+                  {variant !== "bcut" && (
+                    <span className="bcut-default-text-thumb">文</span>
+                  )}
                   <span className="bcut-default-text-name">默认文本</span>
                 </button>
               </section>
               <section className="bcut-text-section">
                 <div className="bcut-text-section-label">花字</div>
-                <TextEffectGrid
-                  searchQuery={effectsSearch}
-                  onAddToTimeline={onAddToTimeline}
-                />
+                {variant === "bcut" ? (
+                  <BcutTextEffectGrid onAddToTimeline={onAddToTimeline} />
+                ) : (
+                  <TextEffectGrid
+                    searchQuery={effectsSearch}
+                    onAddToTimeline={onAddToTimeline}
+                  />
+                )}
               </section>
             </div>
           )}
@@ -886,6 +900,45 @@ export const TextTab: React.FC<TextTabProps> = ({
           </div>
         )}
       </div>
+    </div>
+  );
+};
+
+interface BcutTextEffectGridProps {
+  onAddToTimeline?: (payload: any, type: any) => void;
+}
+
+const BcutTextEffectGrid: React.FC<BcutTextEffectGridProps> = ({
+  onAddToTimeline,
+}) => {
+  // Varied "花字" text styles to mirror the real B-cut preview grid.
+  const styles = [
+    { color: "#ff9f43", textShadow: "0 0 10px rgba(255,159,67,.7)" },
+    { color: "#f5f5f5", textShadow: "0 1px 2px rgba(0,0,0,.6)" },
+    { color: "#b39cff", textShadow: "0 0 10px rgba(179,156,255,.7)" },
+    { color: "#f5f5f5", textShadow: "0 1px 2px rgba(0,0,0,.6)" },
+    { color: "#ffd23f", textShadow: "0 0 10px rgba(255,210,63,.7)" },
+    { color: "#7ecbff", textShadow: "0 0 10px rgba(126,203,255,.7)" },
+    { color: "#f5f5f5", textShadow: "0 1px 2px rgba(0,0,0,.6)" },
+    { color: "#ff7a9e", textShadow: "0 0 10px rgba(255,122,158,.7)" },
+  ];
+
+  return (
+    <div className="grid grid-cols-4 gap-1.5">
+      {styles.map((style, index) => (
+        <button
+          key={index}
+          type="button"
+          className="group relative flex aspect-[3/4] items-center justify-center rounded-md border border-border/40 bg-surface-raised/40 transition-colors hover:border-accent/40 hover:bg-surface-raised/80 cursor-pointer"
+          onClick={() => onAddToTimeline?.({ name: "Text", text: "花字" }, "text")}
+          aria-label={`花字效果 ${index + 1}`}
+        >
+          <span className="text-sm font-semibold" style={style}>花字</span>
+          <span className="absolute right-1.5 bottom-1.5 grid h-4 w-4 place-items-center rounded-full bg-surface/60 text-text-muted group-hover:text-accent">
+            <Download size={9} />
+          </span>
+        </button>
+      ))}
     </div>
   );
 };

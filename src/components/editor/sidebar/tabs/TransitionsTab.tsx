@@ -17,13 +17,18 @@ import { getPlaybackClock } from "@/hooks/usePlaybackClock";
 // Hardcoded transition categories for instant UI rendering
 // Matches GPU transition categories from Transition Lab Console
 const TRANSITION_CATEGORIES = [
-  { id: "geometric", label: "几何" },
-  { id: "optical-distortion", label: "光学变形" },
-  { id: "temporal", label: "时间" },
-  { id: "particle-dissolve", label: "粒子溶解" },
-  { id: "light-based", label: "光效" },
-  { id: "depth-based", label: "立体" },
-  { id: "physics-simulated", label: "物理" },
+  { id: "favorites", label: "我的收藏" },
+  { id: "recommend", label: "推荐" },
+  { id: "essentials", label: "基础" },
+  { id: "camera", label: "运镜" },
+  { id: "slideshow", label: "幻灯片" },
+  { id: "ancient", label: "古风" },
+  { id: "game", label: "游戏" },
+  { id: "mg", label: "MG转场" },
+  { id: "glitch", label: "故障" },
+  { id: "style", label: "风格" },
+  { id: "flare", label: "炫光" },
+  { id: "guochao", label: "国潮" },
 ] as const;
 
 type TransitionCategory = (typeof TRANSITION_CATEGORIES)[number]["id"];
@@ -33,7 +38,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-fold",
     name: "折叠翻页",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "折叠翻页过渡",
     thumbnail: "/bcut-assets/meme-oh.jpg",
     preview: "",
@@ -44,7 +49,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-blackout",
     name: "黑场过渡",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "黑场过渡",
     thumbnail: "/bcut-assets/meme-green-screen.jpg",
     preview: "",
@@ -55,7 +60,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-crossfade",
     name: "交叉淡化",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "交叉淡化",
     thumbnail: "/bcut-assets/meme-thinking.jpg",
     preview: "",
@@ -66,7 +71,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-blur",
     name: "模糊转场",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "模糊转场",
     thumbnail: "/bcut-assets/meme-spongebob.jpg",
     preview: "",
@@ -77,7 +82,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-radial",
     name: "放射转场",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "放射转场",
     thumbnail: "/bcut-assets/meme-stage.jpg",
     preview: "",
@@ -88,7 +93,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-push",
     name: "推镜转场",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "推镜转场",
     thumbnail: "/bcut-assets/meme-happy-now.jpg",
     preview: "",
@@ -99,7 +104,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-wobble",
     name: "花式晃动",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "花式晃动转场",
     thumbnail: "/bcut-assets/meme-oh.jpg",
     preview: "",
@@ -110,7 +115,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     id: "fallback-pull",
     name: "推拉晃动",
     type: "transition",
-    category: "geometric",
+    category: "recommend",
     description: "推拉晃动转场",
     thumbnail: "/bcut-assets/meme-green-screen.jpg",
     preview: "",
@@ -120,7 +125,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
 ];
 
 export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
-  const [activeCategory, setActiveCategory] = useState<TransitionCategory>("geometric");
+  const [activeCategory, setActiveCategory] = useState<TransitionCategory>("recommend");
   const [transitions, setTransitions] =
     useState<TransitionAsset[]>(FALLBACK_TRANSITIONS);
   const [loading, setLoading] = useState(false);
@@ -210,7 +215,7 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           type="text"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="搜索转场"
+          placeholder="搜索视频场景/元素"
         />
       </div>
 

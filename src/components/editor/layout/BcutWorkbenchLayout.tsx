@@ -199,7 +199,7 @@ const BcutLibraryPanel: React.FC = () => {
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索视频场景 / 元素"
+          placeholder="搜索视频场景/元素"
         />
       </label>
       <div className="bcut-category-row">
@@ -402,6 +402,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                       key="text"
                       onAddToTimeline={onAddToTimeline}
                       initialSection={textPanelSection}
+                      variant="bcut"
                     />
                   )}
                   {activeRail === "stickers" && (
@@ -414,6 +415,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                     <EffectsPanel
                       key="effects"
                       onAddToTimeline={onAddToTimeline}
+                      variant="bcut"
                     />
                   )}
                   {activeRail === "transitions" && (

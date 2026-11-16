@@ -231,7 +231,7 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           type="text"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder={libraryMode === "music" ? "搜索音乐" : "搜索视频场景 / 元素"}
+          placeholder={libraryMode === "music" ? "搜索音乐" : "搜索视频场景/元素"}
         />
       </div>
 

@@ -139,7 +139,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="搜索贴纸 / 表情"
+            placeholder="搜索视频场景/元素"
             className="w-full bg-surface-raised/40 border border-border/40 hover:border-border/80 focus:border-accent rounded-lg pl-8 pr-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none transition-colors"
           />
         </div>

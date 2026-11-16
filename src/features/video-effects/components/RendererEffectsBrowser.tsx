@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Download, Plus, Loader2, Smile, Star } from "lucide-react";
+import { Download, Plus, Loader2, Search, Smile, Star } from "lucide-react";
 import { VideoEffectsApi } from "../api/videoEffectsApi";
 import { type EffectMetadata } from "@clypra-studio/engine";
 import type { EffectRenderer as EffectRendererType } from "@clypra-studio/engine";
@@ -16,6 +16,7 @@ interface RendererEffectsBrowserProps {
   onEffectSelect?: (effectId: EffectRendererType) => void;
   onAddToTimeline?: (item: any, type: TabType) => void;
   showApplyButton?: boolean;
+  showSearch?: boolean;
   selectedCategory?: string;
 }
 
@@ -41,8 +42,8 @@ const FALLBACK_EFFECTS = [
     premium: false,
   },
   {
-    id: "fallback-motion-3d",
-    name: "活力-立体",
+    id: "fallback-motion-cube",
+    name: "活力-立方体",
     category: "essentials",
     description: "立体弹跳的动态文字效果",
     defaultParams: {},
@@ -52,7 +53,7 @@ const FALLBACK_EFFECTS = [
   },
   {
     id: "fallback-flip",
-    name: "四翻转",
+    name: "四格翻转",
     category: "essentials",
     description: "四方向翻转的文字效果",
     defaultParams: {},
@@ -61,8 +62,8 @@ const FALLBACK_EFFECTS = [
     premium: false,
   },
   {
-    id: "fallback-speed-up",
-    name: "速度渐强",
+    id: "fallback-focus",
+    name: "逐渐清晰",
     category: "essentials",
     description: "速度逐渐增强的文字效果",
     defaultParams: {},
@@ -81,8 +82,8 @@ const FALLBACK_EFFECTS = [
     premium: false,
   },
   {
-    id: "fallback-jump",
-    name: "跳跃开场",
+    id: "fallback-curtain",
+    name: "纵向开幕",
     category: "essentials",
     description: "跳跃式开场文字效果",
     defaultParams: {},
@@ -91,8 +92,8 @@ const FALLBACK_EFFECTS = [
     premium: false,
   },
   {
-    id: "fallback-glitch",
-    name: "遮罩故障",
+    id: "fallback-focus-in",
+    name: "逐渐聚焦",
     category: "essentials",
     description: "遮罩故障风格文字效果",
     defaultParams: {},
@@ -102,7 +103,7 @@ const FALLBACK_EFFECTS = [
   },
 ] as unknown as EffectMetadata[];
 
-export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showApplyButton = true, selectedCategory = "essentials" }: RendererEffectsBrowserProps) {
+export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showApplyButton = true, showSearch = false, selectedCategory = "essentials" }: RendererEffectsBrowserProps) {
   const [effects, setEffects] = useState<EffectMetadata[]>([]);
   const [loading, setLoading] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
@@ -247,6 +248,17 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
 
   return (
     <div className="flex flex-col h-full bg-transparent">
+      {showSearch && (
+        <div className="bcut-catalog-search shrink-0">
+          <Search size={11} />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="搜索视频场景/元素"
+          />
+        </div>
+      )}
       {/* Effects Grid */}
       <div className="flex-1 overflow-y-auto p-1.5 scrollbar-thin">
         {loading && effects.length === 0 ? (

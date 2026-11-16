@@ -30,16 +30,21 @@ const FILTER_ICONS: Record<string, LucideIcon> = {
 const DEFAULT_ICON = Filter;
 
 const DEFAULT_FILTER_CATEGORIES = [
-  { id: "essentials", name: "基础" },
-  { id: "portrait", name: "人像" },
+  { id: "favorites", name: "我的收藏" },
+  { id: "recommend", name: "推荐" },
+  { id: "portrait", name: "人物" },
+  { id: "autumn", name: "秋日" },
+  { id: "summer", name: "夏日" },
+  { id: "film", name: "胶片" },
+  { id: "cinema", name: "电影" },
   { id: "landscape", name: "风景" },
-  { id: "cinematic", name: "电影感" },
-  { id: "movies", name: "影视" },
-  { id: "vintage", name: "复古" },
-  { id: "vibrant", name: "鲜艳" },
+  { id: "spring", name: "春日" },
   { id: "mono", name: "黑白" },
-  { id: "aesthetic", name: "美学" },
-  { id: "life", name: "生活" },
+  { id: "color", name: "色彩" },
+  { id: "food", name: "美食" },
+  { id: "night", name: "夜景" },
+  { id: "style", name: "风格" },
+  { id: "vintage", name: "复古" },
 ];
 
 const FALLBACK_FILTERS: FilterAsset[] = [
@@ -111,7 +116,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
 
 export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState<FilterCategory>("essentials");
+  const [activeCategory, setActiveCategory] = useState<FilterCategory>("recommend");
   const [categories, setCategories] = useState(DEFAULT_FILTER_CATEGORIES);
   const [filters, setFilters] = useState<FilterAsset[]>(FALLBACK_FILTERS);
   const [loading, setLoading] = useState(false);
@@ -186,7 +191,7 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           type="text"
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="搜索滤镜"
+          placeholder="搜索视频场景/元素"
         />
       </div>
 
