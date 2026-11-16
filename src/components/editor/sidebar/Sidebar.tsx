@@ -18,7 +18,11 @@ import { FiltersTab } from "./tabs/FiltersTab";
 import { TransitionsTab } from "./tabs/TransitionsTab";
 import { CaptionsTab } from "./tabs/CaptionsTab";
 import { SmartOverlaysTab } from "./tabs/SmartOverlaysTab";
-import { type TabType, type MediaTabProps } from "./types";
+import {
+  type TabType,
+  type MediaTabProps,
+  type TextTabSection,
+} from "./types";
 import { EffectsPanel } from "@/features/video-effects/components/EffectsPanel";
 import { TextIcon, YouTubeIcon } from "@/components/ui/icons";
 import { FeaturePlaceholder } from "@/components/ui/FeaturePlaceholder";
@@ -42,6 +46,7 @@ export interface SidebarProps extends MediaTabProps {
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   className?: string;
+  textInitialSection?: TextTabSection;
 }
 
 const SidebarComponent: React.FC<SidebarProps> = ({
@@ -51,6 +56,7 @@ const SidebarComponent: React.FC<SidebarProps> = ({
   collapsed = false,
   onToggleCollapse,
   className = "",
+  textInitialSection,
 }) => {
   const resolvedInitialTab = initialTab === "smart-overlays" ? "media" : initialTab;
   const [activeTab, setActiveTab] = useState<TabType>(resolvedInitialTab);
@@ -165,7 +171,10 @@ const SidebarComponent: React.FC<SidebarProps> = ({
                 <AudioTab onAddToTimeline={onAddToTimeline} />
               )}
               {activeTab === "text" && (
-                <TextTab onAddToTimeline={onAddToTimeline} />
+                <TextTab
+                  onAddToTimeline={onAddToTimeline}
+                  initialSection={textInitialSection}
+                />
               )}
               {activeTab === "smart-overlays" && (
                 <SmartOverlaysTab onAddToTimeline={onAddToTimeline} />

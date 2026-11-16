@@ -14,7 +14,7 @@ import {
   TemplateDefinition,
   TemplateCustomization,
 } from "@/features/text-templates/types";
-import type { TabProps } from "../types";
+import type { TabProps, TextTabSection } from "../types";
 import { getActiveSessionOrNull } from "@/core/runtime/ProjectSession";
 import { useUIStore } from "@/store/uiStore";
 import { useTimelineStore } from "@/store/timelineStore";
@@ -135,11 +135,21 @@ const generateContextualCaptions = (
 };
 
 
-export const TextTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
-  const [activeTab, setActiveTab] = useState<
-    "effects" | "templates" | "yours" | "captions"
-  >("effects");
+interface TextTabProps extends TabProps {
+  initialSection?: TextTabSection;
+}
+
+export const TextTab: React.FC<TextTabProps> = ({
+  onAddToTimeline,
+  initialSection = "effects",
+}) => {
+  const [activeTab, setActiveTab] =
+    useState<TextTabSection>(initialSection);
   const [effectsSearch, setEffectsSearch] = useState<string>("");
+
+  useEffect(() => {
+    setActiveTab(initialSection);
+  }, [initialSection]);
 
   // Consume global favorites and downloads store
   const {
@@ -464,9 +474,7 @@ export const TextTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   };
 
   // Sync category when tab changes to avoid blank grids
-  const handleTabChange = (
-    tab: "effects" | "templates" | "yours" | "captions",
-  ) => {
+  const handleTabChange = (tab: TextTabSection) => {
     setActiveTab(tab);
   };
 
