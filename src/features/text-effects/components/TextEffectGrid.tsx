@@ -2,12 +2,16 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useEffectsStore } from "../store/effectsStore";
 import { EffectCard } from "@/components/ui/EffectCard";
 import { TextEffectsApi, TEXT_EFFECT_CATEGORIES } from "../api/textEffectsApi";
+import { TEXT_EFFECT_CATEGORY_OPTIONS } from "@/constants/textEffectCategories";
 import type { TextEffectDefinition } from "../types/types";
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { useUIStore } from "@/store/uiStore";
 import { getActiveSessionOrNull } from "@/core/runtime/ProjectSession";
 
 const CATEGORIES = TEXT_EFFECT_CATEGORIES;
+const CATEGORY_LABELS = Object.fromEntries(
+  TEXT_EFFECT_CATEGORY_OPTIONS.map((category) => [category.id, category.name]),
+);
 
 /** Cooldown after a successful apply before the button re-enables (ms). */
 const APPLY_COOLDOWN_MS = 400;
@@ -228,7 +232,7 @@ export function TextEffectGrid({ searchQuery = "", onAddToTimeline }: TextEffect
         <div className="flex overflow-x-auto gap-0.5 p-1 whitespace-nowrap" style={{ scrollbarWidth: "none" }}>
           {CATEGORIES.map((cat) => (
             <button key={cat} onClick={() => setActiveCategory(cat)} className={`px-2 py-1 capitalize text-[11px] font-medium rounded transition-colors cursor-pointer hover:bg-accent/10 hover:text-accent ${activeCategory === cat ? "bg-accent/10 text-accent" : "text-text-muted"}`}>
-              {cat}
+              {CATEGORY_LABELS[cat] ?? cat}
             </button>
           ))}
         </div>
@@ -250,8 +254,8 @@ export function TextEffectGrid({ searchQuery = "", onAddToTimeline }: TextEffect
 
         {!indexLoading && !indexError && filteredItems.length === 0 && (
           <div className="flex flex-col items-center justify-center h-40 gap-1 text-xs text-text-muted">
-            <p>No matching effects found</p>
-            <p className="opacity-60">Try searching for other styles</p>
+            <p>暂无匹配文字效果</p>
+            <p className="opacity-60">换个关键词试试</p>
           </div>
         )}
 

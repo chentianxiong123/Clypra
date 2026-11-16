@@ -17,13 +17,13 @@ import { getPlaybackClock } from "@/hooks/usePlaybackClock";
 // Hardcoded transition categories for instant UI rendering
 // Matches GPU transition categories from Transition Lab Console
 const TRANSITION_CATEGORIES = [
-  { id: "geometric", label: "Geometric" },
-  { id: "optical-distortion", label: "Optical Distortion" },
-  { id: "temporal", label: "Temporal" },
-  { id: "particle-dissolve", label: "Particle Dissolve" },
-  { id: "light-based", label: "Light Based" },
-  { id: "depth-based", label: "Depth Based" },
-  { id: "physics-simulated", label: "Physics Simulated" },
+  { id: "geometric", label: "几何" },
+  { id: "optical-distortion", label: "光学变形" },
+  { id: "temporal", label: "时间" },
+  { id: "particle-dissolve", label: "粒子溶解" },
+  { id: "light-based", label: "光效" },
+  { id: "depth-based", label: "立体" },
+  { id: "physics-simulated", label: "物理" },
 ] as const;
 
 type TransitionCategory = (typeof TRANSITION_CATEGORIES)[number]["id"];
@@ -126,8 +126,8 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         ) : filteredTransitions.length === 0 ? (
           <div className="h-40 flex flex-col items-center justify-center text-text-muted gap-1 text-xs">
             <Wand2 className="w-5 h-5" />
-            <p>No matching transitions found</p>
-            <p className="opacity-60">Try another category or search</p>
+            <p>暂无匹配转场</p>
+            <p className="opacity-60">换个分类试试</p>
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-1.5">

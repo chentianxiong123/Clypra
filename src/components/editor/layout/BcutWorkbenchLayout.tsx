@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from "react";
 import {
   Flame,
+  Filter,
   FolderOpen,
   Library,
   Music2,
+  Search,
+  Shuffle,
+  Smile,
   Type,
+  Wand2,
   RefreshCw,
   Play,
   Pause,
@@ -12,11 +17,17 @@ import {
   SkipForward,
 } from "lucide-react";
 import { TopBar } from "../TopBar";
-import { Sidebar as MediaPanel } from "../sidebar";
 import { PreviewPanel } from "../preview/PreviewPanel";
 import { Timeline } from "../timeline/Timeline";
 import { CurveEditorModal } from "../curves/CurveEditorModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { MediaTab } from "../sidebar/tabs/MediaTab";
+import { AudioTab } from "../sidebar/tabs/AudioTab";
+import { TextTab } from "../sidebar/tabs/TextTab";
+import { StickersTab } from "../sidebar/tabs/StickersTab";
+import { TransitionsTab } from "../sidebar/tabs/TransitionsTab";
+import { FiltersTab } from "../sidebar/tabs/FiltersTab";
+import { EffectsPanel } from "@/features/video-effects/components/EffectsPanel";
 import {
   usePlaybackClock,
   usePlaybackStatus,
@@ -60,14 +71,6 @@ interface BcutWorkbenchLayoutProps {
   isPropertiesDragging: boolean;
   isTimelineDragging: boolean;
 }
-
-const SafeMediaPanel: React.FC<
-  React.ComponentProps<typeof MediaPanel>
-> = (props) => (
-  <ErrorBoundary name="Bcut Media Panel">
-    <MediaPanel {...props} />
-  </ErrorBoundary>
-);
 
 const SafePreviewPanel: React.FC<React.ComponentProps<typeof PreviewPanel>> = (
   props,
@@ -114,11 +117,15 @@ const BcutTimelineStatusBar: React.FC = () => {
 };
 
 const RAIL_ITEMS = [
-  { id: "media", label: "本地素材", icon: FolderOpen, tab: "media" as const },
-  { id: "library", label: "素材库", icon: Library, tab: "effects" as const },
-  { id: "meme", label: "B站热梗", icon: Flame, tab: null },
-  { id: "audio", label: "音频", icon: Music2, tab: "audio" as const },
-  { id: "text", label: "文本", icon: Type, tab: "text" as const },
+  { id: "media", label: "本地素材", icon: FolderOpen },
+  { id: "library", label: "素材库", icon: Library },
+  { id: "meme", label: "B站热梗", icon: Flame },
+  { id: "audio", label: "音频", icon: Music2 },
+  { id: "text", label: "文本", icon: Type },
+  { id: "stickers", label: "贴纸", icon: Smile },
+  { id: "effects", label: "特效", icon: Wand2 },
+  { id: "transitions", label: "转场", icon: Shuffle },
+  { id: "filters", label: "滤镜", icon: Filter },
 ] as const;
 
 const MEME_CARDS = [
@@ -156,6 +163,76 @@ const MemePanel: React.FC = () => (
     </div>
   </div>
 );
+
+const LIBRARY_CATEGORIES = [
+  "我的收藏",
+  "热门",
+  "UP必备",
+  "一键三连",
+  "热梗",
+  "动漫",
+  "英雄联盟",
+  "节日氛围",
+  "背景",
+  "影视",
+  "片头片尾",
+  "校园",
+  "绿幕",
+  "原神",
+];
+
+const BcutLibraryPanel: React.FC = () => {
+  const [query, setQuery] = React.useState("");
+  const [activeCategory, setActiveCategory] = React.useState("热门");
+  const normalizedQuery = query.trim().toLowerCase();
+  const cards = MEME_CARDS.filter((card) =>
+    normalizedQuery
+      ? card.name.toLowerCase().includes(normalizedQuery)
+      : true,
+  );
+
+  return (
+    <div className="bcut-library-panel">
+      <label className="bcut-library-search">
+        <Search size={11} />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="搜索素材 / 模板"
+        />
+      </label>
+      <div className="bcut-category-row">
+        {LIBRARY_CATEGORIES.map((category) => (
+          <button
+            type="button"
+            key={category}
+            className={activeCategory === category ? "active" : ""}
+            onClick={() => setActiveCategory(category)}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+      <div className="bcut-library-grid">
+        {cards.map((card) => (
+          <button
+            type="button"
+            className="bcut-library-card"
+            key={`${activeCategory}-${card.name}`}
+            onClick={() =>
+              useProjectStore
+                .getState()
+                .showToast("素材库接口待接入，当前使用本地封面 mock")
+            }
+          >
+            <img src={card.thumb} alt={card.name} loading="lazy" />
+            <span>{card.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
   onRequestClose,
@@ -268,17 +345,52 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
             {activeRail === "meme" ? (
               <MemePanel />
             ) : (
-              <SafeMediaPanel
-                key={activeRail}
-                onAddToTimeline={onAddToTimeline}
-                initialTab={(activeRailItem?.tab ?? "media") as any}
-                width={sidebarCollapsed ? 44 : undefined}
-                collapsed={sidebarCollapsed}
-                onToggleCollapse={onToggleSidebar}
-                textInitialSection={
-                  activeRail === "text" ? textPanelSection : undefined
-                }
-              />
+              <ErrorBoundary name="Bcut Catalog Panel">
+                {activeRail === "media" && (
+                  <MediaTab
+                    key="media"
+                    onAddToTimeline={onAddToTimeline}
+                  />
+                )}
+                {activeRail === "library" && <BcutLibraryPanel key="library" />}
+                {activeRail === "audio" && (
+                  <AudioTab
+                    key="audio"
+                    onAddToTimeline={onAddToTimeline}
+                  />
+                )}
+                {activeRail === "text" && (
+                  <TextTab
+                    key="text"
+                    onAddToTimeline={onAddToTimeline}
+                    initialSection={textPanelSection}
+                  />
+                )}
+                {activeRail === "stickers" && (
+                  <StickersTab
+                    key="stickers"
+                    onAddToTimeline={onAddToTimeline}
+                  />
+                )}
+                {activeRail === "effects" && (
+                  <EffectsPanel
+                    key="effects"
+                    onAddToTimeline={onAddToTimeline}
+                  />
+                )}
+                {activeRail === "transitions" && (
+                  <TransitionsTab
+                    key="transitions"
+                    onAddToTimeline={onAddToTimeline}
+                  />
+                )}
+                {activeRail === "filters" && (
+                  <FiltersTab
+                    key="filters"
+                    onAddToTimeline={onAddToTimeline}
+                  />
+                )}
+              </ErrorBoundary>
             )}
           </div>
         </aside>

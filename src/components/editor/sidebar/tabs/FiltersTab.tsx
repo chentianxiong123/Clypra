@@ -30,16 +30,16 @@ const FILTER_ICONS: Record<string, LucideIcon> = {
 const DEFAULT_ICON = Filter;
 
 const DEFAULT_FILTER_CATEGORIES = [
-  { id: "essentials", name: "Essentials" },
-  { id: "portrait", name: "Portrait" },
-  { id: "landscape", name: "Landscape" },
-  { id: "cinematic", name: "Cinematic" },
-  { id: "movies", name: "Movies" },
-  { id: "vintage", name: "Vintage" },
-  { id: "vibrant", name: "Vibrant" },
-  { id: "mono", name: "Mono" },
-  { id: "aesthetic", name: "Aesthetic" },
-  { id: "life", name: "Life" },
+  { id: "essentials", name: "基础" },
+  { id: "portrait", name: "人像" },
+  { id: "landscape", name: "风景" },
+  { id: "cinematic", name: "电影感" },
+  { id: "movies", name: "影视" },
+  { id: "vintage", name: "复古" },
+  { id: "vibrant", name: "鲜艳" },
+  { id: "mono", name: "黑白" },
+  { id: "aesthetic", name: "美学" },
+  { id: "life", name: "生活" },
 ];
 
 export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
@@ -135,8 +135,8 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         ) : filteredFilters.length === 0 ? (
           <div className="h-40 flex flex-col items-center justify-center text-text-muted gap-1 text-xs">
             <Filter className="w-5 h-5" />
-            <p>No matching filters found</p>
-            <p className="opacity-60">Try another category or search</p>
+            <p>暂无匹配滤镜</p>
+            <p className="opacity-60">换个分类试试</p>
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-1.5">

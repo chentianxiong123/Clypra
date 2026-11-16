@@ -15,13 +15,25 @@ import { TemplateDefinition, TEMPLATE_CATEGORIES } from "../types";
 import { TextEffectsApi } from "@/features/text-effects/api/textEffectsApi";
 import { useFavoritesStore } from "@/store/favoritesStore";
 
-// Pretty-print a category slug
+const TEMPLATE_CATEGORY_LABELS: Record<string, string> = {
+  "lower-third": "人名条",
+  "title-card": "标题卡",
+  caption: "字幕",
+  callout: "标注",
+  social: "社交",
+  countdown: "倒计时",
+  "kinetic-type": "动态文字",
+  cta: "行动引导",
+  credits: "片尾字幕",
+  quotes: "引用",
+  sports: "运动",
+  gaming: "游戏",
+  news: "新闻",
+  minimal: "极简",
+};
+
 const formatCategoryLabel = (cat: string) =>
-  cat
-    .replace(/-/g, " ")
-    .split(" ")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+  TEMPLATE_CATEGORY_LABELS[cat] ?? cat;
 
 // Category-aware empty-state copy
 const CATEGORY_EMPTY_STATE: Record<string, { headline: string; sub: string }> =
@@ -242,7 +254,7 @@ export function TemplateGrid({ onPreview, onApply, applyingIds }: TemplateGridPr
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${formatCategoryLabel(activeCategory)}…`}
+            placeholder={`搜索${formatCategoryLabel(activeCategory)}…`}
             className="w-full bg-surface-raised/40 border border-border/40 rounded-md pl-6 pr-6 py-1 text-[11px] text-text-primary placeholder:text-text-muted/50 outline-none focus:border-accent/40 transition-colors"
           />
           {searchQuery && (

@@ -31,11 +31,19 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
     y: number;
     mediaId: string;
   } | null>(null);
+  const [activeType, setActiveType] = useState<
+    "all" | "video" | "audio" | "image"
+  >("all");
 
   // Track which media assets are used in the timeline
   const usedMediaIds = useMemo(() => {
     return new Set(clips.map((clip) => clip.mediaId));
   }, [clips]);
+
+  const filteredAssets = useMemo(() => {
+    if (activeType === "all") return mediaAssets;
+    return mediaAssets.filter((asset) => asset.type === activeType);
+  }, [mediaAssets, activeType]);
 
   const missingAssets = useMemo(() => {
     return mediaAssets.filter((a) => a.isMissing);
@@ -205,7 +213,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
           disabled={isLoading}
         >
           <CloudUpload className="w-4 h-4" />
-          {isLoading ? "Importing..." : "Import Media"}
+          {isLoading ? "导入中…" : "导入素材"}
         </Button>
         <Button
           variant="secondary"
@@ -218,6 +226,29 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
         </Button>
       </div>
 
+      <div className="flex items-center gap-1 px-2 py-1.5 border-b border-border/50 bg-surface/5">
+        {(["all", "video", "audio", "image"] as const).map((type) => (
+          <button
+            key={type}
+            type="button"
+            onClick={() => setActiveType(type)}
+            className={`shrink-0 rounded px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+              activeType === type
+                ? "bg-accent/15 text-accent"
+                : "text-text-muted hover:bg-surface-raised hover:text-text-primary"
+            }`}
+          >
+            {type === "all"
+              ? "全部"
+              : type === "video"
+                ? "视频"
+                : type === "audio"
+                  ? "音频"
+                  : "图片"}
+          </button>
+        ))}
+      </div>
+
       {missingAssets.length > 0 && (
         <div
           data-testid="missing-media-banner"
@@ -226,8 +257,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
           <div className="flex items-center gap-1.5 text-xs text-red-300">
             <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
             <span className="font-medium">
-              {missingAssets.length} offline file
-              {missingAssets.length > 1 ? "s" : ""}
+              {missingAssets.length} 个离线文件
             </span>
           </div>
           <Button
@@ -242,7 +272,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
               }
             }}
           >
-            Relink...
+            重新关联
           </Button>
         </div>
       )}
@@ -251,12 +281,18 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
         {mediaAssets.length === 0 ? (
           <EmptyState
             icon={CloudUpload}
-            title="No media imported"
-            description="Import videos, audio, or images to get started"
+            title="导入素材"
+            description="支持拖拽或点击导入视频、音频和图片"
+          />
+        ) : filteredAssets.length === 0 ? (
+          <EmptyState
+            icon={CloudUpload}
+            title="暂无素材"
+            description="切换分类查看其它素材"
           />
         ) : (
           <div className="grid grid-cols-2 gap-2 p-1">
-            {mediaAssets.map((asset) => (
+            {filteredAssets.map((asset) => (
               <MediaCard
                 key={asset.id}
                 asset={asset}
@@ -282,7 +318,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
         <ContextMenu
           items={[
             {
-              label: "Relink Media...",
+              label: "重新关联素材…",
               onClick: () => {
                 const targetMediaId = contextMenu.mediaId;
                 setContextMenu(null);
@@ -293,7 +329,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
             },
             usedMediaIds.has(contextMenu.mediaId)
               ? {
-                  label: "Remove from Timeline",
+                  label: "从时间线移除",
                   onClick: () => {
                     const {
                       normalizeTrack,

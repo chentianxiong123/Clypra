@@ -15,6 +15,20 @@ import {
 import { platform } from "@/core/platform";
 
 const ALL_CATEGORY = "all";
+const STICKER_CATEGORY_LABELS: Record<string, string> = {
+  all: "全部",
+  reaction: "情绪",
+  emoji: "表情",
+  social: "社交",
+  arrow: "箭头",
+  shape: "图形",
+  frame: "边框",
+  callout: "标注",
+  celebration: "庆祝",
+  nature: "自然",
+  object: "道具",
+  misc: "其他",
+};
 
 export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -108,8 +122,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   }, [stickers, searchQuery, activeCategory]);
 
   const formatCategoryName = (category: string) => {
-    if (category === ALL_CATEGORY) return "All";
-    return category.charAt(0).toUpperCase() + category.slice(1);
+    return STICKER_CATEGORY_LABELS[category] ?? category;
   };
 
   return (
@@ -122,7 +135,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search stickers & emojis..."
+            placeholder="搜索贴纸 / 表情"
             className="w-full bg-surface-raised/40 border border-border/40 hover:border-border/80 focus:border-accent rounded-lg pl-8 pr-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none transition-colors"
           />
         </div>
@@ -142,7 +155,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
               : "text-text-muted"
           }`}
         >
-          All
+          全部
         </button>
         {STICKER_CATEGORIES.map((category) => (
           <button
@@ -163,7 +176,7 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
       {isOfflineMode && (
         <div className="px-2 py-1 bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-[10px] flex items-center gap-1.5 shrink-0">
           <WifiOff size={12} />
-          <span>Offline mode: Ready-to-use starter stickers loaded.</span>
+          <span>离线模式：已加载内置贴纸</span>
         </div>
       )}
 
@@ -172,12 +185,12 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         {loading && (
           <div className="flex items-center justify-center gap-2 py-12 text-xs text-text-muted">
             <Loader2 className="h-4 w-4 animate-spin text-accent" />
-            <span>Loading sticker catalog...</span>
+            <span>加载贴纸中…</span>
           </div>
         )}
 
         {!loading && error && isNetworkError && !isOfflineMode && (
-          <NetworkError message="No internet connection." onRetry={fetchStickers} />
+          <NetworkError message="网络连接不可用" onRetry={fetchStickers} />
         )}
 
         {!loading && error && !isNetworkError && (
@@ -191,10 +204,10 @@ export const StickersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           <div className="rounded-lg border border-border bg-surface-raised/40 p-6 text-center">
             <Smile className="mx-auto mb-2 h-6 w-6 text-text-muted opacity-60" />
             <p className="text-xs font-semibold text-text-primary">
-              No stickers found
+              没有找到贴纸
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
-              Try a different search query or select another category.
+              换个关键词或分类试试
             </p>
           </div>
         )}

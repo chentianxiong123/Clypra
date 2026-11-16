@@ -11,22 +11,22 @@ import type { EffectRenderer as EffectRendererType } from "@clypra-studio/engine
 import type { TabType } from "@/components/editor/sidebar";
 
 const VIDEO_EFFECT_CATEGORIES = [
-  { id: "essentials", name: "Essentials" },
-  { id: "glitch", name: "Glitch" },
-  { id: "retro", name: "Retro" },
-  { id: "light", name: "Light" },
-  { id: "motion", name: "Motion" },
-  { id: "color", name: "Color" },
+  { id: "essentials", name: "基础" },
+  { id: "glitch", name: "故障" },
+  { id: "retro", name: "复古" },
+  { id: "light", name: "光效" },
+  { id: "motion", name: "动感" },
+  { id: "color", name: "调色" },
 ];
 
 const BODY_EFFECT_CATEGORIES = [
-  { id: "all", name: "All" },
-  { id: "trending", name: "Trending" },
-  { id: "motion", name: "Motion" },
-  { id: "aura", name: "Aura" },
-  { id: "wings", name: "Wings" },
-  { id: "energy", name: "Energy" },
-  { id: "fun", name: "Fun" },
+  { id: "all", name: "全部" },
+  { id: "trending", name: "热门" },
+  { id: "motion", name: "动作" },
+  { id: "aura", name: "光环" },
+  { id: "wings", name: "翅膀" },
+  { id: "energy", name: "能量" },
+  { id: "fun", name: "趣味" },
 ];
 
 type EffectTab = "video" | "body";
@@ -66,10 +66,10 @@ export function EffectsPanel({ onAddToTimeline }: EffectsPanelProps) {
         {/* Video/Body Tabs */}
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={() => handleTabChange("video")} className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all cursor-pointer ${activeTab === "video" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}>
-            Video
+            视频特效
           </button>
           <button onClick={() => handleTabChange("body")} className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all cursor-pointer ${activeTab === "body" ? "bg-accent text-white" : "text-text-muted hover:text-text-primary hover:bg-surface-raised/40"}`}>
-            Body
+            人物特效
           </button>
         </div>
 

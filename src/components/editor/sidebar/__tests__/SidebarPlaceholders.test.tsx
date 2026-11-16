@@ -33,7 +33,7 @@ describe("Sidebar FeaturePlaceholders Integration", () => {
 
   it("renders stickers placeholder when Stickers tab is clicked", () => {
     render(<Sidebar initialTab="media" />);
-    const stickersTabButton = screen.getByRole("button", { name: /stickers/i });
+    const stickersTabButton = screen.getByRole("button", { name: /贴纸/i });
     fireEvent.click(stickersTabButton);
 
     expect(screen.getByText("Stickers are on the way")).toBeDefined();
@@ -45,7 +45,7 @@ describe("Sidebar FeaturePlaceholders Integration", () => {
 
   it("renders effects placeholder when Effects tab is clicked", () => {
     render(<Sidebar initialTab="media" />);
-    const effectsTabButton = screen.getByRole("button", { name: /effects/i });
+    const effectsTabButton = screen.getByRole("button", { name: /特效/i });
     fireEvent.click(effectsTabButton);
 
     expect(screen.getByText("Effects are in development")).toBeDefined();
@@ -56,7 +56,7 @@ describe("Sidebar FeaturePlaceholders Integration", () => {
 
   it("renders filters placeholder when Filters tab is clicked", () => {
     render(<Sidebar initialTab="media" />);
-    const filtersTabButton = screen.getByRole("button", { name: /filters/i });
+    const filtersTabButton = screen.getByRole("button", { name: /滤镜/i });
     fireEvent.click(filtersTabButton);
 
     expect(screen.getByText("Filters are in development")).toBeDefined();
@@ -67,7 +67,7 @@ describe("Sidebar FeaturePlaceholders Integration", () => {
 
   it("renders transitions placeholder when Transitions tab is clicked", () => {
     render(<Sidebar initialTab="media" />);
-    const transitionsTabButton = screen.getByRole("button", { name: /transitions/i });
+    const transitionsTabButton = screen.getByRole("button", { name: /转场/i });
     fireEvent.click(transitionsTabButton);
 
     expect(screen.getByText("More transitions are coming")).toBeDefined();
@@ -76,7 +76,7 @@ describe("Sidebar FeaturePlaceholders Integration", () => {
 
   it("renders captions placeholder when Captions tab is clicked", () => {
     render(<Sidebar initialTab="media" />);
-    const captionsTabButton = screen.getByRole("button", { name: /captions/i });
+    const captionsTabButton = screen.getByRole("button", { name: /字幕/i });
     fireEvent.click(captionsTabButton);
 
     expect(screen.getByText("Captions are planned")).toBeDefined();
@@ -90,12 +90,12 @@ describe("Sidebar FeaturePlaceholders Integration", () => {
     render(<Sidebar initialTab="media" />);
 
     // Audio
-    const audioTabButton = screen.getByRole("button", { name: /audio/i });
+    const audioTabButton = screen.getByRole("button", { name: /音频/i });
     fireEvent.click(audioTabButton);
     expect(screen.getByTestId("real-audio-tab")).toBeDefined();
 
     // Text
-    const textTabButton = screen.getByRole("button", { name: /text/i });
+    const textTabButton = screen.getByRole("button", { name: /文本/i });
     fireEvent.click(textTabButton);
     expect(screen.getByTestId("real-text-tab")).toBeDefined();
   });

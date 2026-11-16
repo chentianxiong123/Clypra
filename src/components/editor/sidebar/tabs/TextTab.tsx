@@ -644,7 +644,7 @@ export const TextTab: React.FC<TextTabProps> = ({
           className="shrink-0 flex items-center justify-center gap-1 h-min px-2 py-0.5 cursor-pointer bg-accent/10 rounded-sm transition-all text-[12px] text-accent-soft hover:bg-accent/20 border border-accent/20"
           onClick={() => onAddToTimeline?.({ name: "Text" }, "text")}
         >
-          Add Text
+          添加文本
         </Button>
 
         <div className="w-px h-5 bg-border/80 shrink-0" />
@@ -748,13 +748,11 @@ export const TextTab: React.FC<TextTabProps> = ({
             <div className="flex items-center gap-2">
               <MessageSquare className="w-5 h-5 text-accent animate-pulse" />
               <h4 className="font-bold text-text-primary">
-                Auto Caption Generator
+                自动字幕生成
               </h4>
             </div>
             <p className="text-text-muted leading-relaxed">
-              Generate highly accurate captions automatically from the audio
-              tracks in your project timeline. Powered by local speech
-              recognition models.
+              根据时间线中的音频自动生成字幕，使用本地语音识别模型。
             </p>
 
             {captioningState === "idle" && (

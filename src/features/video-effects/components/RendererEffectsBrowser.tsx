@@ -136,12 +136,12 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-10 text-xs text-text-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading effects...
+            加载特效中…
           </div>
         ) : filteredEffects.length === 0 ? (
           <div className="rounded-lg border border-border bg-surface-raised/40 p-4 text-center">
             <Smile className="mx-auto mb-2 h-5 w-5 text-text-muted" />
-            <p className="text-xs font-semibold text-text-primary">No effects found</p>
+            <p className="text-xs font-semibold text-text-primary">暂无匹配特效</p>
             <p className="mt-1 text-[11px] leading-relaxed text-text-muted">Try a different search or category</p>
           </div>
         ) : (

@@ -28,6 +28,14 @@ import type { TabProps } from "../types";
 import type { MediaAsset } from "@/types";
 import { platform } from "@/core/platform";
 
+const AUDIO_CATEGORY_LABELS: Record<string, string> = {
+  music: "音乐",
+  "sound-effects": "音效",
+  transitions: "转场音",
+  ambient: "氛围",
+  "ui-interface": "界面音",
+};
+
 export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] =
@@ -98,11 +106,7 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             onClick={() => setActiveCategory(category)}
             className={`shrink-0 cursor-pointer rounded px-2 py-1 text-[11px] font-semibold capitalize transition-colors ${activeCategory === category ? "bg-accent text-white" : "text-text-muted hover:bg-surface-raised hover:text-text-primary"}`}
           >
-            {category === "sound-effects"
-              ? "Sound Effects"
-              : category === "ui-interface"
-                ? "UI & Interface"
-                : category}
+            {AUDIO_CATEGORY_LABELS[category] ?? category}
           </button>
         ))}
       </div>
@@ -111,7 +115,7 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         {loading && (
           <div className="flex items-center justify-center gap-2 py-10 text-xs text-text-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading audio library
+            加载音频库…
           </div>
         )}
 
@@ -133,11 +137,10 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           <div className="rounded-lg border border-border bg-surface-raised/40 p-4 text-center">
             <Music2 className="mx-auto mb-2 h-5 w-5 text-text-muted" />
             <p className="text-xs font-semibold text-text-primary">
-              No approved audio yet
+              暂无可用音频
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
-              Audio published from Clypra Studio will appear here after API
-              cache refresh.
+              音频素材上线后会显示在这里
             </p>
           </div>
         )}
