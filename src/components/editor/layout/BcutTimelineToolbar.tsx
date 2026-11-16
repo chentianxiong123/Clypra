@@ -31,7 +31,6 @@ import { useTimelineStore } from "@/store/timelineStore";
 import {
   clampTimelineZoom,
   getTimelineZoomMax,
-  getZoomRatio,
   TIMELINE_ZOOM_MIN,
   TIMELINE_ZOOM_STEP,
 } from "@/lib/timeline/timelineZoom";
@@ -84,131 +83,136 @@ export const BcutTimelineToolbar: React.FC = () => {
   const { zoomByStep, applyZoomLevel, fitSequence } = useAnchoredTimelineZoom();
 
   const maxZoom = getTimelineZoomMax(frameRate);
-  const zoomRatio = getZoomRatio(zoomLevel, frameRate);
-  const zoomPercent = Math.round(zoomRatio * 100);
+  const zoomPercent = Math.round(zoomLevel * 100);
 
   return (
     <div className="bcut-shell-toolbar" role="toolbar" aria-label="时间线工具栏">
-      <BcutToolButton
-        slot="select"
-        wide
-        title="选择 / 分割"
-        active={selectOn}
-        onClick={() => setSelectOn((v) => !v)}
-      >
-        <MousePointer2 size={13} />
-        <ChevronDown size={9} />
-      </BcutToolButton>
-      <BcutToolButton
-        slot="undo"
-        title="撤销"
-        disabled={!historyState.canUndo}
-        onClick={undo}
-      >
-        <Undo2 size={13} />
-      </BcutToolButton>
-      <BcutToolButton
-        slot="redo"
-        title="重做"
-        disabled={!historyState.canRedo}
-        onClick={redo}
-      >
-        <Redo2 size={13} />
-      </BcutToolButton>
-      <BcutDivider />
-      <BcutToolButton
-        slot="split"
-        title="分割"
-        onClick={() => executeClipCommand("clip.splitAllAtPlayhead")}
-      >
-        <ScissorsLineDashed size={13} />
-      </BcutToolButton>
-      <BcutToolButton slot="freeze" title="定格">
-        <Pause size={13} />
-      </BcutToolButton>
-      <BcutToolButton slot="reverse" title="倒放">
-        <Repeat size={13} />
-      </BcutToolButton>
-      <BcutToolButton slot="mirror" title="镜像">
-        <FlipHorizontal2 size={13} />
-      </BcutToolButton>
-      <BcutToolButton
-        slot="marker"
-        title="添加标记"
-        active={markerOn}
-        onClick={() => setMarkerOn((v) => !v)}
-      >
-        <MapPin size={13} />
-      </BcutToolButton>
-
-      <div className="bcut-shell-tool-center">
-        <AudioLines size={13} />
-        <span>语音转文字</span>
+      <div className="bcut-shell-tool-left">
+        <BcutToolButton
+          slot="select"
+          wide
+          title="选择 / 分割"
+          active={selectOn}
+          onClick={() => setSelectOn((v) => !v)}
+        >
+          <MousePointer2 size={13} />
+          <ChevronDown size={9} />
+        </BcutToolButton>
+        <BcutToolButton
+          slot="undo"
+          title="撤销"
+          disabled={!historyState.canUndo}
+          onClick={undo}
+        >
+          <Undo2 size={13} />
+        </BcutToolButton>
+        <BcutToolButton
+          slot="redo"
+          title="重做"
+          disabled={!historyState.canRedo}
+          onClick={redo}
+        >
+          <Redo2 size={13} />
+        </BcutToolButton>
+        <BcutDivider />
+        <BcutToolButton
+          slot="split"
+          title="分割"
+          onClick={() => executeClipCommand("clip.splitAllAtPlayhead")}
+        >
+          <ScissorsLineDashed size={13} />
+        </BcutToolButton>
+        <BcutToolButton slot="freeze" title="定格">
+          <Pause size={13} />
+        </BcutToolButton>
+        <BcutToolButton slot="reverse" title="倒放">
+          <Repeat size={13} />
+        </BcutToolButton>
+        <BcutToolButton slot="mirror" title="镜像">
+          <FlipHorizontal2 size={13} />
+        </BcutToolButton>
+        <BcutToolButton
+          slot="marker"
+          title="添加标记"
+          active={markerOn}
+          onClick={() => setMarkerOn((v) => !v)}
+        >
+          <MapPin size={13} />
+        </BcutToolButton>
       </div>
 
-      <BcutToolButton
-        slot="snap"
-        title={snapEnabled ? "关闭自动磁吸" : "打开自动磁吸"}
-        active={snapEnabled}
-        onClick={toggleSnapEnabled}
-      >
-        <Magnet size={13} />
-      </BcutToolButton>
-      <BcutToolButton
-        slot="adsorb"
-        title={adsorbOn ? "关闭自动吸附" : "打开自动吸附"}
-        active={adsorbOn}
-        onClick={() => setAdsorbOn((v) => !v)}
-      >
-        <CircleDot size={13} />
-      </BcutToolButton>
-      <BcutToolButton
-        slot="link"
-        title={linkTracksOn ? "关闭主轨联动" : "打开主轨联动"}
-        active={linkTracksOn}
-        onClick={() => setLinkTracksOn((v) => !v)}
-      >
-        <Link2 size={13} />
-      </BcutToolButton>
-      <BcutToolButton
-        slot="preview-line"
-        title={previewLineOn ? "关闭预览线" : "打开预览线"}
-        active={previewLineOn}
-        onClick={() => setPreviewLineOn((v) => !v)}
-      >
-        <Ruler size={13} />
-      </BcutToolButton>
-      <BcutToolButton
-        slot="adaptive"
-        title="自适应轨道"
-        active={adaptiveOn}
-        onClick={() => {
-          setAdaptiveOn((v) => !v);
-        }}
-      >
-        <Maximize2 size={13} />
-      </BcutToolButton>
-      <BcutDivider slot="divider-right" />
-      <BcutToolButton slot="zoom-out" title="轨道缩小" onClick={() => zoomByStep(-1)}>
-        <ZoomOut size={13} />
-      </BcutToolButton>
-      <input
-        type="range"
-        data-bcut-slot="zoom-rail"
-        className="bcut-shell-zoom-range"
-        aria-label="轨道滑杆"
-        min={TIMELINE_ZOOM_MIN}
-        max={maxZoom}
-        step={TIMELINE_ZOOM_STEP}
-        value={zoomLevel}
-        onChange={(e) =>
-          setZoom(clampTimelineZoom(Number(e.target.value), frameRate))
-        }
-      />
-      <BcutToolButton slot="zoom-in" title="轨道放大" onClick={() => zoomByStep(1)}>
-        <ZoomIn size={13} />
-      </BcutToolButton>
-      <span className="bcut-shell-zoom-value">{zoomPercent}%</span>
+      <div className="bcut-shell-tool-center">
+        <span className="bcut-shell-tool-center-icon">
+          <AudioLines size={13} />
+        </span>
+        <span className="bcut-shell-tool-center-label">语音转文字</span>
+      </div>
+
+      <div className="bcut-shell-tool-right">
+        <BcutToolButton
+          slot="snap"
+          title={snapEnabled ? "关闭自动磁吸" : "打开自动磁吸"}
+          active={snapEnabled}
+          onClick={toggleSnapEnabled}
+        >
+          <Magnet size={13} />
+        </BcutToolButton>
+        <BcutToolButton
+          slot="adsorb"
+          title={adsorbOn ? "关闭自动吸附" : "打开自动吸附"}
+          active={adsorbOn}
+          onClick={() => setAdsorbOn((v) => !v)}
+        >
+          <CircleDot size={13} />
+        </BcutToolButton>
+        <BcutToolButton
+          slot="link"
+          title={linkTracksOn ? "关闭主轨联动" : "打开主轨联动"}
+          active={linkTracksOn}
+          onClick={() => setLinkTracksOn((v) => !v)}
+        >
+          <Link2 size={13} />
+        </BcutToolButton>
+        <BcutToolButton
+          slot="preview-line"
+          title={previewLineOn ? "关闭预览线" : "打开预览线"}
+          active={previewLineOn}
+          onClick={() => setPreviewLineOn((v) => !v)}
+        >
+          <Ruler size={13} />
+        </BcutToolButton>
+        <BcutToolButton
+          slot="adaptive"
+          title="自适应轨道"
+          active={adaptiveOn}
+          onClick={() => {
+            setAdaptiveOn((v) => !v);
+          }}
+        >
+          <Maximize2 size={13} />
+        </BcutToolButton>
+        <BcutDivider slot="divider-right" />
+        <BcutToolButton slot="zoom-out" title="轨道缩小" onClick={() => zoomByStep(-1)}>
+          <ZoomOut size={13} />
+        </BcutToolButton>
+        <input
+          type="range"
+          data-bcut-slot="zoom-rail"
+          className="bcut-shell-zoom-range"
+          aria-label="轨道滑杆"
+          min={TIMELINE_ZOOM_MIN}
+          max={maxZoom}
+          step={TIMELINE_ZOOM_STEP}
+          value={zoomLevel}
+          onChange={(e) =>
+            setZoom(clampTimelineZoom(Number(e.target.value), frameRate))
+          }
+        />
+        <BcutToolButton slot="zoom-in" title="轨道放大" onClick={() => zoomByStep(1)}>
+          <ZoomIn size={13} />
+        </BcutToolButton>
+        <span className="bcut-shell-zoom-value">{zoomPercent}%</span>
+      </div>
     </div>
   );
 };
@@ -218,8 +222,6 @@ export const BcutTrackControlContent: React.FC = () => {
   const toggleTrackLock = useTimelineStore((s) => s.toggleTrackLock);
   const toggleTrackVisibility = useTimelineStore((s) => s.toggleTrackVisibility);
   const toggleTrackMute = useTimelineStore((s) => s.toggleTrackMute);
-
-  if (!track) return null;
 
   const btn = (title: string, children: React.ReactNode, onClick?: () => void) => (
     <button
@@ -236,9 +238,21 @@ export const BcutTrackControlContent: React.FC = () => {
   return (
     <div className="bcut-shell-track-content">
       {btn("选择 / 分割", <MousePointer2 size={13} />)}
-      {btn("锁定轨道", <Lock size={13} />, () => toggleTrackLock(track.id))}
-      {btn("隐藏轨道", <Eye size={13} />, () => toggleTrackVisibility(track.id))}
-      {btn("静音", <VolumeX size={13} />, () => toggleTrackMute(track.id))}
+      {btn(
+        "锁定轨道",
+        <Lock size={13} />,
+        track ? () => toggleTrackLock(track.id) : undefined,
+      )}
+      {btn(
+        "隐藏轨道",
+        <Eye size={13} />,
+        track ? () => toggleTrackVisibility(track.id) : undefined,
+      )}
+      {btn(
+        "静音",
+        <VolumeX size={13} />,
+        track ? () => toggleTrackMute(track.id) : undefined,
+      )}
       {btn("设置（轨道高度、波形图占比）", <SlidersHorizontal size={13} />)}
       <button
         type="button"
