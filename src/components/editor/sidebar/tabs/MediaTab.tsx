@@ -3,9 +3,11 @@ import {
   CloudUpload,
   AlertTriangle,
   ChevronDown,
+  Check,
   Plus,
   SlidersHorizontal,
 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { platform } from "@/core/platform";
 
 import { ContextMenu } from "@/components/ui/ContextMenu";
@@ -23,7 +25,11 @@ import type { MediaTabProps } from "../types";
 import { generateId } from "@/lib/utils/id";
 import { MediaCard } from "@/components/ui/MediaCard";
 
+const SORT_KEYS = ["导入顺序", "文件类型", "时间长度", "文件名称"] as const;
+
 export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
+  const [sortKey, setSortKey] = useState<string>(SORT_KEYS[0]);
+  const [order, setOrder] = useState("降序");
   const { mediaAssets, removeMediaAsset, addMediaAsset } = useProjectStore();
   const { importMedia, isLoading } = useMediaImport();
   // previewMediaId is used for visual selection state only.
@@ -45,9 +51,20 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
   }, [clips]);
 
   const filteredAssets = useMemo(() => {
-    if (activeType === "all") return mediaAssets;
-    return mediaAssets.filter((asset) => asset.type === activeType);
-  }, [mediaAssets, activeType]);
+    const assets = mediaAssets.filter(
+      (asset) => activeType === "all" || asset.type === activeType,
+    );
+    const direction = order === "升序" ? 1 : -1;
+    if (sortKey === "导入顺序")
+      return direction === 1 ? assets : assets.reverse();
+    return assets.sort((a, b) => {
+      if (sortKey === "时间长度") return direction * (a.duration - b.duration);
+      const key = sortKey === "文件类型" ? "type" : "name";
+      return (
+        direction * a[key].localeCompare(b[key], "zh-CN", { numeric: true })
+      );
+    });
+  }, [mediaAssets, activeType, sortKey, order]);
 
   const missingAssets = useMemo(() => {
     return mediaAssets.filter((a) => a.isMissing);
@@ -127,13 +144,19 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
                       );
                     });
 
-                  void import("@/lib/platform/tauri").then(({ isTauriRuntime, probeMediaStreams }) => {
-                    if (isTauriRuntime()) {
-                      void probeMediaStreams(filePath).then((streams) => {
-                        useProjectStore.getState().updateMediaAsset(asset.id, { streams });
-                      }).catch(() => {});
-                    }
-                  });
+                  void import("@/lib/platform/tauri").then(
+                    ({ isTauriRuntime, probeMediaStreams }) => {
+                      if (isTauriRuntime()) {
+                        void probeMediaStreams(filePath)
+                          .then((streams) => {
+                            useProjectStore
+                              .getState()
+                              .updateMediaAsset(asset.id, { streams });
+                          })
+                          .catch(() => {});
+                      }
+                    },
+                  );
 
                   const ext = filename.split(".").pop()?.toLowerCase() || "";
                   const needsRemux = [
@@ -238,24 +261,55 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
           })}
         </div>
         <div className="bcut-media-actions">
-          <button
-            type="button"
-            className="bcut-media-action"
-            title="排序"
-            aria-label="排序"
-          >
-            <SlidersHorizontal size={10} />
-            排序
-            <ChevronDown size={9} />
-          </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger
+              type="button"
+              className="bcut-media-action"
+              title="排序"
+              aria-label="排序"
+            >
+              <SlidersHorizontal size={12} />
+              排序
+              <ChevronDown size={11} />
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                className="bcut-sort-menu"
+                align="end"
+                sideOffset={4}
+              >
+                <DropdownMenu.RadioGroup
+                  value={sortKey}
+                  onValueChange={setSortKey}
+                >
+                  {SORT_KEYS.map((key) => (
+                    <DropdownMenu.RadioItem key={key} value={key}>
+                      <DropdownMenu.ItemIndicator>
+                        <Check size={12} />
+                      </DropdownMenu.ItemIndicator>
+                      {key}
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+                <DropdownMenu.Separator />
+                <DropdownMenu.RadioGroup value={order} onValueChange={setOrder}>
+                  {["升序", "降序"].map((value) => (
+                    <DropdownMenu.RadioItem key={value} value={value}>
+                      <DropdownMenu.ItemIndicator>
+                        <Check size={12} />
+                      </DropdownMenu.ItemIndicator>
+                      {value}
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       </div>
 
       {missingAssets.length > 0 && (
-        <div
-          data-testid="missing-media-banner"
-          className="bcut-missing-banner"
-        >
+        <div data-testid="missing-media-banner" className="bcut-missing-banner">
           <div className="flex items-center gap-1.5 text-[11px] text-red-300">
             <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
             <span>{missingAssets.length} 个离线文件</span>
@@ -277,49 +331,49 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onAddToTimeline }) => {
       )}
 
       <div className="bcut-media-content flex-1 overflow-y-auto scrollbar-thin">
-        {mediaAssets.length === 0 ? (
-          <button
-            type="button"
-            className="bcut-import-tile"
-            onClick={importMedia}
-            disabled={isLoading}
-          >
-            <span className="bcut-import-icon">
-              <Plus size={13} />
-            </span>
-            <span className="bcut-import-title">
-              {isLoading ? "导入中…" : "导入素材"}
-            </span>
-            <span className="bcut-import-hint">视频 音频 图片</span>
-          </button>
-        ) : filteredAssets.length === 0 ? (
-          <div className="bcut-media-empty">
-            <CloudUpload size={18} className="opacity-50" />
-            <span>暂无素材</span>
-            <span className="text-text-muted">切换分类查看其它素材</span>
-          </div>
-        ) : (
-          <div className="bcut-media-grid grid grid-cols-2 gap-2 p-1">
-            {filteredAssets.map((asset) => (
-              <MediaCard
-                key={asset.id}
-                asset={asset}
-                isSelected={previewMediaId === asset.id}
-                isUsedInTimeline={usedMediaIds.has(asset.id)}
-                onClick={() => setPreviewMedia(asset.id)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setContextMenu({
-                    x: e.clientX,
-                    y: e.clientY,
-                    mediaId: asset.id,
-                  });
-                }}
-                onAddToTimeline={() => onAddToTimeline?.(asset, "media")}
-              />
-            ))}
-          </div>
-        )}
+        <button
+          type="button"
+          className="bcut-import-tile"
+          onClick={importMedia}
+          disabled={isLoading}
+        >
+          <span className="bcut-import-icon">
+            <Plus size={13} />
+          </span>
+          <span className="bcut-import-title">
+            {isLoading ? "导入中…" : "导入素材"}
+          </span>
+          <span className="bcut-import-hint">视频 音频 图片</span>
+        </button>
+        {mediaAssets.length > 0 &&
+          (filteredAssets.length === 0 ? (
+            <div className="bcut-media-empty">
+              <CloudUpload size={18} className="opacity-50" />
+              <span>暂无素材</span>
+              <span className="text-text-muted">切换分类查看其它素材</span>
+            </div>
+          ) : (
+            <div className="bcut-media-grid grid grid-cols-2 gap-2 p-1">
+              {filteredAssets.map((asset) => (
+                <MediaCard
+                  key={asset.id}
+                  asset={asset}
+                  isSelected={previewMediaId === asset.id}
+                  isUsedInTimeline={usedMediaIds.has(asset.id)}
+                  onClick={() => setPreviewMedia(asset.id)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setContextMenu({
+                      x: e.clientX,
+                      y: e.clientY,
+                      mediaId: asset.id,
+                    });
+                  }}
+                  onAddToTimeline={() => onAddToTimeline?.(asset, "media")}
+                />
+              ))}
+            </div>
+          ))}
       </div>
 
       {contextMenu && (

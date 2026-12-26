@@ -93,7 +93,7 @@ vi.mock("../TimelineRuler", () => ({
 }));
 
 vi.mock("../TrackLabel", () => ({
-  TrackLabel: (props: any) => <div data-track-label="true">TrackLabel-{props.track.id}</div>,
+  TrackLabel: (props: any) => <div data-track-label="true">{props.children ?? `TrackLabel-${props.track.id}`}</div>,
 }));
 
 vi.mock("../Track", () => ({
@@ -140,6 +140,24 @@ describe("Timeline click behavior", () => {
       pixelsPerSecond: 100,
     });
     useProjectStore.setState({ project: null, mediaAssets: [], recentProjects: [] });
+  });
+
+  it("replaces the toolbar and binds controls to each track without mounting classic controls", () => {
+    const track = useTimelineStore.getState().tracks[0];
+    useTimelineStore.setState({
+      tracks: [track, { ...track, id: "track-2" }],
+      clips: [{ id: "c1", trackId: track.id, mediaId: "m1", startTime: 0, duration: 3, trimIn: 0, trimOut: 3, x: 0, y: 0, width: 100, height: 100, opacity: 1, rotation: 0 }],
+    });
+    const { rerender } = render(
+      <Timeline toolbar={<div>Custom tools</div>} renderTrackControls={row => <button>{row.id}</button>} />,
+    );
+    expect(screen.queryByText("Toolbar")).toBeNull();
+    expect(screen.getByText("Custom tools")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "track-1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "track-2" })).toBeInTheDocument();
+    rerender(<Timeline />);
+    expect(screen.getByText("Toolbar")).toBeInTheDocument();
+    expect(screen.getByText("TrackLabel-track-2")).toBeInTheDocument();
   });
 
   it("seeks when clicking empty timeline area", () => {

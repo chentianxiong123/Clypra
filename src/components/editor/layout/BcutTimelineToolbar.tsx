@@ -2,7 +2,19 @@ import React, { useState } from "react";
 import {
   AudioLines,
   ChevronDown,
-  ChevronsLeft,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  Type,
+  Sparkles,
+  Sticker,
+  Layers,
+  SlidersHorizontal,
+  EyeOff,
+  Unlock,
+  MoreHorizontal,
+  Trash2,
+  Volume2,
   CircleDot,
   Eye,
   FlipHorizontal2,
@@ -17,13 +29,14 @@ import {
   Repeat,
   Ruler,
   ScissorsLineDashed,
-  SlidersHorizontal,
   Undo2,
   VolumeX,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { useClipCommands } from "@/core/commands";
+import { toggleTrackPropertyWithHistory } from "@/core/history/trackPropertyActions";
+import type { Track } from "@/types";
 import { TransformClipCommand } from "@/core/history/commands";
 import { useAnchoredTimelineZoom } from "@/hooks";
 import { usePlaybackClock } from "@/hooks/usePlaybackClock";
@@ -77,7 +90,6 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
 }) => {
   const [selectOn, setSelectOn] = useState(true);
   const [previewLineOn, setPreviewLineOn] = useState(true);
-  const [adaptiveOn, setAdaptiveOn] = useState(false);
   const [markerOn, setMarkerOn] = useState(false);
 
   const clock = usePlaybackClock();
@@ -99,7 +111,7 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
     resolvedCommands: clipCommands,
     executeCommand: executeClipCommand,
   } = useClipCommands(null);
-  const { zoomByStep, applyZoomLevel, fitSequence } = useAnchoredTimelineZoom();
+  const { zoomByStep, fitSequence } = useAnchoredTimelineZoom();
 
   const maxZoom = getTimelineZoomMax(frameRate);
   const zoomPercent = Math.round(zoomLevel * 100);
@@ -136,6 +148,7 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
           <MousePointer2 size={13} />
           <ChevronDown size={9} />
         </BcutToolButton>
+        <BcutDivider />
         <BcutToolButton
           slot="undo"
           title="撤销"
@@ -152,7 +165,14 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
         >
           <Redo2 size={13} />
         </BcutToolButton>
-        <BcutDivider />
+        <BcutToolButton
+          slot="delete"
+          title="删除片段"
+          disabled={!isCommandEnabled("clip.delete")}
+          onClick={() => executeClipCommand("clip.delete")}
+        >
+          <Trash2 size={14} />
+        </BcutToolButton>
         <BcutToolButton
           slot="split"
           title="分割"
@@ -251,10 +271,8 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
         <BcutToolButton
           slot="adaptive"
           title="自适应轨道"
-          active={adaptiveOn}
-          onClick={() => {
-            setAdaptiveOn((v) => !v);
-          }}
+          disabled={!clips.length}
+          onClick={fitSequence}
         >
           <Maximize2 size={13} />
         </BcutToolButton>
@@ -284,11 +302,17 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
   );
 };
 
-export const BcutTrackControlContent: React.FC = () => {
-  const track = useTimelineStore((s) => s.tracks[0]);
-  const toggleTrackLock = useTimelineStore((s) => s.toggleTrackLock);
-  const toggleTrackVisibility = useTimelineStore((s) => s.toggleTrackVisibility);
-  const toggleTrackMute = useTimelineStore((s) => s.toggleTrackMute);
+const trackKinds = {
+  video: [Film, "视频轨道"], audio: [AudioLines, "音频轨道"], text: [Type, "文本轨道"],
+  sticker: [Sticker, "贴纸轨道"], filter: [SlidersHorizontal, "滤镜轨道"],
+  "video-effect": [Sparkles, "特效轨道"], "body-effect": [Sparkles, "人物特效轨道"],
+  "animated-overlay": [Layers, "动画轨道"],
+} as const;
+
+export const BcutTrackControlContent: React.FC<{track?: Track}> = ({track}) => {
+  const [collapsed, setCollapsed] = useState(false);
+  const [Icon, label] = trackKinds[track?.type ?? "video"];
+  const hasAudio = track?.type === "video" || track?.type === "audio";
 
   const btn = (
     title: string,
@@ -303,41 +327,42 @@ export const BcutTrackControlContent: React.FC = () => {
       aria-label={title}
       aria-pressed={options?.active}
       disabled={options?.disabled}
-      onClick={onClick}
+      onClick={event => { event.stopPropagation(); onClick?.(); }}
     >
       {children}
     </button>
   );
 
   return (
-    <div className="bcut-shell-track-content">
-      {btn("选择 / 分割", <MousePointer2 size={13} />)}
+    <div className="bcut-shell-track-content" data-collapsed={collapsed}>
+      <span className="bcut-shell-track-kind" title={label}><Icon size={18} /></span>
       {btn(
-        "锁定轨道",
-        <Lock size={13} />,
-        track ? () => toggleTrackLock(track.id) : undefined,
+        track?.locked ? "解锁轨道" : "锁定轨道",
+        track?.locked ? <Unlock size={13}/> : <Lock size={13} />,
+        track ? () => toggleTrackPropertyWithHistory(track.id, "locked") : undefined,
         { active: track?.locked, disabled: !track },
       )}
       {btn(
         track?.visible === false ? "显示轨道" : "隐藏轨道",
-        <Eye size={13} />,
-        track ? () => toggleTrackVisibility(track.id) : undefined,
+        track?.visible === false ? <EyeOff size={13}/> : <Eye size={13} />,
+        track ? () => toggleTrackPropertyWithHistory(track.id, "visible") : undefined,
         { active: track?.visible === false, disabled: !track },
       )}
       {btn(
         track?.muted ? "取消静音" : "静音",
-        <VolumeX size={13} />,
-        track ? () => toggleTrackMute(track.id) : undefined,
-        { active: track?.muted, disabled: !track },
+        track?.muted ? <VolumeX size={13} /> : <Volume2 size={13} />,
+        track ? () => toggleTrackPropertyWithHistory(track.id, "muted") : undefined,
+        { active: track?.muted, disabled: !hasAudio || track?.locked },
       )}
-      {btn("设置（轨道高度、波形图占比）", <SlidersHorizontal size={13} />)}
+      {btn("设置（轨道高度、波形图占比）", <MoreHorizontal size={13} />, undefined, { disabled: true })}
       <button
         type="button"
         className="bcut-shell-track-collapse"
-        title="收起轨道控制"
-        aria-label="收起轨道控制"
+        title={collapsed ? "展开轨道控制" : "收起轨道控制"}
+        aria-expanded={!collapsed}
+        onClick={() => setCollapsed(value => !value)}
       >
-        <ChevronsLeft size={13} />
+        {collapsed ? <ChevronRight size={11} /> : <ChevronLeft size={11} />}
       </button>
     </div>
   );

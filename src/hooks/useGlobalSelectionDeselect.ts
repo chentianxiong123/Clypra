@@ -32,6 +32,7 @@ export function useGlobalSelectionDeselect(): void {
             target.isContentEditable);
 
         if (isTyping) {
+          if (target.hasAttribute("data-handles-escape")) return;
           // If the user was typing in an input, blur it first to release focus
           target.blur();
           return;

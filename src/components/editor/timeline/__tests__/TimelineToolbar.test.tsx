@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TimelineToolbar } from "../TimelineToolbar";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useUIStore } from "@/store/uiStore";
+import i18nInstance from "@/i18n/i18nInstance";
 
 vi.mock("@/hooks/usePlaybackClock", () => ({
   getPlaybackClock: () => ({
@@ -16,7 +17,8 @@ vi.mock("@/hooks/usePlaybackClock", () => ({
 describe("TimelineToolbar zoom controls", () => {
   let scroller: HTMLDivElement;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18nInstance.changeLanguage("en");
     useTimelineStore.setState({
       tracks: [{ id: "track-1", type: "video", name: "Video 1", muted: false, locked: false, visible: true, height: 68 }],
       clips: [

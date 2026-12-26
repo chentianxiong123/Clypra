@@ -66,7 +66,17 @@ import type { Gap } from "@/types/gap";
 
 const TIMELINE_RULER_HEIGHT = 24;
 
-export const Timeline: React.FC = () => {
+interface TimelineProps {
+  toolbar?: React.ReactNode;
+  fillViewport?: boolean;
+  renderTrackControls?: (track: React.ComponentProps<typeof TrackLabel>["track"]) => React.ReactNode;
+}
+
+export const Timeline: React.FC<TimelineProps> = ({
+  toolbar = <TimelineToolbar />,
+  fillViewport = false,
+  renderTrackControls,
+}) => {
   const tracks = useTimelineStore((s) => s.tracks);
   const mainVideoTrackId = useTimelineStore((s) => s.mainVideoTrackId);
   const clips = useTimelineStore((s) => s.clips);
@@ -650,9 +660,10 @@ export const Timeline: React.FC = () => {
   // canonical ruler range so the ruler/zoom never inherit source duration.
   const contentEnd = hasClips ? duration : 0;
   const canvasDuration = getTimelineCanvasDuration(contentEnd);
-  const contentWidth =
-    Math.round(canvasDuration * pixelsPerSecond) +
-    TIMELINE_CLIP_START_OFFSET_PX;
+  const contentWidth = Math.max(
+    fillViewport ? viewportWidth : 0,
+    Math.round(canvasDuration * pixelsPerSecond) + TIMELINE_CLIP_START_OFFSET_PX,
+  );
 
   const tracksContentHeight = useMemo(() => {
     if (!tracks.length) return 0;
@@ -756,7 +767,7 @@ export const Timeline: React.FC = () => {
       className="h-full min-h-0 flex flex-col select-none relative"
       style={{ backgroundColor: "var(--color-timeline-bg)" }}
     >
-      <TimelineToolbar />
+      {toolbar}
 
       {showInactivePreviewOverlay && (
         <>
@@ -856,6 +867,7 @@ export const Timeline: React.FC = () => {
                 sequenceDuration={contentEnd}
                 startOffset={TIMELINE_CLIP_START_OFFSET_PX}
                 viewportWidthPx={viewportWidth}
+                fillViewport={fillViewport}
               />
             </div>
           )}
@@ -943,7 +955,9 @@ export const Timeline: React.FC = () => {
                         track={visualTrack}
                         visualSpec={visualSpec}
                         onContextMenu={handleTrackLabelContextMenu}
-                      />
+                      >
+                        {renderTrackControls?.(visualTrack)}
+                      </TrackLabel>
 
                       {/* RIGHT: Track clips — scrolls both directions */}
                       <div

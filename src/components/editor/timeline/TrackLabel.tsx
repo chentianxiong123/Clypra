@@ -31,6 +31,7 @@ import type { Track } from "@/types";
 import { toggleTrackPropertyWithHistory } from "@/core/history/trackPropertyActions";
 
 interface TrackLabelProps {
+  children?: React.ReactNode;
   track: Track;
   visualSpec?: TrackVisualSpec;
   onContextMenu?: (e: React.MouseEvent, trackId: string) => void;
@@ -55,6 +56,7 @@ const TRACK_ROLE_ICONS: Record<TrackVisualRole, typeof Video> = {
  * stays pinned while the clip area scrolls horizontally.
  */
 export const TrackLabel: React.FC<TrackLabelProps> = ({
+  children,
   track,
   visualSpec: visualSpecProp,
   onContextMenu,
@@ -98,6 +100,7 @@ export const TrackLabel: React.FC<TrackLabelProps> = ({
       <div
         className={`absolute left-0 top-0 h-full w-0.5 ${isSelected ? "bg-timeline-track-label" : "bg-transparent"}`}
       />
+      {children ?? <>
       <span
         data-testid={`track-${track.id}-visual-role`}
         className={`pointer-events-none inline-flex h-6 w-6 shrink-0 items-center justify-center rounded ${visualSpec.tone === "primary" ? "text-accent" : visualSpec.tone === "secondary" ? "text-accent/70" : visualSpec.tone === "audio" ? "text-text-muted" : "text-accent-soft/75"}`}
@@ -199,6 +202,7 @@ export const TrackLabel: React.FC<TrackLabelProps> = ({
           <Minimize2 className="w-3 h-3" />
         </button>
       )}
+      </>}
     </div>
   );
 };

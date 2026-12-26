@@ -2,11 +2,18 @@ import React from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { TrackLabel } from "../TrackLabel";
-import { I18nProvider } from "@/i18n/I18nProvider";
+import { I18nProvider, useI18n, type AppLanguage } from "@/i18n/I18nProvider";
 import i18nInstance from "@/i18n/i18nInstance";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useUIStore } from "@/store/uiStore";
 import type { Track } from "@/types";
+
+// The app starts in Chinese regardless of the browser's saved language.
+function TestLanguage({ language }: { language: AppLanguage }) {
+  const { setLanguage } = useI18n();
+  React.useEffect(() => setLanguage(language), [language, setLanguage]);
+  return null;
+}
 
 describe("TrackLabel localization and controls", () => {
   const sampleTrack: Track = {
@@ -37,6 +44,7 @@ describe("TrackLabel localization and controls", () => {
   it("renders default English aria-labels and tooltips", () => {
     render(
       <I18nProvider>
+        <TestLanguage language="en" />
         <TrackLabel track={sampleTrack} />
       </I18nProvider>
     );
@@ -48,10 +56,9 @@ describe("TrackLabel localization and controls", () => {
   });
 
   it("renders localized labels when switched to Russian", async () => {
-    localStorage.setItem("clypra.language", "ru");
-    await i18nInstance.changeLanguage("ru");
     render(
       <I18nProvider>
+        <TestLanguage language="ru" />
         <TrackLabel track={sampleTrack} />
       </I18nProvider>
     );
@@ -75,6 +82,7 @@ describe("TrackLabel localization and controls", () => {
 
     render(
       <I18nProvider>
+        <TestLanguage language="en" />
         <TrackLabel track={modifiedTrack} />
       </I18nProvider>
     );

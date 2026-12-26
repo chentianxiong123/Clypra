@@ -33,6 +33,7 @@ interface TimelineRulerProps {
    * entire scrollable canvas at high zoom levels (CLY-BUG-RULER-CAP).
    */
   viewportWidthPx?: number;
+  fillViewport?: boolean;
 }
 
 /**
@@ -349,6 +350,7 @@ export const TimelineRuler: React.FC<TimelineRulerProps> = ({
   sequenceDuration,
   startOffset = 0,
   viewportWidthPx,
+  fillViewport,
 }) => {
   // PERF (8-G / Rank 3): TimelineRuler only needs frameRate, which changes rarely
   // (only on project settings change). Using useProjectStore avoids subscribing to
@@ -435,7 +437,7 @@ export const TimelineRuler: React.FC<TimelineRulerProps> = ({
     const startTime = Math.max(0, (contentScrollLeft - padPx) / validPPS);
     const rawEndTime =
       (contentScrollLeft + validViewportWidth + padPx) / validPPS;
-    const endTime = Math.min(canvasDuration, rawEndTime);
+    const endTime = fillViewport ? rawEndTime : Math.min(canvasDuration, rawEndTime);
 
     const result: { time: number; isMajor: boolean; x: number }[] = [];
     const divisions = Math.max(1, Math.round(majorInterval / minorInterval));
@@ -484,6 +486,7 @@ export const TimelineRuler: React.FC<TimelineRulerProps> = ({
     pixelsPerSecond,
     scrollLeft,
     viewportWidthPx,
+    fillViewport,
     internalViewportWidth,
     sequenceDuration,
     startOffset,

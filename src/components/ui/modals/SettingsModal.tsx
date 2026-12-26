@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useUIStore } from "@/store/uiStore";
 import { Check, Palette, SlidersHorizontal, Info, Paintbrush, RotateCcw, Copy, Download, Upload, HardDrive, Captions, RefreshCw, Keyboard, Activity } from "lucide-react";
 import { platform } from "@/core/platform";
 import { Modal } from "../primitives/Modal";
@@ -906,6 +907,11 @@ function AboutTab() {
 // ─── Main Settings Modal ─────────────────────────────────────────────────
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState<Tab>("appearance");
+  const initialTab = useUIStore((s) => s.settingsInitialTab);
+  useEffect(() => {
+    if (!isOpen || !initialTab || (initialTab === "shortcuts" && platform.isCapacitor())) return;
+    setActiveTab(initialTab);
+  }, [initialTab, isOpen]);
   const { t } = useI18n();
 
   const getTabLabel = (id: Tab): string => {
