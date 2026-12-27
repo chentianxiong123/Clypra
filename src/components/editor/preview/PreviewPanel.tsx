@@ -4,12 +4,12 @@ import { hideNativeSurfaceWhenIdle } from "@/core/runtime/nativeSurfaceLifecycle
 import { SourcePreview } from "./SourcePreview";
 import { ProgramPreview } from "./ProgramPreview";
 
-interface PreviewPanelProps {
+interface PreviewPanelProps extends React.ComponentProps<typeof ProgramPreview> {
   /** Override the monitor role for layouts that render both monitors together. */
   mode?: "program" | "source";
 }
 
-const PreviewPanelComponent: React.FC<PreviewPanelProps> = ({ mode }) => {
+const PreviewPanelComponent: React.FC<PreviewPanelProps> = ({ mode, ...programProps }) => {
   const selectedPreviewMode = useUIStore((s) => s.previewMode);
   const previewMode = mode ?? selectedPreviewMode;
 
@@ -25,7 +25,7 @@ const PreviewPanelComponent: React.FC<PreviewPanelProps> = ({ mode }) => {
     return <SourcePreview key="source-preview-space" />;
   }
 
-  return <ProgramPreview key="program-preview-space" />;
+  return <ProgramPreview key="program-preview-space" {...programProps} />;
 };
 
 // Memoize to prevent re-renders when parent (EditorLayout) re-renders due to window resize

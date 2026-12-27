@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronRight, VolumeX, RotateCcw } from "lucide-react";
+import { ChevronLeft, VolumeX, RotateCcw } from "lucide-react";
 import { useClipCommands } from "@/core/commands";
 import { clipHasAudio } from "@/core/media/mediaAudioDetection";
 import { TransformClipCommand } from "@/core/history/commands";
@@ -55,6 +55,7 @@ const RangeRow: React.FC<{
     <span>{label}</span>
     <input
       type="range"
+      aria-label={label}
       min={min}
       max={max}
       value={value}
@@ -108,16 +109,16 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
           title="展开属性面板"
           onClick={onExpand}
         >
-          <ChevronRight size={13} />
+          <ChevronLeft size={13} />
         </button>
-        <span>片段属性</span>
+        <span>{clip ? "片段属性" : "草稿参数"}</span>
       </div>
     );
   }
 
   if (!clip) {
     return (
-      <div className="bcut-properties-mock bcut-properties-empty-state">
+      <div className="bcut-properties bcut-properties-empty-state">
         选中时间线片段后显示属性
       </div>
     );
@@ -183,7 +184,7 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
     resolvedCommands.find((item) => item.command.id === id)?.isEnabled ?? false;
 
   return (
-    <div className="bcut-properties-mock">
+    <div className="bcut-properties">
       {tab === "basic" && (
         <>
           <RangeRow
@@ -220,6 +221,7 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
             <span>旋转</span>
             <input
               type="range"
+              aria-label="旋转"
               min={-180}
               max={180}
               value={Math.round(clip.rotation)}

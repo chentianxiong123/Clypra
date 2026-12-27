@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { BcutPlayer } from "../../layout/BcutPlayer";
+import { BcutInspector } from "../../layout/BcutInspector";
+import { isProtectedInteractiveElement } from "@/core/selection/selectionCoordinator";
 import { PreviewPanel } from "../PreviewPanel";
 import { PreviewMonitorWorkspace } from "../PreviewMonitorWorkspace";
 import { useProjectStore } from "@/store/projectStore";
@@ -94,6 +97,33 @@ describe("PreviewPanel timeline rendering", () => {
     // Mock playback clock
     const clock = getPlaybackClock();
     clock.seek(2);
+  });
+
+  it("uses only the Bcut transport and returns control to the source monitor", () => {
+    render(<BcutPlayer />);
+    expect(screen.getByTestId("program-preview-viewport").style.width).toBe("1200px");
+    expect(screen.getByRole("button", { name: "下一帧" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "全屏预览" }));
+    expect(screen.getByRole("button", { name: "退出全屏预览" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "全屏预览" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("画布比例"), { target: { value: "9:16" } });
+    expect(useProjectStore.getState().project?.canvasWidth).toBe(1080);
+    act(() => useUIStore.getState().previewAsset(useProjectStore.getState().mediaAssets[0]));
+    expect(screen.queryByRole("group", { name: "播放控制" })).toBeNull();
+    expect(document.querySelector('[data-preview-space="source"]')).toBeTruthy();
+  });
+
+  it("follows selection without clearing it inside the inspector", () => {
+    useUIStore.setState({ selectedClipIds: [] });
+    render(<BcutInspector collapsed={false} onToggle={vi.fn()} />);
+    expect(screen.getByText("草稿参数")).toBeInTheDocument();
+    act(() => useUIStore.getState().selectClip("c1"));
+    expect(isProtectedInteractiveElement(screen.getByText("不透明度"))).toBe(true);
+    fireEvent.click(screen.getByText("片段信息"));
+    expect(screen.getByText("/v1.mp4")).toBeInTheDocument();
+    act(() => useUIStore.getState().clearSelection());
+    expect(screen.getByText("草稿参数")).toBeInTheDocument();
   });
 
   it("renders timeline layers using canvas", () => {

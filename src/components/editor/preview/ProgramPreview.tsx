@@ -1,5 +1,5 @@
 import React from "react";
-import { NativeProgramPreview } from "./NativeProgramPreview.jsx";
+import { NativeProgramPreview, type ProgramPreviewProps } from "./NativeProgramPreview.jsx";
 import { WebGLUnavailableError } from "./WebGLUnavailableError.jsx";
 
 // React Error Boundary for the native preview surface. Browser compatibility
@@ -26,7 +26,7 @@ class PreviewErrorBoundary extends React.Component<
   }
 }
 
-export const ProgramPreview: React.FC<any> = (props) => {
+export const ProgramPreview: React.FC<ProgramPreviewProps> = (props) => {
   return (
     <PreviewErrorBoundary fallback={<WebGLUnavailableError />}>
       <NativeProgramPreview {...props} />

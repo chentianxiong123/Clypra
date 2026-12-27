@@ -413,7 +413,12 @@ function clampReadbackRequest(request: NativeFrameRequest): NativeFrameRequest {
   };
 }
 
-interface ConnectedProgramTransportProps {
+export interface ProgramPreviewProps {
+  transport?: React.ComponentType<ConnectedProgramTransportProps>;
+  viewportPadding?: number;
+}
+
+export interface ConnectedProgramTransportProps {
   duration: number;
   frameRate: number;
   disabled: boolean;
@@ -450,7 +455,7 @@ interface ConnectedProgramTransportProps {
  * subscription or project-lifecycle transition can never leave the controls
  * displaying an obsolete clock snapshot.
  */
-function useAuthoritativeProgramTransportClock() {
+export function useAuthoritativeProgramTransportClock() {
   const [snapshot, setSnapshot] = useState(() => getPlaybackClock().getState());
 
   useEffect(() => {
@@ -581,7 +586,10 @@ const ConnectedTransformOverlay = React.memo(
   },
 );
 
-export const NativeProgramPreview: React.FC = () => {
+export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
+  transport: Transport = ConnectedProgramTransport,
+  viewportPadding = 16,
+}) => {
   const karaokeOverlayEnabled = useCaptionStore((s) => s.karaokeOverlayEnabled);
   const project = useProjectStore((s) => s.project);
   const projectInitializing = useProjectStore(
@@ -1046,7 +1054,7 @@ export const NativeProgramPreview: React.FC = () => {
       containerWidth: dimensions.width,
       containerHeight: dimensions.height,
       mode: "fit",
-      padding: 16,
+      padding: viewportPadding,
       zoom: viewport.zoom,
       panX: viewport.panX,
       panY: viewport.panY,
@@ -1057,6 +1065,7 @@ export const NativeProgramPreview: React.FC = () => {
     viewport.panX,
     viewport.panY,
     viewport.zoom,
+    viewportPadding,
     dimensions.width,
     dimensions.height,
   ]);
@@ -5478,9 +5487,9 @@ export const NativeProgramPreview: React.FC = () => {
   return (
     <div
       data-preview-space="program"
-      className="flex-1 bg-bg flex flex-col min-h-0 border-l border-t border-white/3"
+      className={cn("flex-1 flex flex-col min-h-0", viewportPadding && "bg-bg border-l border-t border-white/3")}
     >
-      <div className="flex-1 flex items-center justify-center overflow-hidden bg-[#06080a] relative">
+      <div className={cn("flex-1 flex items-center justify-center overflow-hidden relative", viewportPadding && "bg-[#06080a]")}>
         {import.meta.env.DEV && nativeSurfaceError && (
           <div className="absolute top-3 left-3 z-40 px-2.5 py-1 rounded bg-danger/20 border border-danger/40 text-[11px] text-danger font-medium pointer-events-none">
             Preview surface unavailable: {nativeSurfaceError}
@@ -5499,7 +5508,7 @@ export const NativeProgramPreview: React.FC = () => {
             <div
               ref={nativeSurfaceTargetCallback}
               data-testid="program-preview-viewport"
-              className="relative flex shrink-0 items-center justify-center overflow-visible bg-black ring-1 ring-white/15 shadow-[0_4px_30px_rgba(0,0,0,0.8)]"
+              className={cn("relative flex shrink-0 items-center justify-center overflow-visible bg-black", viewportPadding && "ring-1 ring-white/15 shadow-[0_4px_30px_rgba(0,0,0,0.8)]")}
               style={{ width: displayWidth, height: displayHeight }}
             >
               <>
@@ -5605,7 +5614,7 @@ export const NativeProgramPreview: React.FC = () => {
         )} */}
       </div>
 
-      <ConnectedProgramTransport
+      <Transport
         duration={duration}
         frameRate={frameRate}
         disabled={clips.length === 0}
