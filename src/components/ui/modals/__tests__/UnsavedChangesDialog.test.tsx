@@ -106,7 +106,7 @@ describe("UnsavedChangesDialog Component", () => {
 
     const cancelBtn = screen.getByRole("button", { name: "取消" }) as HTMLButtonElement;
     const discardBtn = screen.getByRole("button", { name: "不保存" }) as HTMLButtonElement;
-    const saveBtn = screen.getByRole("button", { name: /saving/i }) as HTMLButtonElement;
+    const saveBtn = screen.getByRole("button", { name: "正在保存" }) as HTMLButtonElement;
 
     expect(cancelBtn.disabled).toBe(true);
     expect(discardBtn.disabled).toBe(true);

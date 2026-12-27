@@ -50,7 +50,7 @@ import {
   type BenchRunConfig,
 } from "@/lib/platform/tauri";
 import { invoke } from "@tauri-apps/api/core";
-import { useI18n } from "@/i18n";
+import { ProjectTransition } from "./components/ui/modals/ProjectTransition";
 
 // const isExternalOrDataUrl = (value: string) => value.startsWith("data:") || value.startsWith("http") || value.startsWith("asset://");
 
@@ -68,7 +68,7 @@ const App = () => {
   const [pendingRecovery, setPendingRecovery] =
     useState<RecoverySnapshot | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
-  const [isClosingProject, setIsClosingProject] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
   const [pendingBenchConfig, setPendingBenchConfig] =
     useState<BenchRunConfig | null>(null);
   const runAutomatedBenchRef = useRef<
@@ -92,14 +92,13 @@ const App = () => {
       unlisten?.();
     };
   }, []);
-  const [projectNameBeforeClose, setProjectNameBeforeClose] =
-    useState<string>("");
+  const [projectNameBeforeClose, setProjectNameBeforeClose] = useState<
+    string | null
+  >(null);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const [isSavingBeforeClose, setIsSavingBeforeClose] = useState(false);
   const closingWindowRef = useRef(false);
   const closingProjectRef = useRef(false);
-
-  const { t } = useI18n();
 
   // Initialize GPU telemetry with hardware diagnostics
   useGpuTelemetryInit();
@@ -981,7 +980,7 @@ const App = () => {
       console.error("[CrashRecovery] Restore failed:", error);
       useProjectStore
         .getState()
-        .showToast("Failed to restore session", "error");
+        .showToast("恢复草稿失败", "error");
     } finally {
       setIsRestoring(false);
     }
@@ -1009,24 +1008,9 @@ const App = () => {
 
     closingProjectRef.current = true;
     setProjectNameBeforeClose(currentProject.name);
-    setIsClosingProject(true);
+    setCloseError(null);
 
     try {
-      // Wait for next tick to ensure modal is rendered and __updateClosingStep is registered
-      await new Promise((resolve) => setTimeout(resolve, 50));
-
-      const updateStep = (window as any).__updateClosingStep;
-      if (!updateStep) {
-        console.error("[App] Modal step updater not available");
-        closingProjectRef.current = false;
-        setIsClosingProject(false);
-        return;
-      }
-
-      // Step 1: Save project and cleanup
-      updateStep("save", "in-progress");
-      updateStep("session", "in-progress");
-
       const { closeProject } = useProjectStore.getState();
       await closeProject(); // closeProject handles saving internally
 
@@ -1037,30 +1021,14 @@ const App = () => {
       const nextSessionId = `launch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       await perfLogService.openSession(nextSessionId);
 
-      updateStep("save", "completed");
-      updateStep("session", "completed");
-
-      // Step 2: Cleanup and reset
-      updateStep("cleanup", "in-progress");
-      updateStep("cleanup", "completed");
-
-      updateStep("reset", "in-progress");
-      updateStep("reset", "completed");
-
-      // Wait a moment for visual feedback, then close modal
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      closingProjectRef.current = false;
-      setIsClosingProject(false);
-      setProjectNameBeforeClose("");
+      setProjectNameBeforeClose(null);
     } catch (error) {
       console.error("[App] Error closing project:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-
-      const updateStep = (window as any).__updateClosingStep;
-      updateStep?.("save", "error", errorMessage);
-
-      // Allow force close on error (modal will show force close button)
+      setCloseError(
+        (error instanceof Error ? error.message : String(error)) || "未知错误",
+      );
+    } finally {
+      closingProjectRef.current = false;
     }
   }, []);
 
@@ -1143,7 +1111,7 @@ const App = () => {
       console.error("[App] Failed to save and exit:", err);
       useProjectStore
         .getState()
-        .showToast("Failed to save project before closing", "error");
+        .showToast("退出前保存项目失败", "error");
       closingWindowRef.current = false;
       setIsSavingBeforeClose(false);
       setShowUnsavedDialog(false);
@@ -1210,39 +1178,18 @@ const App = () => {
     };
   }, [requestAppClose]);
 
-  if (isLoading) {
-    return (
-      <div className="w-full h-full flex items-center justify-center bg-bg">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent mx-auto mb-4" />
-          <p className="text-text-primary">{t("common.status.loading")}</p>
-        </div>
-      </div>
-    );
-  }
+  // Keep the initial HTML splash visible until the first usable screen.
+  if (isLoading) return null;
 
-  // Wrap entire app in root-level ErrorBoundary for crash recovery
   return (
     <ErrorBoundary
       fallback={
-        <div className="w-full h-full flex items-center justify-center bg-bg">
-          <div className="text-center max-w-md p-8">
-            <div className="text-red-500 text-6xl mb-4">⚠️</div>
-            <h1 className="text-2xl font-bold text-text-primary mb-4">
-              Application Error
-            </h1>
-            <p className="text-text-muted mb-6">
-              Something went wrong. The application encountered an unexpected
-              error.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-6 py-3 bg-accent text-white rounded-lg hover:bg-accent-soft transition-colors font-semibold"
-            >
-              Restart Application
-            </button>
-          </div>
-        </div>
+        <ProjectTransition
+          title="应用遇到错误"
+          detail="无法继续显示当前页面，请重新启动应用。"
+          action="重新启动"
+          onDismiss={() => window.location.reload()}
+        />
       }
     >
       {isRecording ? (
@@ -1283,15 +1230,13 @@ const App = () => {
       <ProjectLoadingModal />
 
       {/* ── Closing Project Modal ────────────────────────────────────────── */}
-      <ClosingProjectModal
-        isOpen={isClosingProject}
-        projectName={projectNameBeforeClose}
-        onComplete={() => {
-          closingProjectRef.current = false;
-          setIsClosingProject(false);
-          setProjectNameBeforeClose("");
-        }}
-      />
+      {projectNameBeforeClose !== null && (
+        <ClosingProjectModal
+          projectName={projectNameBeforeClose}
+          error={closeError}
+          onComplete={() => setProjectNameBeforeClose(null)}
+        />
+      )}
 
       {/* ── Crash Recovery Dialog ────────────────────────────────────────── */}
       <CrashRecoveryDialog

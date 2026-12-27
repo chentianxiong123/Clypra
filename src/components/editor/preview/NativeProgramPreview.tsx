@@ -5627,7 +5627,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
               </>
             </div>
           ) : (
-            <div className="text-text-muted">Loading preview...</div>
+            <div className="text-[11px] text-text-muted">正在加载预览…</div>
           )}
         </div>
 

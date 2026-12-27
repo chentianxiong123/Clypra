@@ -1799,7 +1799,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
           await get().saveCurrentProject();
           get().showToast("项目已保存");
         } catch (error) {
-          get().showToast("Failed to save before closing", "error");
+          get().showToast("关闭前保存项目失败", "error");
           throw error;
         }
       }
