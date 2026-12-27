@@ -31,11 +31,11 @@ describe("UnsavedChangesDialog Component", () => {
     );
 
     expect(screen.getByRole("dialog")).toBeDefined();
-    expect(screen.getByText("Save changes before closing?")).toBeDefined();
+    expect(screen.getByText("要在关闭前保存变更吗？")).toBeDefined();
     expect(screen.getByText('"My Film Edit"')).toBeDefined();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Don't Save" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "取消" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "不保存" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "保存" })).toBeDefined();
   });
 
   it("invokes onSave callback when Save button is clicked", () => {
@@ -51,7 +51,7 @@ describe("UnsavedChangesDialog Component", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
@@ -68,7 +68,7 @@ describe("UnsavedChangesDialog Component", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Don't Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "不保存" }));
     expect(onDiscard).toHaveBeenCalledTimes(1);
   });
 
@@ -85,7 +85,7 @@ describe("UnsavedChangesDialog Component", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     fireEvent.keyDown(window, { key: "Escape" });
@@ -104,8 +104,8 @@ describe("UnsavedChangesDialog Component", () => {
       />
     );
 
-    const cancelBtn = screen.getByRole("button", { name: "Cancel" }) as HTMLButtonElement;
-    const discardBtn = screen.getByRole("button", { name: "Don't Save" }) as HTMLButtonElement;
+    const cancelBtn = screen.getByRole("button", { name: "取消" }) as HTMLButtonElement;
+    const discardBtn = screen.getByRole("button", { name: "不保存" }) as HTMLButtonElement;
     const saveBtn = screen.getByRole("button", { name: /saving/i }) as HTMLButtonElement;
 
     expect(cancelBtn.disabled).toBe(true);

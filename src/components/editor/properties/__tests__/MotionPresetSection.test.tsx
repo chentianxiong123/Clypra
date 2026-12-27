@@ -208,7 +208,7 @@ describe("MotionPresetSection CapCut Parity & Kinematics", () => {
     expect(screen.getByRole("tab", { name: /Loop/i })).toBeDefined();
 
     // In is active by default, showing starter presets
-    expect(screen.getAllByText("None").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("无").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Typewriter")).toBeDefined();
     expect(screen.getByText("Slide Up")).toBeDefined();
     expect(screen.getByText("Zoom In")).toBeDefined();
@@ -269,7 +269,7 @@ describe("MotionPresetSection CapCut Parity & Kinematics", () => {
     );
 
     const searchInput = screen.getByPlaceholderText(
-      /People are searching Typewriter/i,
+      "大家都在搜 打字机",
     );
     expect(searchInput).toBeDefined();
 
@@ -291,11 +291,11 @@ describe("MotionPresetSection CapCut Parity & Kinematics", () => {
     );
 
     // Filter by favorites before any favorite exists
-    const favButton = screen.getByRole("button", { name: /Favorites/i });
+    const favButton = screen.getByRole("button", { name: "收藏" });
     fireEvent.click(favButton);
 
     // None card is always present, but no preset cards match favorites
-    expect(screen.getAllByText("None").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("无").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("Slide Up")).toBeNull();
     expect(screen.queryByText("Typewriter")).toBeNull();
 
@@ -352,7 +352,7 @@ describe("MotionPresetSection CapCut Parity & Kinematics", () => {
     );
 
     // Duration is now rendered in the sticky footer of PropertiesPanel, not inlined in the section
-    expect(screen.queryByText("Duration")).toBeNull();
+    expect(screen.queryByText("时长")).toBeNull();
 
     // Clicking out tab calls onTabChange
     const outButton = screen.getByRole("tab", { name: "Out" });
@@ -388,8 +388,8 @@ describe("MotionPresetSection CapCut Parity & Kinematics", () => {
     expect(screen.getByText("Pulse")).toBeDefined();
 
     // Verify speed & intensity controls
-    expect(screen.getByText("Speed")).toBeDefined();
-    expect(screen.getByText("Intensity")).toBeDefined();
+    expect(screen.getByText("速度")).toBeDefined();
+    expect(screen.getByText("强度")).toBeDefined();
   });
 
   it("only enables useAnimationPhase for tabs that have been visited (lazy gating)", () => {

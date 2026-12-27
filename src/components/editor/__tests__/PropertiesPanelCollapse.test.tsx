@@ -13,7 +13,7 @@ describe("PropertiesPanel collapse and expand behavior", () => {
       />,
     );
 
-    const collapseButton = screen.getByTitle("Collapse properties panel");
+    const collapseButton = screen.getByTitle("折叠属性面板");
     expect(collapseButton).toBeDefined();
     fireEvent.click(collapseButton);
     expect(onToggleCollapse).toHaveBeenCalledTimes(1);
@@ -31,13 +31,13 @@ describe("PropertiesPanel collapse and expand behavior", () => {
     const panelDiv = container.firstChild as HTMLElement;
     expect(panelDiv.style.width).toBe("44px");
 
-    const expandButton = screen.getByTitle("Expand properties panel");
+    const expandButton = screen.getByTitle("展开属性面板");
     expect(expandButton).toBeDefined();
     fireEvent.click(expandButton);
     expect(onToggleCollapse).toHaveBeenCalledTimes(1);
 
     const shortcutButton = screen.getByTitle(
-      "Expand Project Details",
+      "展开项目详情",
     );
     expect(shortcutButton).toBeDefined();
     fireEvent.click(shortcutButton);
@@ -53,7 +53,7 @@ describe("PropertiesPanel collapse and expand behavior", () => {
     const panelDiv = container.firstChild as HTMLElement;
     expect(panelDiv.style.width).toBe("44px");
 
-    const expandButton = screen.getByTitle("Expand properties panel");
+    const expandButton = screen.getByTitle("展开属性面板");
     expect(expandButton).toBeDefined();
     fireEvent.click(expandButton);
     expect(onToggleCollapse).toHaveBeenCalledTimes(1);

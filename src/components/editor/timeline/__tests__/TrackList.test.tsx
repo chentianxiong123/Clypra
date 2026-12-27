@@ -37,9 +37,9 @@ describe("TrackLabel interactions", () => {
       </>
     );
 
-    fireEvent.click(screen.getAllByLabelText("Mute track")[0]);
-    fireEvent.click(screen.getAllByLabelText("Lock track")[0]);
-    fireEvent.click(screen.getAllByLabelText("Hide track")[0]);
+    fireEvent.click(screen.getAllByLabelText("将轨道静音")[0]);
+    fireEvent.click(screen.getAllByLabelText("锁定轨道")[0]);
+    fireEvent.click(screen.getAllByLabelText("隐藏轨道")[0]);
 
     const [first, second] = useTimelineStore.getState().tracks;
     expect(first.locked).toBe(true);
@@ -60,9 +60,9 @@ describe("TrackLabel interactions", () => {
       </>
     );
 
-    fireEvent.click(screen.getAllByLabelText("Lock track")[0]);
-    fireEvent.click(screen.getAllByLabelText("Hide track")[0]);
-    fireEvent.click(screen.getAllByLabelText("Mute track")[0]);
+    fireEvent.click(screen.getAllByLabelText("锁定轨道")[0]);
+    fireEvent.click(screen.getAllByLabelText("隐藏轨道")[0]);
+    fireEvent.click(screen.getAllByLabelText("将轨道静音")[0]);
 
     expect(useUIStore.getState().selectedTrackId).toBeNull();
   });

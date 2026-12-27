@@ -69,7 +69,7 @@ describe("PropertiesPanel text clip animation and transform keyframe integration
 
     // Click "Animation" tab
     const animationTabButton = screen.getByRole("button", {
-      name: /Animation/i,
+      name: "动画",
     });
     expect(animationTabButton).toBeDefined();
     fireEvent.click(animationTabButton);
@@ -77,7 +77,7 @@ describe("PropertiesPanel text clip animation and transform keyframe integration
     // Verify MotionPresetSection is rendered
     expect(screen.getByText("In")).toBeDefined();
     expect(screen.getByText("Out")).toBeDefined();
-    expect(screen.getByText("Loop")).toBeDefined();
+    expect(screen.getByText("循环")).toBeDefined();
 
     // Verify legacy TextAnimationControls is NOT rendered
     expect(screen.queryByText("Entrance Animation")).toBeNull();
@@ -88,10 +88,10 @@ describe("PropertiesPanel text clip animation and transform keyframe integration
     render(<PropertiesPanel />);
 
     // Verify Transform section is present directly within Text Style tab (Basic sub-tab)
-    expect(screen.getByText("Transform")).toBeDefined();
-    expect(screen.getByText("Scale")).toBeDefined();
-    expect(screen.getByText("Position")).toBeDefined();
-    expect(screen.getByText("Plane rotation")).toBeDefined();
+    expect(screen.getByText("变换")).toBeDefined();
+    expect(screen.getByText("缩放")).toBeDefined();
+    expect(screen.getByText("位置")).toBeDefined();
+    expect(screen.getByText("平面旋转")).toBeDefined();
   });
 
   it("renders sticky duration footer in PropertiesPanel when text clip has an active in-preset", () => {
@@ -111,12 +111,12 @@ describe("PropertiesPanel text clip animation and transform keyframe integration
 
     // Click "Animation" tab
     const animationTabButton = screen.getByRole("button", {
-      name: /Animation/i,
+      name: "动画",
     });
     fireEvent.click(animationTabButton);
 
     // Verify the sticky duration control is rendered in the footer
-    expect(screen.getByText("Duration")).toBeDefined();
+    expect(screen.getByText("时长")).toBeDefined();
     expect(screen.getByText("0.6s")).toBeDefined();
 
     // Verify stepping duration updates the pill in UI
@@ -143,11 +143,11 @@ describe("PropertiesPanel text clip animation and transform keyframe integration
 
     // Click "Animation" tab
     const animationTabButton = screen.getByRole("button", {
-      name: /Animation/i,
+      name: "动画",
     });
     fireEvent.click(animationTabButton);
 
     // Verify duration is NOT rendered
-    expect(screen.queryByText("Duration")).toBeNull();
+    expect(screen.queryByText("时长")).toBeNull();
   });
 });

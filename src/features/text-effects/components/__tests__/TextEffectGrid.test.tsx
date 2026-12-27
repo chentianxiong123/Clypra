@@ -105,9 +105,9 @@ describe("TextEffectGrid Component", () => {
     render(<TextEffectGrid />);
 
     // Check if category button exists
-    expect(screen.getByText("essentials")).toBeInTheDocument();
-    expect(screen.getByText("3d")).toBeInTheDocument();
-    expect(screen.getByText("neon")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "基础" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3D" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "霓虹" })).toBeInTheDocument();
 
     // Bold Clean belongs to 'essentials' category which is active by default
     expect(screen.getByText("Bold Clean")).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe("TextEffectGrid Component", () => {
     render(<TextEffectGrid />);
 
     // Click on neon category
-    const neonTab = screen.getByText("neon");
+    const neonTab = screen.getByRole("button", { name: "霓虹" });
     fireEvent.click(neonTab);
 
     expect(loadCategorySpy).toHaveBeenCalledWith("neon");
@@ -376,7 +376,7 @@ describe("TextEffectGrid Component", () => {
 
     // 2. Click card B (neon-glow in neon category)
     // First switch to neon category
-    fireEvent.click(screen.getByText("neon"));
+    fireEvent.click(screen.getByRole("button", { name: "霓虹" }));
     fireEvent.click(screen.getByText("Neon Glow"));
     expect(useUIStore.getState().previewMediaId).toBe("neon-glow");
 

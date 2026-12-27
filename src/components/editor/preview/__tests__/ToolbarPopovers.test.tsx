@@ -50,7 +50,7 @@ describe("Toolbar Popovers & Modals", () => {
     it("opens popover on click and updates speed on option select", () => {
       render(<TestSpeedWrapper />);
 
-      const toggleButton = screen.getByTitle("Playback speed");
+      const toggleButton = screen.getByTitle("播放速度");
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
       fireEvent.click(toggleButton);
@@ -66,7 +66,7 @@ describe("Toolbar Popovers & Modals", () => {
     it("closes popover when clicking outside", () => {
       render(<TestSpeedWrapper />);
 
-      fireEvent.click(screen.getByTitle("Playback speed"));
+      fireEvent.click(screen.getByTitle("播放速度"));
       expect(screen.getByRole("listbox")).toBeInTheDocument();
 
       fireEvent.mouseDown(screen.getByTestId("outside-button"));
@@ -76,7 +76,7 @@ describe("Toolbar Popovers & Modals", () => {
     it("closes popover when pressing Escape", () => {
       render(<TestSpeedWrapper />);
 
-      fireEvent.click(screen.getByTitle("Playback speed"));
+      fireEvent.click(screen.getByTitle("播放速度"));
       expect(screen.getByRole("listbox")).toBeInTheDocument();
 
       fireEvent.keyDown(document, { key: "Escape" });
@@ -154,10 +154,10 @@ describe("Toolbar Popovers & Modals", () => {
     it("opens popover on click and changes quality setting", () => {
       render(<TestQualityWrapper />);
 
-      fireEvent.click(screen.getByTitle("Playback quality"));
+      fireEvent.click(screen.getByTitle("播放画质"));
       expect(screen.getByRole("listbox")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByText("Full quality"));
+      fireEvent.click(screen.getByText("完整画质"));
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
       expect(screen.getByText("full")).toBeInTheDocument();
     });
@@ -165,13 +165,13 @@ describe("Toolbar Popovers & Modals", () => {
     it("closes on outside click and Escape", () => {
       render(<TestQualityWrapper />);
 
-      fireEvent.click(screen.getByTitle("Playback quality"));
+      fireEvent.click(screen.getByTitle("播放画质"));
       expect(screen.getByRole("listbox")).toBeInTheDocument();
 
       fireEvent.mouseDown(screen.getByTestId("outside-button"));
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByTitle("Playback quality"));
+      fireEvent.click(screen.getByTitle("播放画质"));
       expect(screen.getByRole("listbox")).toBeInTheDocument();
 
       fireEvent.keyDown(document, { key: "Escape" });

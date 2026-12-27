@@ -130,7 +130,7 @@ describe("MediaAnimationSection Toasts", () => {
       />,
     );
 
-    const noneButtons = screen.getAllByRole("button", { name: /none/i });
+    const noneButtons = screen.getAllByRole("button", { name: "无" });
     fireEvent.click(noneButtons[0]);
 
     expect(mockToast.info).toHaveBeenCalledWith(
@@ -168,7 +168,7 @@ describe("MediaAnimationSection Toasts", () => {
     );
 
     // Filter by favorites before any favorite exists
-    const favButton = screen.getByRole("button", { name: /Favorites/i });
+    const favButton = screen.getByRole("button", { name: "收藏" });
     expect(favButton).toBeDefined();
 
     // Preset "Slide In Left" is initially visible

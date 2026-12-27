@@ -41,7 +41,8 @@ describe("I18nProvider — Multi-Language Switching & Localization", () => {
     const toZhBtn = screen.getByTestId("btn-zh-TW");
     const toEnBtn = screen.getByTestId("btn-en");
 
-    expect(titleEl.textContent).toBe("Settings");
+    expect(screen.getByTestId("lang-display").textContent).toBe("zh-CN");
+    expect(titleEl.textContent).toBe("设置");
 
     // Switch to Traditional Chinese
     act(() => {
@@ -73,9 +74,9 @@ describe("I18nProvider — Multi-Language Switching & Localization", () => {
     const toRuBtn = screen.getByTestId("btn-ru");
     const toEnBtn = screen.getByTestId("btn-en");
 
-    expect(titleEl.textContent).toBe("Settings");
-    expect(timelineEl.textContent).toBe("Timeline");
-    expect(exportEl.textContent).toBe("Export");
+    expect(titleEl.textContent).toBe("设置");
+    expect(timelineEl.textContent).toBe("时间轴");
+    expect(exportEl.textContent).toBe("导出");
 
     // Switch to Russian
     act(() => {
@@ -171,7 +172,7 @@ describe("I18nProvider — Multi-Language Switching & Localization", () => {
     const inputEl = screen.getByTestId("search-input") as HTMLInputElement;
 
     expect(untouchedEl.textContent).toBe("Settings");
-    expect(inputEl.getAttribute("placeholder")).toBe("Search");
+    expect(inputEl.getAttribute("placeholder")).toBe("搜索");
 
     // Switch to Russian
     act(() => {
@@ -195,7 +196,7 @@ describe("I18nProvider — Multi-Language Switching & Localization", () => {
     );
 
     const tHelperEl = screen.getByTestId("t-helper");
-    expect(tHelperEl.textContent).toBe("Timeline");
+    expect(tHelperEl.textContent).toBe("时间轴");
 
     // Switch to Russian
     act(() => {
@@ -248,9 +249,9 @@ describe("I18nProvider — Multi-Language Switching & Localization", () => {
       </I18nProvider>
     );
 
-    expect(screen.getByTestId("sem-save").textContent).toBe("Save");
-    expect(screen.getByTestId("sem-settings").textContent).toBe("Settings");
-    expect(screen.getByTestId("sem-lang-label").textContent).toBe("Interface language");
+    expect(screen.getByTestId("sem-save").textContent).toBe("保存");
+    expect(screen.getByTestId("sem-settings").textContent).toBe("设置");
+    expect(screen.getByTestId("sem-lang-label").textContent).toBe("接口显示语言");
 
     // Switch to Russian
     act(() => {
@@ -278,6 +279,7 @@ describe("I18nProvider — Multi-Language Switching & Localization", () => {
           <span data-testid="clip-2">{t("common.items.clipsCount", { count: 2 })}</span>
           <span data-testid="clip-5">{t("common.items.clipsCount", { count: 5 })}</span>
           <span data-testid="progress">{t("export.progress.percent", { percent: 42 })}</span>
+          <button data-testid="btn-pl-en" onClick={() => setLanguage("en")}>EN</button>
           <button data-testid="btn-pl-ru" onClick={() => setLanguage("ru")}>RU</button>
         </div>
       );
@@ -290,6 +292,9 @@ describe("I18nProvider — Multi-Language Switching & Localization", () => {
     );
 
     // English plurals
+    act(() => {
+      screen.getByTestId("btn-pl-en").click();
+    });
     expect(screen.getByTestId("clip-1").textContent).toBe("1 clip");
     expect(screen.getByTestId("clip-2").textContent).toBe("2 clips");
     expect(screen.getByTestId("clip-5").textContent).toBe("5 clips");

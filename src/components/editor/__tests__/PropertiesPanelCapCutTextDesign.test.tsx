@@ -79,23 +79,23 @@ describe("CapCut Parity Text Property Panel", () => {
     render(<PropertiesPanel />);
 
     // Text tab
-    expect(screen.getByRole("button", { name: /^Text$/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: "文本" })).toBeDefined();
 
     // Animation tab
-    expect(screen.getByRole("button", { name: /Animation/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: "动画" })).toBeDefined();
 
     // Top Transform tab is excluded for text clips
-    expect(screen.queryByRole("button", { name: /^Transform$/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "变换" })).toBeNull();
   });
 
   it("switches to Animation tab properly", () => {
     render(<PropertiesPanel />);
 
     // Switch to Animation tab
-    fireEvent.click(screen.getByRole("button", { name: /Animation/i }));
+    fireEvent.click(screen.getByRole("button", { name: "动画" }));
     expect(screen.getByText("In")).toBeDefined();
     expect(screen.getByText("Out")).toBeDefined();
-    expect(screen.getByText("Loop")).toBeDefined();
+    expect(screen.getByText("循环")).toBeDefined();
   });
 
   it("renders CapCut Basic sub-tab with exact controls: textarea, Font, Font size, Pattern, Case, Color, Character, Line, and Save as preset", () => {
@@ -146,7 +146,7 @@ describe("CapCut Parity Text Property Panel", () => {
 
     // Save as preset button
     expect(
-      screen.getByRole("button", { name: /Save as preset/i }),
+      screen.getByRole("button", { name: "另存为预设" }),
     ).toBeDefined();
   });
 
@@ -223,7 +223,7 @@ describe("CapCut Parity Text Property Panel", () => {
     render(<PropertiesPanel />);
 
     // Section title
-    expect(screen.getByText("PRESET STYLE")).toBeDefined();
+    expect(screen.getByText("预设样式")).toBeDefined();
 
     // Reset button (None)
     expect(screen.getByTitle("None")).toBeDefined();
@@ -289,38 +289,38 @@ describe("CapCut Parity Text Property Panel", () => {
     render(<PropertiesPanel />);
 
     // Transform accordion header & reset
-    expect(screen.getByText("Transform")).toBeDefined();
-    expect(screen.getByTitle("Reset transform")).toBeDefined();
+    expect(screen.getByText("变换")).toBeDefined();
+    expect(screen.getByTitle("重置变换")).toBeDefined();
 
     // Scale controls
-    expect(screen.getByText("Scale")).toBeDefined();
-    expect(screen.getByText("Uniform scale")).toBeDefined();
+    expect(screen.getByText("缩放")).toBeDefined();
+    expect(screen.getByText("等比缩放")).toBeDefined();
 
     // Position controls
-    expect(screen.getByText("Position")).toBeDefined();
+    expect(screen.getByText("位置")).toBeDefined();
     expect(screen.getByText("X")).toBeDefined();
     expect(screen.getByText("Y")).toBeDefined();
 
     // Plane rotation controls
-    expect(screen.getByText("Plane rotation")).toBeDefined();
+    expect(screen.getByText("平面旋转")).toBeDefined();
     expect(screen.getByTitle("Drag to rotate")).toBeDefined();
 
     // Docked canvas alignment toolbar buttons
-    expect(screen.getAllByTitle("Align left").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByTitle("Align center horizontally")).toBeDefined();
-    expect(screen.getAllByTitle("Align right").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByTitle("Align top").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByTitle("Align center vertically")).toBeDefined();
-    expect(screen.getAllByTitle("Align bottom").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByTitle("Distribute horizontally")).toBeDefined();
-    expect(screen.getByTitle("Distribute vertically")).toBeDefined();
+    expect(screen.getAllByTitle("左对齐").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTitle("水平居中")).toBeDefined();
+    expect(screen.getAllByTitle("右对齐").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByTitle("顶对齐").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTitle("垂直居中")).toBeDefined();
+    expect(screen.getAllByTitle("底对齐").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTitle("水平等距分布")).toBeDefined();
+    expect(screen.getByTitle("垂直等距分布")).toBeDefined();
   });
 
   it("handles canvas alignment clicks and updates clip coordinates in store", async () => {
     render(<PropertiesPanel />);
 
-    // Click "Align left" (|←) - query canvas alignment button in Transform section
-    const alignLeftBtns = screen.getAllByTitle("Align left");
+    // Click "左对齐" (|←) - query canvas alignment button in Transform section
+    const alignLeftBtns = screen.getAllByTitle("左对齐");
     const alignLeftBtn = alignLeftBtns[alignLeftBtns.length - 1];
     fireEvent.click(alignLeftBtn);
 
@@ -330,8 +330,8 @@ describe("CapCut Parity Text Property Panel", () => {
       .clips.find((c) => c.id === "test-text-capcut") as TextClip;
     expect(clip.x).toBe(0);
 
-    // Click "Align center horizontally" (┼) -> (1920 - 400) / 2 = 760
-    const alignCenterXBtn = screen.getByTitle("Align center horizontally");
+    // Click "水平居中" (┼) -> (1920 - 400) / 2 = 760
+    const alignCenterXBtn = screen.getByTitle("水平居中");
     fireEvent.click(alignCenterXBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -340,8 +340,8 @@ describe("CapCut Parity Text Property Panel", () => {
       .clips.find((c) => c.id === "test-text-capcut") as TextClip;
     expect(clip.x).toBe(760);
 
-    // Click "Align top" (╤) - query canvas alignment button in Transform section
-    const alignTopBtns = screen.getAllByTitle("Align top");
+    // Click "顶对齐" (╤) - query canvas alignment button in Transform section
+    const alignTopBtns = screen.getAllByTitle("顶对齐");
     const alignTopBtn = alignTopBtns[alignTopBtns.length - 1];
     fireEvent.click(alignTopBtn);
 
@@ -351,8 +351,8 @@ describe("CapCut Parity Text Property Panel", () => {
       .clips.find((c) => c.id === "test-text-capcut") as TextClip;
     expect(clip.y).toBe(0);
 
-    // Click "Align center vertically" (+) -> (1080 - 120) / 2 = 480
-    const alignCenterYBtn = screen.getByTitle("Align center vertically");
+    // Click "垂直居中" (+) -> (1080 - 120) / 2 = 480
+    const alignCenterYBtn = screen.getByTitle("垂直居中");
     fireEvent.click(alignCenterYBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -366,7 +366,7 @@ describe("CapCut Parity Text Property Panel", () => {
     render(<PropertiesPanel />);
 
     // Click Reset Transform button
-    const resetBtn = screen.getByTitle("Reset transform");
+    const resetBtn = screen.getByTitle("重置变换");
     fireEvent.click(resetBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -382,17 +382,17 @@ describe("CapCut Parity Text Property Panel", () => {
     render(<PropertiesPanel />);
 
     // Stroke accordion header & controls
-    expect(screen.getByText("Stroke")).toBeDefined();
-    expect(screen.getByTitle("Enable stroke")).toBeDefined();
-    expect(screen.getByTitle("Reset stroke")).toBeDefined();
-    expect(screen.getByText("Thickness")).toBeDefined();
+    expect(screen.getByText("描边")).toBeDefined();
+    expect(screen.getByTitle("启用描边")).toBeDefined();
+    expect(screen.getByTitle("重置描边")).toBeDefined();
+    expect(screen.getByText("粗细")).toBeDefined();
   });
 
   it("toggles and updates Stroke properties in store", async () => {
     render(<PropertiesPanel />);
 
     // Toggle Stroke enable checkbox
-    const enableStrokeBtn = screen.getByTitle("Enable stroke");
+    const enableStrokeBtn = screen.getByTitle("启用描边");
     fireEvent.click(enableStrokeBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -403,7 +403,7 @@ describe("CapCut Parity Text Property Panel", () => {
     expect(clip.stroke?.width).toBe(40);
 
     // Reset stroke
-    const resetStrokeBtn = screen.getByTitle("Reset stroke");
+    const resetStrokeBtn = screen.getByTitle("重置描边");
     fireEvent.click(resetStrokeBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -417,27 +417,27 @@ describe("CapCut Parity Text Property Panel", () => {
     render(<PropertiesPanel />);
 
     // Background accordion header & controls
-    expect(screen.getByText("Background")).toBeDefined();
-    expect(screen.getByTitle("Enable background")).toBeDefined();
-    expect(screen.getByTitle("Reset background")).toBeDefined();
+    expect(screen.getByText("背景")).toBeDefined();
+    expect(screen.getByTitle("启用背景")).toBeDefined();
+    expect(screen.getByTitle("重置背景")).toBeDefined();
 
     // Style selector cards
-    expect(screen.getByTitle("Rectangle")).toBeDefined();
-    expect(screen.getByTitle("Split lines")).toBeDefined();
+    expect(screen.getByTitle("矩形")).toBeDefined();
+    expect(screen.getByTitle("分行气泡")).toBeDefined();
 
     // Sliders & inputs
-    expect(screen.getByText("Opacity")).toBeDefined();
-    expect(screen.getByText("Rounded rectangle")).toBeDefined();
-    expect(screen.getByText("Height")).toBeDefined();
-    expect(screen.getByText("Width")).toBeDefined();
-    expect(screen.getByText("Y-offset")).toBeDefined();
+    expect(screen.getByText("不透明度")).toBeDefined();
+    expect(screen.getByText("圆角矩形")).toBeDefined();
+    expect(screen.getByText("高度")).toBeDefined();
+    expect(screen.getByText("宽度")).toBeDefined();
+    expect(screen.getByText("Y轴偏移")).toBeDefined();
   });
 
   it("toggles and updates Background properties in store", async () => {
     render(<PropertiesPanel />);
 
     // Toggle Background enable checkbox
-    const enableBgBtn = screen.getByTitle("Enable background");
+    const enableBgBtn = screen.getByTitle("启用背景");
     fireEvent.click(enableBgBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -446,8 +446,8 @@ describe("CapCut Parity Text Property Panel", () => {
       .clips.find((c) => c.id === "test-text-capcut") as TextClip;
     expect(clip.background).toBeDefined();
 
-    // Click "Split lines" card
-    const splitLinesBtn = screen.getByTitle("Split lines");
+    // Click "分行气泡" card
+    const splitLinesBtn = screen.getByTitle("分行气泡");
     fireEvent.click(splitLinesBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -456,8 +456,8 @@ describe("CapCut Parity Text Property Panel", () => {
       .clips.find((c) => c.id === "test-text-capcut") as TextClip;
     expect((clip.background as any)?.style).toBe("split");
 
-    // Click "Rectangle" card
-    const rectBtn = screen.getByTitle("Rectangle");
+    // Click "矩形" card
+    const rectBtn = screen.getByTitle("矩形");
     fireEvent.click(rectBtn);
 
     await new Promise((r) => setTimeout(r, 100));
@@ -483,7 +483,7 @@ describe("CapCut Parity Text Property Panel", () => {
 
     render(<PropertiesPanel />);
 
-    const rectBtn = screen.getByTitle("Rectangle");
+    const rectBtn = screen.getByTitle("矩形");
     fireEvent.click(rectBtn);
 
     await new Promise((r) => setTimeout(r, 100));
