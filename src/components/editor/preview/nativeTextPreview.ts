@@ -268,7 +268,7 @@ export async function paintTextLayersToCanvas(
   canvas: HTMLCanvasElement,
   scene: EvaluatedScene,
   phase: TextRenderTracePhase = "visible-playback",
-  options: { shouldPaint?: () => boolean } = {},
+  options: { shouldPaint?: () => boolean; videos?: ReadonlyMap<string, HTMLVideoElement> } = {},
 ): Promise<void> {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -289,8 +289,8 @@ export async function paintTextLayersToCanvas(
     (layer): layer is EvaluatedMediaLayer =>
       layer.layerType === "media" &&
       layer.opacity > 0 &&
-      layer.mediaType !== "video" &&
-      (layer.mediaType === "image" ||
+      (layer.mediaType === "video" ? options.videos?.has(layer.layerId) === true :
+        layer.mediaType === "image" ||
         layer.clipKind === "sticker" ||
         Boolean(layer.stickerFormat) ||
         Boolean(layer.stickerSourceId)),
@@ -522,6 +522,19 @@ export async function paintTextLayersToCanvas(
       }
     } else if (layer.layerType === "media") {
       const mediaLayer = layer as EvaluatedMediaLayer;
+      if (mediaLayer.mediaType === "video") {
+        const video = options.videos?.get(mediaLayer.layerId);
+        if (video && video.readyState >= 2) {
+          const { x, y, width, height, rotation, opacity } = mediaLayer;
+          ctx.save();
+          ctx.globalAlpha = opacity;
+          ctx.translate(x + width / 2, y + height / 2);
+          ctx.rotate(rotation * Math.PI / 180);
+          ctx.drawImage(video, -width / 2, -height / 2, width, height);
+          ctx.restore();
+        }
+        continue;
+      }
       const isSticker =
         mediaLayer.clipKind === "sticker" ||
         mediaLayer.stickerFormat === "lottie" ||
@@ -572,11 +585,7 @@ export async function paintTextLayersToCanvas(
       }
 
       const src = mediaLayer.sourcePath || (mediaLayer as any).stickerImagePath;
-      if (
-        src &&
-        typeof Image !== "undefined" &&
-        mediaLayer.mediaType !== "video"
-      ) {
+      if (src && typeof Image !== "undefined") {
         let img = browserImageCache.get(src);
         if (!img) {
           img = new Image();

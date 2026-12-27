@@ -1099,6 +1099,13 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
       });
     };
 
+    const videos = new Map<string, HTMLVideoElement>();
+    const releaseVideo = (video: HTMLVideoElement) => {
+      video.onloadeddata = video.onseeked = null;
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
     const render = async () => {
       if (disposed || renderInFlight) return;
       renderInFlight = true;
@@ -1121,6 +1128,34 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
           state.transitions,
           state.sceneVersions,
         );
+        const activeVideos = new Set<string>();
+        for (const layer of scene.visualLayers) {
+          if (layer.layerType !== "media" || layer.mediaType !== "video" ||
+              !layer.sourcePath.startsWith("blob:")) continue;
+          activeVideos.add(layer.layerId);
+          let video = videos.get(layer.layerId);
+          if (!video) {
+            video = document.createElement("video");
+            video.muted = true; // Audio is managed by useAudioSyncEngine.
+            video.playsInline = true;
+            video.onloadeddata = video.onseeked = schedule;
+            video.src = layer.sourcePath;
+            videos.set(layer.layerId, video);
+          }
+          const playing = state.clock.state === "playing";
+          if (!playing) video.pause();
+          if (video.readyState >= 1 && !video.seeking &&
+              Math.abs(video.currentTime - layer.sourceTime) > (playing ? 0.15 : 0.5 / frameRate)) {
+            video.currentTime = layer.sourceTime;
+          }
+          if (playing && video.paused && !video.ended) void video.play().catch(() => {});
+        }
+        for (const [id, video] of videos) {
+          if (!activeVideos.has(id)) {
+            releaseVideo(video);
+            videos.delete(id);
+          }
+        }
         // Resizing a canvas reallocates its backing store and clears all
         // drawing state. It is a layout event, not a frame event.
         if (canvasEl.width !== state.canvasWidth)
@@ -1140,6 +1175,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
               ? "visible-playback"
               : "interactive-preview",
             {
+              videos,
               shouldPaint: () => !disposed && versionAtStart === requestVersion,
             },
           );
@@ -1149,7 +1185,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
             ?.clearRect(0, 0, canvasEl.width, canvasEl.height);
         }
       } catch (error) {
-        console.error("[browser-preview] text-render-failed", error);
+        console.error("[browser-preview] render-failed", error);
       } finally {
         renderInFlight = false;
         if ((renderQueued || versionAtStart !== requestVersion) && !disposed)
@@ -1162,6 +1198,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
     return () => {
       disposed = true;
       unsubscribe();
+      videos.forEach(releaseVideo);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
   }, [canvasEl, project?.id, projectInitializing, epoch]);

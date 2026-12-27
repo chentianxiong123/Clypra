@@ -47,6 +47,7 @@ import { applyTextTransform } from "@/lib/text/textClip";
 import { traceCutoutEvent } from "@/core/playback/cutoutPipelineTrace";
 
 const isExternalOrDataUrl = (value: string) =>
+  value.startsWith("blob:") ||
   value.startsWith("data:") ||
   value.startsWith("http") ||
   value.startsWith("asset://");

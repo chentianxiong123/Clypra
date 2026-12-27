@@ -4,6 +4,7 @@ import type { MediaAsset } from "../types";
 import { generateSimpleWaveform } from "../lib/audio/audioWaveformGenerator";
 import { generateId } from "@/lib/utils/id";
 import { platform } from "@/core/platform";
+import type { SelectedFile } from "@/core/platform/platform";
 import { DEFAULT_STILL_DURATION_SECONDS } from "../constants/config";
 import { toast } from "@/lib/toast";
 import { isTauriRuntime, probeMediaStreams } from "@/lib/platform/tauri";
@@ -52,6 +53,10 @@ export async function importMediaPaths(paths: string[]): Promise<number> {
     size: 0,
   }));
 
+  return importSelectedFiles(fileObjects);
+}
+
+async function importSelectedFiles(fileObjects: SelectedFile[]): Promise<number> {
   const addMediaAsset = useProjectStore.getState().addMediaAsset;
   let importedCount = 0;
   let skippedCount = 0;
@@ -248,7 +253,8 @@ export const useMediaImport = () => {
       });
 
       if (!selected || selected.length === 0) return;
-      await importMediaPaths(selected.map((s) => s.path));
+      // Blob URLs do not contain the original filename or extension.
+      await importSelectedFiles(selected);
     } catch (error) {
       console.error("[MediaImport] Import failed:", error);
       toast.error("Failed to open file picker");

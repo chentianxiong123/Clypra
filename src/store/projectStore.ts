@@ -1278,6 +1278,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     if (
       asset.type === "video" &&
       asset.path &&
+      !asset.path.startsWith("blob:") &&
       typeof asset.duration === "number" &&
       asset.duration > 0
     ) {

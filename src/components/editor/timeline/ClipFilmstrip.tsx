@@ -133,12 +133,14 @@ export function ClipFilmstripInner({
     return () => clearTimeout(handler);
   }, [clipWidthPx]);
 
+  // A browser object URL cannot be decoded by the native filmstrip service.
+  const usePoster = mediaAsset.type === "video" && mediaAsset.path?.startsWith("blob:");
   const isVideoSource = useMemo(() => {
     const path = mediaAsset.path ?? "";
     return (
-      mediaAsset.type === "video" && path.length > 0 && !IMAGE_EXT.test(path)
+      mediaAsset.type === "video" && !usePoster && path.length > 0 && !IMAGE_EXT.test(path)
     );
-  }, [mediaAsset.type, mediaAsset.path]);
+  }, [mediaAsset.type, mediaAsset.path, usePoster]);
 
   const runtime = useRenderRuntime();
   const videoPath =
@@ -484,7 +486,7 @@ export function ClipFilmstripInner({
 
   // ── Image tile rendering (still-image clips) ──────────────────────────────
   useEffect(() => {
-    if (mediaAsset.type !== "image") return;
+    if (mediaAsset.type !== "image" && !(usePoster && mediaAsset.posterFrame)) return;
 
     const canvas = imageCanvasRef.current;
     if (!canvas) return;
@@ -578,6 +580,7 @@ export function ClipFilmstripInner({
     };
   }, [
     mediaAsset.type,
+    usePoster,
     mediaAsset.path,
     mediaAsset.posterFrame,
     debouncedClipWidthPx,
@@ -621,7 +624,7 @@ export function ClipFilmstripInner({
 
   // Image asset — tiled canvas rendering (one decoded bitmap, many timeline tiles)
   if (
-    mediaAsset.type === "image" &&
+    (mediaAsset.type === "image" || (usePoster && mediaAsset.posterFrame)) &&
     (mediaAsset.posterFrame || mediaAsset.path)
   ) {
     return (

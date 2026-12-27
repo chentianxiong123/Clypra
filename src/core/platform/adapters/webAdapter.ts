@@ -144,6 +144,7 @@ export class WebPlatformAdapter implements PlatformInterface {
         resolve(files);
       };
 
+      input.oncancel = () => resolve(null);
       input.onerror = () => resolve(null);
       input.click();
     });
@@ -247,7 +248,7 @@ export class WebPlatformAdapter implements PlatformInterface {
     });
   }
 
-  async extractPosterFrame(path: string, _duration: number, dpr: number): Promise<string> {
+  async extractPosterFrame(path: string, duration: number, dpr: number): Promise<string> {
     return new Promise((resolve, reject) => {
       const video = document.createElement("video");
       video.src = this.convertFileSrc(path);
@@ -255,6 +256,9 @@ export class WebPlatformAdapter implements PlatformInterface {
       video.muted = true;
       video.playsInline = true;
 
+      video.onloadedmetadata = () => {
+        video.currentTime = duration > 0 ? Math.min(0.1, duration / 2) : 0;
+      };
       video.onseeked = () => {
         try {
           const canvas = document.createElement("canvas");
