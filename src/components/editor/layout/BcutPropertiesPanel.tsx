@@ -141,8 +141,13 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
         ? "倒放"
         : `${(mapping?.kind === "normal" ? mapping.speed : clip.speed ?? 1) * 1}×`;
   const adjustments = (clip.adjustments ?? {}) as Record<string, number>;
-  const adjustmentValue = (key: string) =>
-    typeof adjustments[key] === "number" ? adjustments[key] : 0;
+  const adjustmentRange = (key: string) => key === "exposure" ? 3 : 1;
+  const adjustmentValue = (key: string) => {
+    const value = adjustments[key] ?? 0;
+    const range = adjustmentRange(key);
+    // Older drafts can contain slider percentages instead of native units.
+    return Math.abs(value) > range ? value : Math.round(value * 100 / range);
+  };
   const hasAudio = clipHasAudio(clip, asset);
 
   const commit = (fields: Record<string, unknown>) => {
@@ -162,7 +167,7 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
 
   const commitAdjustment = (key: string, value: number) => {
     commit({
-      adjustments: { ...adjustments, [key]: value },
+      adjustments: { ...adjustments, [key]: value * adjustmentRange(key) / 100 },
     });
   };
 

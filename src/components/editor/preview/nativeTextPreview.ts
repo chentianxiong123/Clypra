@@ -3,6 +3,7 @@ import type {
   EvaluatedTextLayer,
   EvaluatedMediaLayer,
 } from "@/core/evaluation/types";
+import { gradeSource } from "./browserColor";
 import type { getNativeColorGrade } from "./nativeVideoPreview";
 import { resolveTextTemplateArtifact } from "@clypra-studio/engine";
 import {
@@ -274,10 +275,22 @@ function drawMediaLayer(
   if (resolveGrade && (layer.filter || layer.adjustments || layer.colorGrade)) {
     const grade = resolveGrade(layer.adjustments, layer.colorGrade, layer.filter, []);
     if (grade) {
-      // Canvas filters approximate the native color pipeline for browser previews.
+      // CSS has no independent channel gains or luminance masks. Keep its fast
+      // path for other grades and bound readback to the visible output resolution.
+      let processed: HTMLCanvasElement | null = null;
+      if (grade.temperature || grade.tint || grade.shadows || grade.highlights) {
+        const width = Math.abs(layer.width);
+        const height = Math.abs(layer.height);
+        processed = gradeSource(source,
+          Math.max(1, Math.ceil(Math.min(width, layer.sourceWidth || width, ctx.canvas.width))),
+          Math.max(1, Math.ceil(Math.min(height, layer.sourceHeight || height, ctx.canvas.height))),
+          grade,
+        );
+        if (processed) source = processed;
+      }
       const light = 2 ** grade.exposure * Math.max(0, 1 + grade.brightness);
       ctx.filter = [
-        `brightness(${light})`, `contrast(${grade.contrast})`, `saturate(${grade.saturation})`,
+        ...(processed ? [] : [`brightness(${light})`, `contrast(${grade.contrast})`, `saturate(${grade.saturation})`]),
         `sepia(${grade.sepia})`, `grayscale(${grade.grayscale})`, `hue-rotate(${grade.hueRotate}rad)`,
       ].join(" ");
     }
