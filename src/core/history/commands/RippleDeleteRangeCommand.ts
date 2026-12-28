@@ -1,3 +1,4 @@
+import { followMainTrack, type MainTrackOptions } from "@/lib/timeline/mainTrackLink";
 import type { Command } from "../Command";
 import { generateCommandId } from "../Command";
 import type { Clip, Track } from "@/types";
@@ -68,7 +69,7 @@ export class RippleDeleteRangeCommand implements Command {
   readonly undoable = true;
   private before: TimelineSnapshot | null = null;
 
-  constructor(private readonly clipIds: string[]) {}
+  constructor(private readonly clipIds: string[], private readonly options?: MainTrackOptions) {}
 
   apply(state: TimelineState): TimelineState {
     this.before = cloneSnapshot(state);
@@ -76,6 +77,7 @@ export class RippleDeleteRangeCommand implements Command {
     const deleted = state.clips.filter((clip) => selected.has(clip.id));
     if (deleted.length === 0) return state;
 
+    const primary = resolvePrimaryVideoTrackId(state.tracks, state.mainVideoTrackId);
     const deletedByTrack = new Map<string, Clip[]>();
     for (const clip of deleted) {
       const track = state.tracks.find((candidate) => candidate.id === clip.trackId);
@@ -90,6 +92,7 @@ export class RippleDeleteRangeCommand implements Command {
       .filter((clip) => !actuallyDeleted.has(clip.id))
       .map((clip) => {
         const removed = deletedByTrack.get(clip.trackId);
+        if (this.options && clip.trackId !== primary) return cloneClipSnapshot(clip);
         if (!removed) return cloneClipSnapshot(clip);
         const lastProtectedBarrier = state.gaps
           .filter((gap) => gap.trackId === clip.trackId && gap.protected && gap.startTime + gap.duration <= clip.startTime + 0.0005)
@@ -102,6 +105,10 @@ export class RippleDeleteRangeCommand implements Command {
           : cloneClipSnapshot(clip);
       });
 
+    if (this.options?.linked && primary && deletedByTrack.has(primary)) {
+      const moves = followMainTrack(state.clips, clips, state.tracks, state.gaps, primary);
+      for (const c of clips) c.startTime = moves.get(c.id) ?? c.startTime;
+    }
     const occupiedTrackIds = new Set(clips.map((clip) => clip.trackId));
     // Keep a track if it still has clips OR if its type is non-prunable (autoPrune: false).
     // This is driven purely by TRACK_TYPE_CONFIG — no hardcoded type strings here.

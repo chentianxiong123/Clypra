@@ -23,6 +23,7 @@ export type InsertPosition =
 export type DropTarget = { type: "gap"; startTime: number } | { type: "append"; startTime: number } | { type: "insert"; target: InsertPosition };
 
 export interface ClassifyDropTargetInput {
+  magneticMain?: boolean;
   region: TrackRegion;
   trackClips: Clip[];
   draggedClipIds: string[];
@@ -40,6 +41,11 @@ export function classifyDropTarget(input: ClassifyDropTargetInput): DropTarget {
   const effectiveTime = snapResult.snapped ? snapResult.snappedTime! : pointerTimeSeconds;
 
   const isSameTrack = sourceTrackId === targetTrackId;
+  if (input.magneticMain && (region.type !== "clip" || !isSameTrack)) {
+    const next = [...rest].sort((a, b) => a.startTime - b.startTime)
+      .find(c => effectiveTime < c.startTime + c.duration / 2);
+    return { type: "insert", target: next ? { position: "before", clipId: next.id } : { position: "end" } };
+  }
 
   // Special case: If dragging all clips from a track (making it empty), use gap mode
   // This allows free positioning when the only clip(s) in a track are being dragged

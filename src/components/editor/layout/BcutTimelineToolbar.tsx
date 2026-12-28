@@ -36,6 +36,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { EditingActions } from "@/core/interactions";
+import { useSplitMode } from "@/hooks/timeline/useSplitMode";
 import { useClipCommands } from "@/core/commands";
 import { toggleTrackPropertyWithHistory } from "@/core/history/trackPropertyActions";
 import type { Track } from "@/types";
@@ -70,6 +72,7 @@ const BcutToolButton: React.FC<{
     }`}
     title={title}
     aria-label={title}
+    aria-pressed={active}
     disabled={disabled}
     onClick={onClick}
   >
@@ -90,9 +93,9 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
   captioningActive = false,
   onOpenCaptioning,
 }) => {
-  const [selectOn, setSelectOn] = useState(true);
-  const [previewLineOn, setPreviewLineOn] = useState(true);
-  const [markerOn, setMarkerOn] = useState(false);
+  const { tools, toggle } = useTrackDisplay();
+  const split = !!tools?.split;
+  useSplitMode({ enabled: split });
 
   const clock = usePlaybackClock();
   const historyState = useHistoryStore((s) => s.state);
@@ -101,8 +104,7 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
   const execute = useHistoryStore((s) => s.execute);
   const snapEnabled = useTimelineStore((s) => s.snapEnabled);
   const toggleSnapEnabled = useTimelineStore((s) => s.toggleSnapEnabled);
-  const rippleEditEnabled = useTimelineStore((s) => s.rippleEditEnabled);
-  const toggleRippleEdit = useTimelineStore((s) => s.toggleRippleEdit);
+  const markers = useTimelineStore((s) => s.markers);
   const zoomLevel = useTimelineStore((s) => s.zoomLevel);
   const setZoom = useTimelineStore((s) => s.setZoom);
   const addMarker = useTimelineStore((s) => s.addMarker);
@@ -143,11 +145,11 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
         <BcutToolButton
           slot="select"
           wide
-          title="选择 / 分割"
-          active={selectOn}
-          onClick={() => setSelectOn((v) => !v)}
+          title={split ? "切换到选择模式" : "切换到分割模式"}
+          active={split}
+          onClick={() => toggle("split")}
         >
-          <MousePointer2 size={13} />
+          {split ? <ScissorsLineDashed size={13} /> : <MousePointer2 size={13} />}
           <ChevronDown size={9} />
         </BcutToolButton>
         <BcutDivider />
@@ -171,7 +173,7 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
           slot="delete"
           title="删除片段"
           disabled={!isCommandEnabled("clip.delete")}
-          onClick={() => executeClipCommand("clip.delete")}
+          onClick={() => EditingActions.deleteSelection(useUIStore.getState().selectedClipIds, false, tools)}
         >
           <Trash2 size={14} />
         </BcutToolButton>
@@ -213,10 +215,9 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
         <BcutToolButton
           slot="marker"
           title="添加标记"
-          active={markerOn}
+          active={markers.some(marker => Math.abs(marker.time - clock.time) < 0.5 / frameRate)}
           onClick={() => {
             addMarker(clock.time);
-            setMarkerOn(true);
           }}
         >
           <MapPin size={13} />
@@ -240,9 +241,9 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
       <div className="bcut-shell-tool-right">
         <BcutToolButton
           slot="snap"
-          title={snapEnabled ? "关闭自动磁吸" : "打开自动磁吸"}
-          active={snapEnabled}
-          onClick={toggleSnapEnabled}
+          title={tools?.magnet ? "关闭自动磁吸" : "打开自动磁吸"}
+          active={tools?.magnet}
+          onClick={() => toggle("magnet")}
         >
           <Magnet size={13} />
         </BcutToolButton>
@@ -256,17 +257,17 @@ export const BcutTimelineToolbar: React.FC<BcutTimelineToolbarProps> = ({
         </BcutToolButton>
         <BcutToolButton
           slot="link"
-          title={rippleEditEnabled ? "关闭主轨联动" : "打开主轨联动"}
-          active={rippleEditEnabled}
-          onClick={toggleRippleEdit}
+          title={tools?.linked ? "关闭主轨联动" : "打开主轨联动"}
+          active={tools?.linked}
+          onClick={() => toggle("linked")}
         >
           <Link2 size={13} />
         </BcutToolButton>
         <BcutToolButton
           slot="preview-line"
-          title={previewLineOn ? "关闭预览线" : "打开预览线"}
-          active={previewLineOn}
-          onClick={() => setPreviewLineOn((v) => !v)}
+          title={tools?.preview ? "关闭预览线" : "打开预览线"}
+          active={tools?.preview}
+          onClick={() => toggle("preview")}
         >
           <Ruler size={13} />
         </BcutToolButton>

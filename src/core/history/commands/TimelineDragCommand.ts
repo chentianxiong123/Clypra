@@ -7,6 +7,7 @@ import { TRACK_TYPE_CONFIG, getSafeTrackInsertionIndex, resolvePrimaryVideoTrack
 import { detectGaps, mergeAdjacentGaps } from "@/lib/timeline/gapEngine";
 import { calculateDepartureClosurePositions, type OriginalClipPlacement } from "@/lib/timeline/clipPositions";
 import { findSnap } from "@/lib/timeline/snapTargets";
+import { followMainTrack, type MainTrackOptions } from "@/lib/timeline/mainTrackLink";
 import type { DropTarget } from "@/lib/timeline/dropTarget";
 import type { PlacementPreview } from "@/lib/timeline/placementPreview";
 
@@ -53,6 +54,7 @@ export interface BuildTimelineDragResultInput {
   drag: TimelineDragSnapshot;
   clip: Clip;
   trackType?: TrackType;
+  tools?: MainTrackOptions;
   snapEnabled: boolean;
   currentTime: number;
   pixelsPerSecond: number;
@@ -144,6 +146,7 @@ export function buildTimelineDragResult(input: BuildTimelineDragResultInput): Ti
   const closeSourceGaps = (destinationTrackId: string | null) => {
     for (const sourceTrackId of sourceTrackIds) {
       if (sourceTrackId === destinationTrackId) continue;
+      if (input.tools && (!input.tools.magnet || sourceTrackId !== state.mainVideoTrackId)) continue;
       const closure = calculateDepartureClosurePositions({
         trackClips: state.clips.filter((item) => item.trackId === sourceTrackId),
         draggedClipIds: drag.draggedClipIds,
@@ -225,6 +228,16 @@ export function buildTimelineDragResult(input: BuildTimelineDragResultInput): Ti
 
   let afterClips = applyClipUpdates(state.clips, updates);
   const resolvedPrimaryBefore = resolvePrimaryVideoTrackId(state.tracks, state.mainVideoTrackId);
+  if (input.tools?.linked && resolvedPrimaryBefore && sourceTrackIds.size === 1 &&
+      sourceTrackIds.has(resolvedPrimaryBefore) && targetTrackId === resolvedPrimaryBefore) {
+    const moves = followMainTrack(state.clips, afterClips, afterTracks, state.gaps, resolvedPrimaryBefore);
+    afterClips = afterClips.map(c => {
+      const startTime = moves.get(c.id);
+      if (startTime === undefined) return c;
+      affectedTrackIds.add(c.trackId);
+      return { ...c, startTime };
+    });
+  }
   const mainVideoTrackIdAfter = resolvedPrimaryBefore ??
     (createdTrackId && input.trackType === "video"
       ? createdTrackId

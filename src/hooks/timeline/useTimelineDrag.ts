@@ -322,6 +322,7 @@ export interface DragState {
 
 export function useTimelineDrag(
   containerRef: RefObject<HTMLDivElement | null>,
+  tools?: import("@/lib/timeline/mainTrackLink").MainTrackOptions,
 ) {
   const { tracks, clips, setSnapGuides, clearSnapGuides } = useTimelineStore();
   const snapEnabled = useTimelineStore((state) => state.snapEnabled);
@@ -805,6 +806,8 @@ export function useTimelineDrag(
 
     // Layer 2: Intent - What editing operation?
     const dropTarget = classifyDropTarget({
+      magneticMain: tools?.magnet && targetTrackId === mainVideoTrackId &&
+        !useTimelineStore.getState().gaps.some(g => g.trackId === targetTrackId && g.protected),
       region: trackRegion,
       trackClips,
       draggedClipIds: ds.draggedClipIds,
@@ -900,7 +903,7 @@ export function useTimelineDrag(
     if (visualChanged || targetChanged) {
       setDragState(next);
     }
-  }, [containerRef, snapEnabled, setSnapGuides, clearSnapGuides]);
+  }, [containerRef, snapEnabled, setSnapGuides, clearSnapGuides, tools]);
 
   const handleClipDragMove = useCallback(
     (
@@ -1019,6 +1022,7 @@ export function useTimelineDrag(
         );
         const command = buildTimelineDragCommand({
           state: store,
+          tools,
           drag: dragSnapshot,
           clip,
           trackType,
@@ -1058,6 +1062,7 @@ export function useTimelineDrag(
           const store = useTimelineStore.getState();
           const command = buildTimelineDragCommand({
             state: store,
+            tools,
             drag: dragSnapshot,
             clip,
             snapEnabled,
@@ -1074,6 +1079,7 @@ export function useTimelineDrag(
           const store = useTimelineStore.getState();
           const command = buildTimelineDragCommand({
             state: store,
+            tools,
             drag: dragSnapshot,
             clip,
             snapEnabled,
@@ -1097,6 +1103,7 @@ export function useTimelineDrag(
       clearQueuedDragMove,
       clearSnapGuides,
       snapEnabled,
+      tools,
       currentTime,
       previewInteractionCoordinator,
     ],

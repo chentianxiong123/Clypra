@@ -286,6 +286,7 @@ export class EditingActions {
   static deleteSelection(
     clipIds: string[],
     lift = false,
+    options?: import("@/lib/timeline/mainTrackLink").MainTrackOptions,
   ): DeleteSelectionResult | null {
     const timeline = useTimelineStore.getState();
     const selected = timeline.clips.filter(
@@ -299,7 +300,7 @@ export class EditingActions {
     const affectedTrackIds = new Set(selected.map((clip) => clip.trackId));
     const history = useHistoryStore.getState();
 
-    if (lift) {
+    if (lift || options?.magnet === false) {
       history.beginTransaction("Lift Delete Clips");
       selected.forEach((clip) =>
         history.execute(new DeleteClipCommand(clip.id)),
@@ -307,10 +308,16 @@ export class EditingActions {
       history.commitTransaction();
     } else {
       history.execute(
-        new RippleDeleteRangeCommand(selected.map((clip) => clip.id)),
+        new RippleDeleteRangeCommand(selected.map((clip) => clip.id), options),
       );
     }
 
+    if (options?.linked && options.magnet && !lift) {
+      const starts = new Map(timeline.clips.map(c => [c.id, c.startTime]));
+      for (const c of useTimelineStore.getState().clips) {
+        if (starts.get(c.id) !== c.startTime) affectedTrackIds.add(c.trackId);
+      }
+    }
     affectedTrackIds.forEach((trackId) =>
       useTimelineStore.getState().detectAndSyncGaps(trackId),
     );

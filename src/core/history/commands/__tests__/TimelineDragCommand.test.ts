@@ -4,6 +4,8 @@ import type { Gap } from "@/types/gap";
 import { CommandJournal } from "@/core/history/CommandJournal";
 import type { Command } from "@/core/history/Command";
 import { buildTimelineDragCommand, TimelineDragCommand } from "../TimelineDragCommand";
+import { RippleDeleteRangeCommand } from "../RippleDeleteRangeCommand";
+import { classifyDropTarget } from "@/lib/timeline/dropTarget";
 
 const track = (id: string, type: Track["type"] = "video"): Track => ({
   id,
@@ -46,6 +48,50 @@ const drag = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("TimelineDragCommand", () => {
+  it("keeps main magnet independent of edge snapping", () => {
+    const input = {
+      region: { type: "after-last" as const, leftClipId: "first", startTime: 2 },
+      trackClips: [clip("first", "source", 0, 2)], draggedClipIds: ["middle"],
+      pointerTimeSeconds: 7, snapResult: { snapped: false, originalTime: 7 },
+      sourceTrackId: "source", targetTrackId: "source",
+    };
+    expect(classifyDropTarget({ ...input, magneticMain: true })).toEqual({ type: "insert", target: { position: "end" } });
+    expect(classifyDropTarget({ ...input, magneticMain: false })).toEqual({ type: "append", startTime: 7 });
+  });
+
+  it("moves linked overlays with a main track deletion and undoes both together", () => {
+    const state = {
+      tracks: [track("source"), track("title", "text"), { ...track("sound", "audio"), locked: true }],
+      clips: [clip("first", "source", 0, 2), clip("middle", "source", 2, 3),
+        clip("t", "title", 2.5, 1), clip("a", "sound", 2.5, 1)],
+      gaps: [], mainVideoTrackId: "source", epoch: 0,
+    };
+    const command = new RippleDeleteRangeCommand(["first"], { magnet: true, linked: true });
+    const result = command.apply(state);
+    expect(result.clips.map(c => c.startTime)).toEqual([0, 0.5, 2.5]);
+    expect(command.invert().apply(result).clips).toEqual(state.clips);
+    const loose = new RippleDeleteRangeCommand(["first"], { magnet: true, linked: false });
+    expect(loose.apply(state).clips.map(c => c.startTime)).toEqual([0, 2.5, 2.5]);
+  });
+
+  it("keeps a linked row still if following a reordered clip would cause an overlap", () => {
+    const middle = clip("middle", "source", 2, 2);
+    const state = {
+      tracks: [track("source"), track("title", "text")],
+      clips: [clip("first", "source", 0, 2), middle, clip("early", "title", 0, 1), clip("late", "title", 2.5, 2)],
+      gaps: [], mainVideoTrackId: "source", epoch: 0,
+    };
+    const cmd = buildTimelineDragCommand({
+      state, tools: { magnet: true, linked: true }, clip: middle, snapEnabled: false,
+      currentTime: 0, pixelsPerSecond: 100,
+      drag: drag({ willCreateNewTrack: false, targetTrackId: "source",
+        dropTarget: { type: "insert", target: { position: "start" } },
+        placementPreview: { type: "insert", insertionIndex: 0 } }),
+    });
+    const moved = cmd!.apply(state);
+    expect(moved.clips.find(c => c.id === "middle")?.startTime).toBe(0);
+    expect(moved.clips.filter(c => c.trackId === "title").map(c => c.startTime)).toEqual([0, 2.5]);
+  });
   it("moves a split half to a new track and restores the exact track on undo/redo", () => {
     const source = track("source");
     const unaffected = track("unaffected", "audio");

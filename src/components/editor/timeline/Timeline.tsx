@@ -229,6 +229,8 @@ export const Timeline: React.FC<TimelineProps> = ({
     [hasClips, scrollLeft, pixelsPerSecond],
   );
 
+  const { rows, tools } = useTrackDisplay();
+  const hoverLine = useRef<HTMLDivElement>(null);
   // Consume extracted hooks
   useTimelineZoom(
     containerRef,
@@ -242,7 +244,7 @@ export const Timeline: React.FC<TimelineProps> = ({
     handleClipDragStart,
     handleClipDragMove,
     handleClipDragEnd,
-  } = useTimelineDrag(containerRef);
+  } = useTimelineDrag(containerRef, tools);
 
   // Measure container width and observe resize
   useEffect(() => {
@@ -589,7 +591,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         if (selectedClipIds.length === 0) return;
         e.preventDefault();
 
-        EditingActions.deleteSelection(selectedClipIds, e.altKey);
+        EditingActions.deleteSelection(selectedClipIds, e.altKey, tools);
         return;
       }
 
@@ -642,7 +644,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [tracks]);
+  }, [tracks, tools]);
 
   const handleTimelinePointerDownCapture = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
@@ -666,7 +668,7 @@ export const Timeline: React.FC<TimelineProps> = ({
     Math.round(canvasDuration * pixelsPerSecond) + TIMELINE_CLIP_START_OFFSET_PX,
   );
 
-  const { rows } = useTrackDisplay();
+  const hideHoverLine = () => { if (hoverLine.current) hoverLine.current.hidden = true; };
   const tracksContentHeight = useMemo(() => {
     if (!tracks.length) return 0;
     const tracksTotal = tracks.reduce((sum, track) => {
@@ -807,6 +809,19 @@ export const Timeline: React.FC<TimelineProps> = ({
           onClick={seekFromPointer}
           onContextMenu={handleTimelineContextMenu}
           id="timeline-tracks-container"
+          onPointerLeave={hideHoverLine}
+          onPointerDown={hideHoverLine}
+          onPointerMove={(event) => {
+            const line = hoverLine.current;
+            if (!line || event.buttons || event.pointerType === "touch") return hideHoverLine();
+            const container = event.currentTarget;
+            const x = event.clientX - container.getBoundingClientRect().left - getTimelineLabelColumnWidth(hasClips);
+            const px = x + container.scrollLeft;
+            if (x < 0 || px < TIMELINE_CLIP_START_OFFSET_PX) return hideHoverLine();
+            line.hidden = false;
+            line.style.left = px + "px";
+            line.textContent = timelinePixelToTime(px, pixelsPerSecond).toFixed(2) + "s";
+          }}
           className={`h-full overflow-auto scrollbar-thin relative transition-colors ${isDraggingOver ? "bg-editor-drop/10 ring-2 ring-editor-drop/50 ring-inset" : ""}`}
           style={{
             display: "grid",
@@ -1050,6 +1065,11 @@ export const Timeline: React.FC<TimelineProps> = ({
                   zIndex: 45,
                 }}
               >
+                {tools?.preview && !tools.split && !isPlaying && (
+                  <div ref={hoverLine} hidden data-preview-line="true"
+                    style={{ position: "absolute", insetBlock: 0, width: 1, background: "#ffffff99",
+                      fontSize: 10, color: "white", whiteSpace: "nowrap", textIndent: 4 }} />
+                )}
                 <Playhead
                   pixelsPerSecond={pixelsPerSecond}
                   duration={duration}

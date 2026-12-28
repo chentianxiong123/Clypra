@@ -70,7 +70,7 @@ export const useSplitMode = ({ enabled, onSplit, onMessage }: UseSplitModeOption
 
     const handlePointerMove = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      const clipElement = target?.closest("[data-clip-id]") as HTMLElement | null;
+      const clipElement = target?.closest('[data-clip-id]:not([data-clip-disabled="true"])') as HTMLElement | null;
       if (!clipElement || !container.contains(clipElement)) {
         removePreview();
         return;
@@ -84,7 +84,7 @@ export const useSplitMode = ({ enabled, onSplit, onMessage }: UseSplitModeOption
       if (!target) return;
       const clipElement = target.closest("[data-clip-id]") as HTMLElement | null;
 
-      if (!clipElement) return;
+      if (!clipElement || clipElement.dataset.clipDisabled === "true") return;
       if (!container.contains(clipElement)) return;
       if (target.closest('[data-testid*="resize"]')) return;
 
@@ -128,6 +128,7 @@ export const useSplitMode = ({ enabled, onSplit, onMessage }: UseSplitModeOption
     // Timeline-scoped pointer listeners in capture phase so razor takes priority
     // over clip drag/select handlers while tool is active.
     container.addEventListener("pointermove", handlePointerMove, true);
+    container.addEventListener("pointerleave", removePreview);
     container.addEventListener("pointerdown", handlePointerDown, true);
 
     // Change cursor when hovering over clips
@@ -142,6 +143,7 @@ export const useSplitMode = ({ enabled, onSplit, onMessage }: UseSplitModeOption
 
     return () => {
       container.removeEventListener("pointermove", handlePointerMove, true);
+      container.removeEventListener("pointerleave", removePreview);
       container.removeEventListener("pointerdown", handlePointerDown, true);
       removePreview();
       const styleElement = document.getElementById("split-mode-cursor");
