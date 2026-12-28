@@ -415,7 +415,7 @@ describe("browser preview blend mode painting", () => {
         { ...layer, layerId: "a", zIndex: 0, transitionOpacity: 0.75 },
         { ...layer, layerId: "b", zIndex: 1, transitionOpacity: 0.25, width: -200 },
       ],
-      transitions: [{ outgoingLayer: "a", incomingLayer: "b" }],
+      transitions: [{ outgoingLayer: "a", incomingLayer: "b", progress: 0.25, renderer: "crossfade" }],
       metadata: { time: 1, duration: 5, fps: 30 },
     } as any;
     await paintTextLayersToCanvas(canvas, scene, "interactive-preview", {

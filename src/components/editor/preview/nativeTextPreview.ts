@@ -1,8 +1,10 @@
 import type {
   EvaluatedScene,
+  EvaluatedTransition,
   EvaluatedTextLayer,
   EvaluatedMediaLayer,
 } from "@/core/evaluation/types";
+import { applyBrowserTransition } from "./browserTransition";
 import { gradeSource } from "./browserColor";
 import type { getNativeColorGrade } from "./nativeVideoPreview";
 import { resolveTextTemplateArtifact } from "@clypra-studio/engine";
@@ -271,6 +273,7 @@ function drawMediaLayer(
   layer: EvaluatedMediaLayer,
   source: CanvasImageSource,
   resolveGrade?: typeof getNativeColorGrade,
+  transition?: EvaluatedTransition,
 ) {
   if (resolveGrade && (layer.filter || layer.adjustments || layer.colorGrade)) {
     const grade = resolveGrade(layer.adjustments, layer.colorGrade, layer.filter, []);
@@ -295,6 +298,7 @@ function drawMediaLayer(
       ].join(" ");
     }
   }
+  if (transition) applyBrowserTransition(ctx, transition, transition.incomingLayer === layer.layerId);
   // Signed dimensions encode mirroring, not a change of canvas position.
   const width = Math.abs(layer.width);
   const height = Math.abs(layer.height);
@@ -481,6 +485,16 @@ export async function paintTextLayersToCanvas(
     (a, b) => a.zIndex - b.zIndex,
   );
 
+  const pairs = new Map<string, EvaluatedTransition>();
+  for (const transition of scene.transitions ?? []) {
+    const from = allVisibleLayers.findIndex(l => l.layerType === "media" && l.layerId === transition.outgoingLayer);
+    const to = allVisibleLayers.findIndex(l => l.layerType === "media" && l.layerId === transition.incomingLayer);
+    if (from < 0 || to < 0) continue;
+    if (from > to) [allVisibleLayers[from], allVisibleLayers[to]] = [allVisibleLayers[to], allVisibleLayers[from]];
+    pairs.set(transition.outgoingLayer, transition);
+    pairs.set(transition.incomingLayer, transition);
+  }
+
   for (const layer of allVisibleLayers) {
     if (options.shouldPaint && !options.shouldPaint()) return;
 
@@ -573,17 +587,14 @@ export async function paintTextLayersToCanvas(
       }
     } else if (layer.layerType === "media") {
       const mediaLayer = layer as EvaluatedMediaLayer;
-      // Source-over already attenuates the bottom layer during a dissolve.
-      const transition = scene.transitions?.find(t => t.incomingLayer === layer.layerId || t.outgoingLayer === layer.layerId);
-      const bottom = transition && allVisibleLayers.find(l =>
-        l.layerId === transition.incomingLayer || l.layerId === transition.outgoingLayer);
-      const opacity = mediaLayer.opacity * (bottom === layer ? 1 : mediaLayer.transitionOpacity ?? 1);
+      const transition = pairs.get(layer.layerId);
+      const opacity = mediaLayer.opacity;
       if (mediaLayer.mediaType === "video") {
         const video = options.videos?.get(mediaLayer.layerId);
         if (video && video.readyState >= 2) {
           ctx.save();
           ctx.globalAlpha = opacity;
-          drawMediaLayer(ctx, mediaLayer, video, resolveGrade);
+          drawMediaLayer(ctx, mediaLayer, video, resolveGrade, transition);
           ctx.restore();
         }
         continue;
@@ -618,7 +629,7 @@ export async function paintTextLayersToCanvas(
                     ? "difference"
                     : (mediaLayer.blendMode as GlobalCompositeOperation);
             }
-            drawMediaLayer(ctx, mediaLayer, stickerCanvas, resolveGrade);
+            drawMediaLayer(ctx, mediaLayer, stickerCanvas, resolveGrade, transition);
             ctx.restore();
             continue;
           }
@@ -673,7 +684,7 @@ export async function paintTextLayersToCanvas(
                   ? "difference"
                   : (mediaLayer.blendMode as GlobalCompositeOperation);
           }
-          drawMediaLayer(ctx, mediaLayer, img, resolveGrade);
+          drawMediaLayer(ctx, mediaLayer, img, resolveGrade, transition);
           ctx.restore();
         }
       }
