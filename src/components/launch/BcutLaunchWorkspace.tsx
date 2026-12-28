@@ -139,21 +139,20 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
         </header>
 
         <main className="bcut-home-main">
-          <section className="bcut-promo" aria-label="邀请活动">
+          <section className="bcut-promo" aria-label="分镜创作">
             <div className="bcut-promo-logo">
               <span className="bcut-promo-peanut" />
               <span className="bcut-promo-wordmark">
-                花生
-                <small>邀请奖励</small>
+                Clypra
+                <small>本地创作</small>
               </span>
             </div>
             <div className="bcut-promo-title">
-              每邀请 1 人
+              从一段文案
               <br />
-              最高可得 <span className="gold">39 元</span>
+              开始<span className="gold">你的故事</span>
             </div>
-            <div className="bcut-promo-sub">邀请新朋友 共同创作</div>
-            <div className="bcut-promo-cta">立即参与</div>
+            <button type="button" className="bcut-promo-cta cursor-pointer" onClick={() => setTool("故事线")}>创建分镜草稿</button>
             <div className="bcut-promo-mascot">
               <span className="promo-head">
                 <i className="cheek cheek-left" />
@@ -161,7 +160,6 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
               </span>
               <span className="promo-body" />
             </div>
-            <div className="bcut-promo-footer">活动规则 · 每人限领 1 次</div>
           </section>
 
           <section className="bcut-home-right">

@@ -792,6 +792,22 @@
   box-shadow: none !important;
 }
 
+.bcut-panel-filters .bcut-card-landscape,
+.bcut-panel-transitions .bcut-card-landscape {
+  min-height: 65px;
+  padding: 2px;
+}
+
+.bcut-card-landscape > button[aria-pressed] {
+  top: 2px;
+  right: 2px;
+  transform: none;
+  translate: none;
+  z-index: 20;
+}
+
+.bcut-card-landscape > div:last-child button { flex-shrink: 0; }
+
 .bcut-panel-stickers .bcut-sticker-categories {
   padding-top: 12px;
 }
@@ -853,6 +869,7 @@
   min-width: 0;
 }
 
+.bcut-resource-add,
 .bcut-resource-star {
   position: absolute;
   right: 4px;
@@ -867,6 +884,9 @@
   cursor: pointer;
 }
 
+.bcut-resource-add { left: 4px; right: auto; }
+.bcut-resource-add:disabled { opacity: .5; cursor: wait; }
+.bcut-resource-add:hover,
 .bcut-resource-star:is(:hover, [aria-pressed="true"]) {
   color: #ffd35a;
 }

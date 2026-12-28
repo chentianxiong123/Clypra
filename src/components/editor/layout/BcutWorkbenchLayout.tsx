@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   ArrowDown,
+  Plus,
   Music2,
   Search,
   Shuffle,
@@ -18,6 +19,9 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { BcutTopBar, type BcutLayoutMode } from "./BcutTopBar";
+import { TimelinePlacementEngine } from "@/lib/timeline/placementEngine";
+import { platform } from "@/core/platform";
+import { DEFAULT_STILL_DURATION_SECONDS } from "@/constants/config";
 import { useAddToTimeline } from "@/hooks/useAddToTimeline";
 import { usePanelResize } from "@/hooks/usePanelResize";
 import { useFavoritesStore } from "@/store/favoritesStore";
@@ -126,6 +130,41 @@ const LIBRARY_CARDS = [
 ];
 
 const BcutLibraryPanel = ({ meme = false }: { meme?: boolean }) => {
+  const [pending, setPending] = useState("");
+  const addImage = async (card: { name: string; thumb: string }) => {
+    if (pending) return;
+    const projectId = useProjectStore.getState().project?.id;
+    if (!projectId) return;
+    setPending(card.thumb);
+    try {
+      const id = "catalog-" + card.thumb.split("/").pop();
+      let asset = useProjectStore.getState().mediaAssets.find(a => a.id === id);
+      if (!asset) {
+        const image = new Image();
+        image.src = card.thumb;
+        await image.decode();
+        const response = await fetch(card.thumb);
+        if (!response.ok) throw new Error("图片不存在");
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const path = platform.isTauri() ? await platform.saveRecording(id, bytes) : image.src;
+        if (useProjectStore.getState().project?.id !== projectId) return;
+        asset = { id, path, size: bytes.length, name: card.name, type: "image", width: image.naturalWidth,
+          height: image.naturalHeight, duration: DEFAULT_STILL_DURATION_SECONDS,
+          posterFrame: platform.convertFileSrc(path) };
+        useProjectStore.getState().addMediaAsset(asset);
+      }
+      const timeline = useTimelineStore.getState();
+      const primary = timeline.mainVideoTrackId;
+      const end = timeline.clips.reduce((time, c) => c.trackId === primary
+        ? Math.max(time, c.startTime + c.duration) : time, 0);
+      const result = await TimelinePlacementEngine.addToTimeline({ item: asset, type: "media", playheadTime: end });
+      if (!result.success) throw new Error(result.error);
+    } catch {
+      useProjectStore.getState().showToast("无法载入素材图片", "error");
+    } finally {
+      setPending("");
+    }
+  };
   const favorites = useFavoritesStore((s) => s.favorites);
   const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
   const catalog = meme ? MEME_CARDS : LIBRARY_CARDS;
@@ -215,6 +254,11 @@ const BcutLibraryPanel = ({ meme = false }: { meme?: boolean }) => {
                   </>
                 )}
               </a>
+              <button type="button" className="bcut-resource-add"
+                disabled={!!pending} title={`添加图片到时间线：${card.name}`}
+                onClick={() => addImage(card)}>
+                <Plus size={14} />
+              </button>
               <button
                 type="button"
                 className="bcut-resource-star"

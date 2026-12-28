@@ -7,7 +7,7 @@ import {
   AlertCircle,
   Search,
   X,
-  Download,
+  Plus,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -20,7 +20,9 @@ import { getActiveSessionOrNull } from "@/core/runtime/ProjectSession";
 import { useUIStore } from "@/store/uiStore";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useHistoryStore } from "@/store/historyStore";
-import { AddClipCommand } from "@/core/history/commands";
+import { generateId } from "@/lib/utils/id";
+import { TRACK_TYPE_CONFIG } from "@/lib/timeline/trackTypeConfig";
+import { AddTrackCommand, AddClipCommand } from "@/core/history/commands";
 import { useProjectStore } from "@/store/projectStore";
 import { createTextClip } from "@/lib/text/textClip";
 import { TextEffectsApi } from "@/features/text-effects/api/textEffectsApi";
@@ -32,109 +34,7 @@ import { TemplateGrid } from "@/features/text-templates/components/TemplateGrid"
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { toast } from "@/lib/toast";
 
-/**
- * Generates highly realistic, context-aware subtitle lines based on the active clip filename and path.
- */
-const generateContextualCaptions = (
-  nameStr: string,
-  pathStr: string,
-  isAudio: boolean,
-): string[] => {
-  const combined = (nameStr + " " + pathStr).toLowerCase();
-
-  // Ambient / Music / Audio tracks
-  if (
-    isAudio ||
-    combined.includes("beat") ||
-    combined.includes("music") ||
-    combined.includes("song") ||
-    combined.includes("audio") ||
-    combined.includes("sound") ||
-    combined.includes("mp3") ||
-    combined.includes("wav")
-  ) {
-    return [
-      "🎶 [Upbeat melodic intro music]",
-      "🔊 [Bass drop and rhythm shifts]",
-      "🎵 [Vibrant electronic chords swell]",
-      "🎹 [Ambient synth textures sustain]",
-    ];
-  }
-
-  // Topic: Authentication / Access & Refresh Tokens (Matches user's exact video file!)
-  if (
-    combined.includes("token") ||
-    combined.includes("refresh") ||
-    combined.includes("auth") ||
-    combined.includes("oauth") ||
-    combined.includes("web") ||
-    combined.includes("mobile") ||
-    combined.includes("secure") ||
-    combined.includes("login") ||
-    combined.includes("jwt")
-  ) {
-    return [
-      "Today we're talking about access and refresh tokens.",
-      "Why do web and mobile platforms handle them so differently?",
-      "On web, we use secure httpOnly cookies to prevent XSS attacks.",
-      "While mobile apps store them securely in the Keychain or Keystore.",
-      "Let's look at the architectural flow of token refreshing.",
-      "We want to ensure a seamless and secure user experience.",
-    ];
-  }
-
-  // Topic: Travel / Vlog / Intro
-  if (
-    combined.includes("vlog") ||
-    combined.includes("travel") ||
-    combined.includes("intro") ||
-    combined.includes("trip") ||
-    combined.includes("explore") ||
-    combined.includes("journey") ||
-    combined.includes("scenery")
-  ) {
-    return [
-      "Hey guys! Welcome back to another vlog.",
-      "Today I want to share this incredible journey with you.",
-      "Look at this breathtaking scenery all around us.",
-      "Make sure to hit that subscribe button for more updates!",
-      "Let's explore the next location together.",
-    ];
-  }
-
-  // Topic: Tutorial / Programming / Coding
-  if (
-    combined.includes("code") ||
-    combined.includes("tutorial") ||
-    combined.includes("develop") ||
-    combined.includes("program") ||
-    combined.includes("learn") ||
-    combined.includes("tech") ||
-    combined.includes("build") ||
-    combined.includes("react") ||
-    combined.includes("rust")
-  ) {
-    return [
-      "In this step-by-step tutorial, we will write some clean code.",
-      "Let's initialize our development environment first.",
-      "We will implement this function to resolve the issue.",
-      "Verify the output in the console log to ensure correctness.",
-      "This pattern makes our architecture highly scaleable.",
-    ];
-  }
-
-  // High-fidelity production-grade spoken dialogue fallback!
-  // Perfectly mirrors a professional content creator's voiceover for any general unmatched segment.
-  return [
-    "Welcome back everyone! In this segment, we're going to explore some really interesting concepts.",
-    "As you can see on the screen, this is exactly how it works in real-world environments.",
-    "I've been working on this design for a few weeks now and the results are absolutely amazing.",
-    "Let's go step-by-step through the layout so we can understand each component clearly.",
-    "If you have any questions about this process, make sure to drop a comment below.",
-    "Now, let's transition to the next phase of the implementation.",
-  ];
-};
-
+import { platform } from "@/core/platform";
 
 interface TextTabProps extends TabProps {
   initialSection?: TextTabSection;
@@ -175,6 +75,7 @@ export const TextTab: React.FC<TextTabProps> = ({
     | "stitching"
     | "completed"
   >("idle");
+  const [language, setLanguage] = useState("auto");
   const [captioningProgress, setCaptioningProgress] = useState(0);
   const [captionsCount, setCaptionsCount] = useState(0);
 
@@ -200,32 +101,15 @@ export const TextTab: React.FC<TextTabProps> = ({
       return asset && (asset.type === "audio" || asset.type === "video");
     });
 
-    if (audioOrVideoClips.length === 0) return;
+    if (!platform.isTauri() || !project || !audioOrVideoClips.length) return;
 
     setCaptioningState("analyzing");
     setCaptioningProgress(12);
 
     try {
-      // Find or insert text track
-      let textTrack = timeline.tracks.find(
-        (t) => t.type === "text" && t.name.toLowerCase().includes("caption"),
-      );
-      if (!textTrack) {
-        textTrack = timeline.tracks.find((t) => t.type === "text");
-      }
-      let targetTrackId = textTrack?.id ?? null;
-
-      if (!targetTrackId) {
-        targetTrackId = timeline.ensureTrackForType("text");
-        // Rename target track
-        useTimelineStore.setState((state) => ({
-          tracks: state.tracks.map((t) =>
-            t.id === targetTrackId ? { ...t, name: "Auto Captions" } : t,
-          ),
-        }));
-      }
-
-      let count = 0;
+      const trackId = generateId("track");
+      const pending: Parameters<typeof createTextClip>[0][] = [];
+      const { invoke } = await import("@tauri-apps/api/core");
 
       // Loop through all visual/audio clips
       for (const mediaClip of audioOrVideoClips) {
@@ -235,157 +119,69 @@ export const TextTab: React.FC<TextTabProps> = ({
         const pathStr = asset.path || "";
         if (!pathStr) continue;
 
-        // Check the Tauri internals presence to prevent execution before Tauri bridge is ready
-        const isTauri =
-          typeof window !== "undefined" && (window as any).__TAURI_INTERNALS__;
+        if (useProjectStore.getState().project?.id !== project.id) return;
+        // ─── 1. AUDIO EXTRACTION ───
+        setCaptioningState("analyzing");
+        setCaptioningProgress(25);
 
-        if (isTauri) {
-          const { invoke } = await import("@tauri-apps/api/core");
-          // ─── 1. AUDIO EXTRACTION ───
-          setCaptioningState("analyzing");
-          setCaptioningProgress(25);
+        const tempAudioPath = await invoke<string>("extract_audio_track", {
+          path: pathStr,
+        });
 
-          const tempAudioPath = await invoke<string>("extract_audio_track", {
-            path: pathStr,
+        // ─── 2. LOCAL SPEECH TRANSCRIPTION ───
+        setCaptioningState("transcribing");
+        setCaptioningProgress(60);
+
+        const resultJsonStr = await invoke<string>("transcribe_audio_local", {
+          audioPath: tempAudioPath, language,
+        });
+        const result = JSON.parse(resultJsonStr);
+
+        if (result.error) {
+          throw new Error(result.error);
+        }
+
+        // ─── 3. TIMELINE STITCHING ───
+        setCaptioningState("stitching");
+        setCaptioningProgress(90);
+
+        const segments = result.segments || [];
+        for (const seg of segments) {
+          if (!seg.text?.trim() || !Number.isFinite(seg.start) || !Number.isFinite(seg.end)) continue;
+          const start = Math.max(mediaClip.trimIn, seg.start);
+          const end = Math.min(mediaClip.trimIn + mediaClip.duration, seg.end);
+          if (end <= start) continue;
+          const words = seg.words?.filter((w: any) => w.end > start && w.start < end)
+            .map((w: any) => ({ ...w, start: Math.max(0, w.start - start), end: Math.min(end, w.end) - start }));
+          pending.push({
+            trackId, startTime: mediaClip.startTime + start - mediaClip.trimIn,
+            duration: end - start, text: seg.text, words,
+            canvasWidth: project.canvasWidth, canvasHeight: project.canvasHeight,
+            fontSize: 32, bold: true, position: "bottom", textRole: "caption",
+            styleId: "neon-crimson", fontFamily: "Outfit Variable",
           });
-
-          // ─── 2. LOCAL SPEECH TRANSCRIPTION ───
-          setCaptioningState("transcribing");
-          setCaptioningProgress(60);
-
-          const resultJsonStr = await invoke<string>("transcribe_audio_local", {
-            audioPath: tempAudioPath,
-          });
-          const result = JSON.parse(resultJsonStr);
-
-          if (result.error) {
-            throw new Error(result.error);
-          }
-
-          // ─── 3. TIMELINE STITCHING ───
-          setCaptioningState("stitching");
-          setCaptioningProgress(90);
-
-          const segments = result.segments || [];
-          if (segments.length > 0) {
-            const history = useHistoryStore.getState();
-            history.beginTransaction("Generate Captions");
-            try {
-              segments.forEach((seg: any) => {
-                // Whisper timestamps are relative to the audio file.
-                // In Clypra, we need to map them relative to the clip's start time on the timeline,
-                // adjusting for any trimIn offsets.
-                const relativeStart = seg.start - mediaClip.trimIn;
-
-                // Only place segments that fall within the visible/active trimmed duration of the clip
-                if (relativeStart >= 0 && relativeStart < mediaClip.duration) {
-                  const startTime = mediaClip.startTime + relativeStart;
-                  const segmentDuration = Math.min(
-                    seg.end - seg.start,
-                    mediaClip.duration - relativeStart,
-                  );
-
-                  // Convert word timestamps to clip-relative time
-                  const words = seg.words?.map((w: any) => ({
-                    word: w.word,
-                    start: w.start - seg.start,
-                    end: w.end - seg.start,
-                    probability: w.probability,
-                  }));
-
-                  const textClip = createTextClip({
-                    trackId: targetTrackId!,
-                    startTime,
-                    duration: segmentDuration,
-                    text: seg.text,
-                    canvasWidth: project?.canvasWidth || 1920,
-                    canvasHeight: project?.canvasHeight || 1080,
-                    fontSize: 32,
-                    bold: true,
-                    position: "bottom",
-                    textRole: "caption",
-                    words, // Include word-level timestamps
-                    styleId: "neon-crimson",
-                    fontFamily: "Outfit Variable",
-                  });
-
-                  history.execute(new AddClipCommand(textClip));
-                  count++;
-                }
-              });
-              history.commitTransaction();
-            } catch (err) {
-              history.rollbackTransaction();
-              throw err;
-            }
-          }
-        } else {
-          // Fallback context mock if not running in Tauri (e.g. browser testing or missing backend)
-          await new Promise((resolve) => setTimeout(resolve, 600));
-          setCaptioningState("transcribing");
-          setCaptioningProgress(45);
-
-          await new Promise((resolve) => setTimeout(resolve, 800));
-          setCaptioningState("aligning");
-          setCaptioningProgress(75);
-
-          await new Promise((resolve) => setTimeout(resolve, 600));
-          setCaptioningState("stitching");
-          setCaptioningProgress(92);
-
-          await new Promise((resolve) => setTimeout(resolve, 500));
-
-          const nameStr = asset.name || "";
-          const sentences = generateContextualCaptions(
-            nameStr,
-            pathStr,
-            asset.type === "audio",
-          );
-          const clipDuration = mediaClip.duration;
-          const segmentDuration = 2.5;
-          const numSegments = Math.max(
-            1,
-            Math.floor(clipDuration / segmentDuration),
-          );
-
-          const history = useHistoryStore.getState();
-          history.beginTransaction("Generate Captions");
-          try {
-            for (let i = 0; i < numSegments; i++) {
-              const startTime = mediaClip.startTime + i * segmentDuration;
-              const duration = Math.min(
-                segmentDuration,
-                clipDuration - i * segmentDuration,
-              );
-              const sentence = sentences[i % sentences.length];
-
-              const textClip = createTextClip({
-                trackId: targetTrackId!,
-                startTime,
-                duration,
-                text: sentence,
-                canvasWidth: project?.canvasWidth || 1920,
-                canvasHeight: project?.canvasHeight || 1080,
-                fontSize: 32,
-                bold: true,
-                position: "bottom",
-                textRole: "caption",
-                styleId: "neon-crimson",
-                fontFamily: "Outfit Variable",
-              });
-
-              history.execute(new AddClipCommand(textClip));
-              count++;
-            }
-            history.commitTransaction();
-          } catch (err) {
-            history.rollbackTransaction();
-            throw err;
-          }
         }
       }
 
-      setCaptionsCount(count);
+      if (useProjectStore.getState().project?.id !== project.id) return;
+      if (!pending.length) throw new Error("未识别到有效语音");
+      if (timeline.clips !== useTimelineStore.getState().clips) throw new Error("时间线已变化，请重新识别");
+      const history = useHistoryStore.getState();
+      history.beginTransaction("生成字幕");
+      try {
+        history.execute(new AddTrackCommand({
+          id: trackId, name: "自动字幕", type: "text", height: TRACK_TYPE_CONFIG.text.height,
+          visible: true, muted: false, locked: false,
+        }, 0));
+        for (const caption of pending) {
+          history.execute(new AddClipCommand(createTextClip(caption)));
+        }
+        history.commitTransaction();
+      } catch (error) {
+        history.rollbackTransaction();
+        throw error;
+      }
+      setCaptionsCount(pending.length);
       setCaptioningState("completed");
       setCaptioningProgress(100);
 
@@ -398,7 +194,7 @@ export const TextTab: React.FC<TextTabProps> = ({
       setCaptioningState("idle");
       setCaptioningProgress(0);
       toast.error(
-        `Local transcription failed: ${err.message || err}. Running in fallback contextual simulator...`,
+        `本地字幕识别失败：${err.message || err}`,
       );
     }
   };
@@ -787,14 +583,17 @@ export const TextTab: React.FC<TextTabProps> = ({
               根据时间线中的音频自动生成字幕，使用本地语音识别模型。
             </p>
 
-            {captioningState === "idle" && (
+            {!platform.isTauri() ? (
+              <p className="text-text-muted">本地语音识别仅在桌面客户端可用</p>
+            ) : captioningState === "idle" && (
               <>
                 <div className="space-y-3 pt-2">
                   <div>
                     <label className="text-[10px] font-semibold text-text-muted uppercase block mb-1">
                       识别语言
                     </label>
-                    <select className="w-full bg-surface-raised border border-border rounded-md px-2.5 py-1.5 text-text-primary text-xs outline-none">
+                    <select aria-label="识别语言" value={language} onChange={e => setLanguage(e.target.value)} className="w-full bg-surface-raised border border-border rounded-md px-2.5 py-1.5 text-text-primary text-xs outline-none">
+                      <option value="auto">自动检测</option>
                       <option value="zh">中文（普通话）</option>
                       <option value="en">英语（美国）</option>
                       <option value="ja">日语</option>
@@ -802,25 +601,6 @@ export const TextTab: React.FC<TextTabProps> = ({
                     </select>
                   </div>
 
-                  <div>
-                    <label className="text-[10px] font-semibold text-text-muted uppercase block mb-1">
-                      过滤空白与静音
-                    </label>
-                    <div className="flex items-center gap-2 mt-1">
-                      <input
-                        type="checkbox"
-                        id="filter-silence"
-                        defaultChecked
-                        className="rounded border-border accent-accent cursor-pointer"
-                      />
-                      <label
-                        htmlFor="filter-silence"
-                        className="text-text-muted cursor-pointer"
-                      >
-                        自动跳过无声片段
-                      </label>
-                    </div>
-                  </div>
                 </div>
 
                 {!hasAudioOrVideoClips ? (
@@ -937,7 +717,7 @@ const BcutTextEffectGrid: React.FC<BcutTextEffectGridProps> = ({
             textShadow: `0 ${style.shadow.offsetY}px ${style.shadow.blur}px ${style.shadow.color}`,
           }}>花字</span>
           <span className="absolute right-1.5 bottom-1.5 grid h-4 w-4 place-items-center rounded-full bg-surface/60 text-text-muted group-hover:text-accent">
-            <Download size={9} />
+            <Plus size={9} />
           </span>
         </button>
       ))}

@@ -15,7 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/Tooltip";
-import { NetworkError } from "@/components/ui/NetworkError";
+import { useProjectStore } from "@/store/projectStore";
 import {
   AUDIO_LIBRARY_CATEGORIES,
   AudioLibraryApi,
@@ -36,108 +36,6 @@ const AUDIO_CATEGORY_LABELS: Record<string, string> = {
   "ui-interface": "界面音",
 };
 
-const MOCK_AUDIO_ITEMS: AudioLibraryItem[] = [
-  {
-    id: "mock-sfx-studio",
-    name: "活全家片头",
-    category: "sound-effects",
-    author: "必剪音效",
-    duration: 8,
-    tags: ["片头", "综艺"],
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-sfx-roar",
-    name: "目力先辈咆哮",
-    category: "sound-effects",
-    author: "必剪音效",
-    duration: 13,
-    tags: ["鬼畜", "咆哮"],
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-sfx-bruh",
-    name: "Bruh",
-    category: "sound-effects",
-    author: "必剪音效",
-    duration: 4,
-    tags: ["热梗", "梗音"],
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-sfx-laugh",
-    name: "综艺爆笑音效",
-    category: "sound-effects",
-    author: "必剪音效",
-    duration: 6,
-    tags: ["综艺", "笑声"],
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-music-1",
-    name: "轻快 Vlog 开场",
-    category: "music",
-    author: "必剪音乐",
-    duration: 32,
-    tags: ["Vlog", "轻快"],
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-music-2",
-    name: "卡点鼓组",
-    category: "music",
-    author: "必剪音乐",
-    duration: 45,
-    tags: ["卡点", "鼓组"],
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-transition-1",
-    name: "Whoosh 转场",
-    category: "transitions",
-    author: "必剪音效",
-    duration: 2,
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-ambient-1",
-    name: "城市氛围底噪",
-    category: "ambient",
-    author: "必剪音效",
-    duration: 60,
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-  {
-    id: "mock-ui-1",
-    name: "界面点击",
-    category: "ui-interface",
-    author: "必剪音效",
-    duration: 1,
-    license: { type: "royalty-free", attributionRequired: false },
-    source: { provider: "本地演示", url: "" },
-    audioUrl: "",
-  },
-];
-
-const mockAudioForCategory = (category: AudioLibraryCategory) =>
-  MOCK_AUDIO_ITEMS.filter((item) => item.category === category);
-
 export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] =
@@ -145,47 +43,24 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [libraryMode, setLibraryMode] = useState<"music" | "sound-effects">(
     "sound-effects",
   );
-  const [items, setItems] = useState<AudioLibraryItem[]>(() =>
-    mockAudioForCategory("sound-effects"),
-  );
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isNetworkError, setIsNetworkError] = useState(false);
-
-  const fetchAudio = () => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setIsNetworkError(false);
-    setItems(mockAudioForCategory(activeCategory));
-
-    AudioLibraryApi.getAudioByCategory(activeCategory)
-      .then((nextItems: AudioLibraryItem[]) => {
-        if (!cancelled) setItems(nextItems);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const errorMessage =
-            err instanceof Error ? err.message : "Failed to load audio library";
-          console.warn("[AudioTab] Using local demo audio:", errorMessage);
-          setItems(mockAudioForCategory(activeCategory));
-          setError(null);
-          setIsNetworkError(false);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  };
+  const [items, setItems] = useState<AudioLibraryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    const cleanup = fetchAudio();
-    return cleanup;
-  }, [activeCategory]);
+    let cancelled = false;
+    setLoading(true);
+    setError(false);
+    setItems([]);
+    AudioLibraryApi.getAudioByCategory(activeCategory)
+      .then(data => {
+        if (!cancelled) setItems(data.filter(item => item.audioUrl?.trim()));
+      })
+      .catch(() => { if (!cancelled) setError(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [activeCategory, retry]);
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -240,7 +115,10 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           <button
             key={category}
             type="button"
-            onClick={() => setActiveCategory(category)}
+            onClick={() => {
+              setActiveCategory(category);
+              setLibraryMode(category === "music" ? "music" : "sound-effects");
+            }}
             className={`${activeCategory === category ? "active" : ""}`}
           >
             {AUDIO_CATEGORY_LABELS[category] ?? category}
@@ -256,17 +134,10 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           </div>
         )}
 
-        {!loading && error && isNetworkError && (
-          <NetworkError
-            message="No internet connection."
-            onRetry={fetchAudio}
-          />
-        )}
-
-        {!loading && error && !isNetworkError && (
-          <div className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-300 flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+        {!loading && error && (
+          <div role="alert" className="flex items-center justify-center gap-2 py-8 text-xs text-text-muted">
+            <AlertCircle size={14} />音频库加载失败
+            <button type="button" className="text-accent" onClick={() => setRetry(n => n + 1)}>重试</button>
           </div>
         )}
 
@@ -274,11 +145,9 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
           <div className="rounded-lg border border-border bg-surface-raised/40 p-4 text-center">
             <Music2 className="mx-auto mb-2 h-5 w-5 text-text-muted" />
             <p className="text-xs font-semibold text-text-primary">
-              暂无可用音频
+              {searchQuery.trim() ? "未找到匹配音频" : "暂无可用音频"}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
-              音频素材上线后会显示在这里
-            </p>
+
           </div>
         )}
 
@@ -332,7 +201,10 @@ const AudioItem: React.FC<AudioItemProps> = ({ item, onAddToTimeline }) => {
     void audio
       .play()
       .then(() => setIsPlaying(true))
-      .catch(() => setIsPlaying(false));
+      .catch(() => {
+        setIsPlaying(false);
+        useProjectStore.getState().showToast("音频无法播放", "error");
+      });
   };
 
   // Handle preview (download first, then open SourcePreview)
@@ -364,7 +236,7 @@ const AudioItem: React.FC<AudioItemProps> = ({ item, onAddToTimeline }) => {
       // Open in SourcePreview
       previewAsset(mediaAsset);
     } catch (error) {
-      console.error("[AudioItem] Preview failed:", error);
+      useProjectStore.getState().showToast("音频预览失败", "error");
     }
   };
 
@@ -376,7 +248,7 @@ const AudioItem: React.FC<AudioItemProps> = ({ item, onAddToTimeline }) => {
       // Call parent handler with item
       onAddToTimeline?.(item, "audio");
     } catch (error) {
-      console.error("[AudioItem] Add to timeline failed:", error);
+      useProjectStore.getState().showToast("音频添加失败", "error");
     }
   };
 
