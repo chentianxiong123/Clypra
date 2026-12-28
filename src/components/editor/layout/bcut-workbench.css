@@ -1990,3 +1990,33 @@
   .bcut-shell-zoom-range { width: 54px; }
   .bcut-shell-toolbar { overflow-x: auto; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
 }
+.bcut-track-settings {
+  z-index: 1000;
+  width: 204px;
+  padding: 14px;
+  border: 1px solid #393945;
+  border-radius: 6px;
+  background: #22232d;
+  color: #ededf3;
+  font-size: 12px;
+  box-shadow: 0 6px 22px #0006;
+}
+
+.bcut-track-settings label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.bcut-track-settings input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: #ef668e;
+}
+
+.bcut-track-settings button {
+  color: #ff85a7;
+  cursor: pointer;
+}
+

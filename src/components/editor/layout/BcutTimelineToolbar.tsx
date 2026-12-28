@@ -1,3 +1,5 @@
+import { Popover } from "radix-ui";
+import { useTrackDisplay } from "../timeline/TrackDisplay";
 import React, { useState } from "react";
 import {
   AudioLines,
@@ -311,6 +313,11 @@ const trackKinds = {
 
 export const BcutTrackControlContent: React.FC<{track?: Track}> = ({track}) => {
   const [collapsed, setCollapsed] = useState(false);
+  const { rows, update } = useTrackDisplay();
+  const id = track?.id ?? "placeholder";
+  const height = rows[id]?.height ?? track?.height ?? 58;
+  const audioOnly = track?.type === "audio";
+  const waveform = rows[id]?.waveformPercent ?? (audioOnly ? 65 : Math.round(1600 / height));
   const [Icon, label] = trackKinds[track?.type ?? "video"];
   const hasAudio = track?.type === "video" || track?.type === "audio";
 
@@ -354,7 +361,37 @@ export const BcutTrackControlContent: React.FC<{track?: Track}> = ({track}) => {
         track ? () => toggleTrackPropertyWithHistory(track.id, "muted") : undefined,
         { active: track?.muted, disabled: !hasAudio || track?.locked },
       )}
-      {btn("设置（轨道高度、波形图占比）", <MoreHorizontal size={13} />, undefined, { disabled: true })}
+      <Popover.Root>
+        <Popover.Trigger asChild>
+          <button type="button" className="bcut-shell-track-btn"
+            title="设置（轨道高度、波形图占比）" aria-label="轨道设置"
+            onClick={(event) => event.stopPropagation()}>
+            <MoreHorizontal size={13} />
+          </button>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content side="top" sideOffset={6} collisionPadding={8}
+            className="bcut-track-settings" aria-label="轨道设置"
+            data-timeline-interactive="true" onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}>
+            <label>
+              轨道高度 <output>{height}px</output>
+              <input type="range" aria-label="轨道高度" min={track?.type === "video" || !track ? 52 : 28}
+                max={160} value={height} onChange={(e) => update(id, { height: e.target.valueAsNumber })} />
+            </label>
+            {(hasAudio || !track) && (
+              <label>
+                波形图占比 <output>{waveform}%</output>
+                <input type="range" aria-label="波形图占比" min={10} max={audioOnly ? 100 : 45}
+                  value={waveform} onChange={(e) => update(id, { waveformPercent: e.target.valueAsNumber })} />
+              </label>
+            )}
+            <button type="button" onClick={() => update(id, { height: undefined, waveformPercent: undefined })}>
+              恢复默认
+            </button>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
       <button
         type="button"
         className="bcut-shell-track-collapse"

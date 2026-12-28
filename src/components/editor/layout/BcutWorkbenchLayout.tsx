@@ -23,6 +23,7 @@ import { usePanelResize } from "@/hooks/usePanelResize";
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { BcutPlayer } from "./BcutPlayer";
+import { TrackDisplayProvider } from "../timeline/TrackDisplay";
 import { Timeline } from "../timeline/Timeline";
 import { CurveEditorModal } from "../curves/CurveEditorModal";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -273,6 +274,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
   width,
   height,
 }) => {
+  const projectId = useProjectStore((s) => s.project?.id);
   const onAddToTimeline = useAddToTimeline();
   const [mode, setMode] = useState<BcutLayoutMode>("default");
   const mediaFirst = mode === "media";
@@ -544,6 +546,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
         style={{ background: timeline.isDragging ? "#e05d85" : undefined }}
       />
       <div className="bcut-timeline-shell" style={{ height: timeline.size }}>
+        <TrackDisplayProvider key={projectId}>
         {hasClips ? (
           <div className="bcut-real-timeline">
             <div className="bcut-real-timeline-stage">
@@ -570,6 +573,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
             onOpenCaptioning={openCaptioning}
           />
         )}
+        </TrackDisplayProvider>
       </div>
 
       <CurveEditorModal />

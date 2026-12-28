@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
+import { TrackDisplayProvider, useTrackDisplay } from "../TrackDisplay";
 import { Clip } from "../Clip";
 import { clearFilmstripFrameCache } from "../ClipFilmstrip";
 import type { Clip as ClipType, MediaAsset } from "@/types";
@@ -57,6 +58,7 @@ vi.mock("@/store/uiStore", () => {
 });
 
 const timelineStoreState = {
+  tracks: [{ id: "track-1", type: "video" }],
   updateClip: mockUpdateClip,
   rippleEditEnabled: false,
   rippleTrimClip: vi.fn(),
@@ -177,6 +179,27 @@ describe("Clip Component", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it("updates the video waveform lane from track display settings", () => {
+      const clip = createMockClip();
+      function Controls() {
+        const { update } = useTrackDisplay();
+        return <button onClick={() => update(clip.trackId, { waveformPercent: 35 })}>resize</button>;
+      }
+      render(
+        <DndProvider backend={HTML5Backend}>
+          <TrackDisplayProvider>
+            <Controls />
+            <Clip clip={clip} mediaAsset={createMockMediaAsset()} trackHeightPx={116}
+              pixelsPerSecond={100} selected={false} locked={false} />
+          </TrackDisplayProvider>
+        </DndProvider>,
+      );
+      const lane = screen.getByTestId("clip-audio-waveform");
+      expect(lane).toHaveStyle({ height: "16px" });
+      fireEvent.click(screen.getByText("resize"));
+      expect(lane).toHaveStyle({ height: "41px" });
     });
 
     it("renders a dedicated audio waveform lane for video clips", () => {

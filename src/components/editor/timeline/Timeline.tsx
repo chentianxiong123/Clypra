@@ -51,6 +51,7 @@ import { TIMELINE_ZOOM_MIN } from "@/lib/timeline/timelineZoom";
 
 import { TimelineToolbar } from "./TimelineToolbar";
 import { TimelineRuler } from "./TimelineRuler";
+import { useTrackDisplay } from "./TrackDisplay";
 import { TrackLabel } from "./TrackLabel";
 import { Track } from "./Track";
 import { Playhead } from "./Playhead";
@@ -665,18 +666,16 @@ export const Timeline: React.FC<TimelineProps> = ({
     Math.round(canvasDuration * pixelsPerSecond) + TIMELINE_CLIP_START_OFFSET_PX,
   );
 
+  const { rows } = useTrackDisplay();
   const tracksContentHeight = useMemo(() => {
     if (!tracks.length) return 0;
     const tracksTotal = tracks.reduce((sum, track) => {
       const visualSpec = getTrackVisualSpec(track, tracks, mainVideoTrackId);
-      return (
-        sum +
-        (track.height === visualSpec.height ? track.height : visualSpec.height)
-      );
+      return sum + (rows[track.id]?.height ?? visualSpec.height);
     }, 0);
     const gapsTotal = Math.max(0, tracks.length - 1) * 4;
     return tracksTotal + gapsTotal;
-  }, [tracks, mainVideoTrackId]);
+  }, [tracks, mainVideoTrackId, rows]);
 
   const totalContentHeight = TIMELINE_RULER_HEIGHT + tracksContentHeight;
   const timelineContentHeight = Math.max(totalContentHeight, containerHeight);
@@ -921,6 +920,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                     tracks,
                     mainVideoTrackId,
                   );
+                  visualSpec.height = rows[track.id]?.height ?? visualSpec.height;
                   const visualTrack =
                     track.height === visualSpec.height
                       ? track

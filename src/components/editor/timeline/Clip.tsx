@@ -9,6 +9,7 @@ import {
 import type { Clip as ClipType, MediaAsset } from "@/types";
 import type { TrackVisualRole } from "@/lib/timeline/trackTypeConfig";
 import { ClipFilmstrip } from "./ClipFilmstrip";
+import { useTrackDisplay } from "./TrackDisplay";
 import { VolumeWaveform } from "./VolumeWaveform";
 import { AudioEnvelopeEditor } from "./AudioEnvelopeEditor";
 import { InlineKeyframeLane } from "./InlineKeyframeLane";
@@ -186,9 +187,11 @@ const ClipInner: React.FC<ClipProps> = ({
   const hasAudio = clipHasAudio(clip, mediaAsset);
   const isVideo = clip.kind === "video" || mediaAsset?.type === "video";
   const clipMetaRowHeightPx = 20;
-  // Video clips always reserve their 16px audio lane so layout remains stable
-  // and the space is shown even when audio is unprobed, silent, or detached.
-  const clipAudioRowHeightPx = isVideo ? 16 : hasAudio ? 16 : 0;
+  const { rows } = useTrackDisplay();
+  const waveformPercent = rows[clip.trackId]?.waveformPercent;
+  const clipAudioRowHeightPx = isVideo && waveformPercent !== undefined
+    ? Math.max(8, Math.round(trackHeightPx * waveformPercent / 100))
+    : isVideo || hasAudio ? 16 : 0;
   const clipFilmstripHeightPx = Math.max(
     1,
     trackHeightPx - clipMetaRowHeightPx - clipAudioRowHeightPx,
@@ -1259,6 +1262,7 @@ const ClipInner: React.FC<ClipProps> = ({
                 fadeInCurve={clip.fadeInCurve}
                 fadeOutCurve={clip.fadeOutCurve}
                 heightPx={trackHeightPx}
+                maxHeightFraction={waveformPercent === undefined ? undefined : waveformPercent / 100}
                 alignment="bottom"
                 className="rounded-xs"
               />
@@ -1375,7 +1379,8 @@ const ClipInner: React.FC<ClipProps> = ({
                 {mediaAsset.type === "video" && (
                   <div
                     data-testid="clip-audio-waveform"
-                    className="relative h-4 shrink-0 border-t border-clypra-clip-waveform-border bg-clypra-clip-waveform-bg px-0.5"
+                    style={{ height: clipAudioRowHeightPx }}
+                    className="relative shrink-0 border-t border-clypra-clip-waveform-border bg-clypra-clip-waveform-bg px-0.5"
                   >
                     {mediaAsset.path &&
                     (hasAudio || mediaAsset.streams === undefined) &&
@@ -1395,7 +1400,7 @@ const ClipInner: React.FC<ClipProps> = ({
                           fadeOut={clip.fadeOut}
                           fadeInCurve={clip.fadeInCurve}
                           fadeOutCurve={clip.fadeOutCurve}
-                          heightPx={16}
+                          heightPx={clipAudioRowHeightPx}
                           alignment="bottom"
                           maxHeightFraction={0.85}
                           className="rounded-xs"

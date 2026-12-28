@@ -1,4 +1,5 @@
 import React from "react";
+import { useTrackDisplay } from "../timeline/TrackDisplay";
 import { Film } from "lucide-react";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useTimelineTauriDrop } from "@/hooks/timeline/useTimelineTauriDrop";
@@ -25,6 +26,7 @@ const RULER_LABELS = [
 export const BcutEmptyTimeline: React.FC<
   React.ComponentProps<typeof BcutTimelineToolbar>
 > = (props) => {
+  const { rows } = useTrackDisplay();
   const tracks = useTimelineStore((s) => s.tracks);
   const stage = React.useRef<HTMLDivElement>(null);
   useTimelineTauriDrop(stage);
@@ -41,9 +43,9 @@ export const BcutEmptyTimeline: React.FC<
         </div>
         <div className="bcut-empty-gap" aria-hidden="true" />
         {(tracks.length ? tracks : [undefined]).map((track, index) => (
-          <div className="bcut-empty-row" key={track?.id ?? "placeholder"}>
+          <div className="bcut-empty-row" key={track?.id ?? "placeholder"} style={{ flexBasis: rows[track?.id ?? "placeholder"]?.height }}>
             <div className="bcut-empty-track-controls">
-              <BcutTrackControlContent track={track} />
+              <BcutTrackControlContent track={track && { ...track, height: 58 }} />
             </div>
             <div className="bcut-empty-track-lane">
               {index === 0 && (
