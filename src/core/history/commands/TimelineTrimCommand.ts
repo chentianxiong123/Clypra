@@ -66,7 +66,6 @@ function cloneGaps(gaps: Gap[]): Gap[] {
 /** Atomic history entry for a completed standard or ripple trim gesture. */
 export class TimelineTrimCommand implements Command {
   readonly id = generateCommandId();
-  readonly label = "Trim Clip";
   readonly timestamp = Date.now();
   readonly undoable = true;
 
@@ -80,6 +79,7 @@ export class TimelineTrimCommand implements Command {
     afterClips: Clip[],
     beforeGaps: Gap[],
     afterGaps: Gap[],
+    readonly label = "Trim Clip",
   ) {
     this.beforeClips = cloneClips(beforeClips);
     this.afterClips = cloneClips(afterClips);
@@ -102,12 +102,14 @@ export class TimelineTrimCommand implements Command {
       this.beforeClips,
       this.afterGaps,
       this.beforeGaps,
+      this.label,
     );
   }
 
   toJSON(): Record<string, unknown> {
     return {
       type: "TimelineTrim",
+      label: this.label,
       beforeClips: this.beforeClips,
       afterClips: this.afterClips,
       beforeGaps: this.beforeGaps,
@@ -121,6 +123,7 @@ export class TimelineTrimCommand implements Command {
       data.afterClips ?? [],
       data.beforeGaps ?? [],
       data.afterGaps ?? [],
+      data.label,
     );
   }
 }

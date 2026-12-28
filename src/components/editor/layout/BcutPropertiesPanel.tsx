@@ -8,6 +8,7 @@ import { useProjectStore } from "@/store/projectStore";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useUIStore } from "@/store/uiStore";
 import type { Clip } from "@/types";
+import { useTrackDisplay } from "../timeline/TrackDisplay";
 
 export type BcutInspectorTab =
   | "basic"
@@ -80,6 +81,7 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
   const project = useProjectStore((s) => s.project);
   const execute = useHistoryStore((s) => s.execute);
   const { resolvedCommands, executeCommand } = useClipCommands(null);
+  const { tools } = useTrackDisplay();
 
   const clip = clips.find((c) => c.id === selectedClipIds[0]) ?? null;
   const asset = mediaAssets.find((a) => a.id === clip?.mediaId);
@@ -334,7 +336,7 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
                   key={commandId}
                   type="button"
                   className="bcut-property-action"
-                  onClick={() => executeCommand(commandId)}
+                  onClick={() => executeCommand(commandId, tools)}
                   disabled={!commandEnabled(commandId)}
                 >
                   {commandId === "clip.setSpeedHalf"

@@ -13,6 +13,7 @@ export type ClipCommandGroup =
   | "timeline";
 
 export interface ClipCommandContext {
+  mainTrack?: import("@/lib/timeline/mainTrackLink").MainTrackOptions;
   selectedClipIds: string[];
   clickedClipId: string | null;
   clickedTrackId?: string | null;

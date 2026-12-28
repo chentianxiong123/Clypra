@@ -347,6 +347,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
   };
 
   return (
+    <TrackDisplayProvider key={projectId}>
     <div className="bcut-workbench">
       <BcutTopBar
         onRequestClose={onRequestClose}
@@ -554,7 +555,6 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
         style={{ background: timeline.isDragging ? "#e05d85" : undefined }}
       />
       <div className="bcut-timeline-shell" style={{ height: timeline.size }}>
-        <TrackDisplayProvider key={projectId}>
         {hasClips ? (
           <div className="bcut-real-timeline">
             <div className="bcut-real-timeline-stage">
@@ -581,10 +581,10 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
             onOpenCaptioning={openCaptioning}
           />
         )}
-        </TrackDisplayProvider>
       </div>
 
       <CurveEditorModal />
     </div>
+    </TrackDisplayProvider>
   );
 };

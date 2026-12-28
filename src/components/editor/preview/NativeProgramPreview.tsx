@@ -1148,7 +1148,13 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
             });
             videos.set(layer.layerId, video);
           }
-          const playing = state.clock.state === "playing";
+          const clip = state.clips.find(c => c.id === layer.clipId);
+          const mapping = clip?.playbackMapping;
+          const rate = state.clock.speed * (mapping?.kind === "normal" ? mapping.speed : clip?.speed ?? 1);
+          // Reverse, freeze and ramps must follow the evaluator's source time.
+          const playing = state.clock.state === "playing" && (!mapping || mapping.kind === "normal") &&
+            rate >= 0.0625 && rate <= 16;
+          if (playing && video.playbackRate !== rate) video.playbackRate = rate;
           if (!playing) video.pause();
           if (video.readyState >= 1 && !video.seeking &&
               Math.abs(video.currentTime - layer.sourceTime) > (playing ? 0.15 : 0.5 / frameRate)) {

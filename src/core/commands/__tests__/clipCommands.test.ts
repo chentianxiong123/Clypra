@@ -3,6 +3,7 @@ import { clipCommands } from "../clipCommands";
 import type { ClipCommandContext } from "../types";
 import { clipboardService } from "@/core/clipboard/clipboardService";
 import { useTimelineStore } from "@/store/timelineStore";
+import { useHistoryStore } from "@/store/historyStore";
 import { useUIStore } from "@/store/uiStore";
 import type { Clip, Track } from "@/types";
 
@@ -98,6 +99,27 @@ describe("clipCommands registry", () => {
       selectedGapId: null,
       selectedTrackId: null,
     });
+  });
+
+  it("retimes a main clip, downstream video and linked title atomically, rejecting blocked expansion", () => {
+    const tracks = [...sampleTracks, { ...sampleTracks[0], id: "title", type: "text" as const }];
+    const clips: Clip[] = [
+      { ...sampleClips[0], kind: "video" }, sampleClips[1],
+      { ...sampleClips[2], trackId: "title", kind: "text", startTime: 16 },
+    ];
+    useTimelineStore.setState({ clips, tracks });
+    const run = (id: string, magnet: boolean) => clipCommands.find(c => c.id === id)!.execute({
+      clips, tracks, mainTrack: { magnet, linked: true }, selectedClipIds: ["clip-1"],
+      clickedClipId: null, playheadTime: 0,
+    });
+    run("clip.setSpeedHalf", false);
+    expect(useTimelineStore.getState().clips).toEqual(clips);
+    run("clip.setSpeed2x", true);
+    expect(useTimelineStore.getState().clips.map(c => [c.startTime, c.duration])).toEqual([
+      [2, 5], [10, 5], [11, 10],
+    ]);
+    useHistoryStore.getState().undo();
+    expect(useTimelineStore.getState().clips).toEqual(clips);
   });
 
   it("evaluates clip.splitAtPlayhead correctly when playhead is inside vs outside clip", () => {

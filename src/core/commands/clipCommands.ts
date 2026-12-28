@@ -46,6 +46,8 @@ import { useProjectStore } from "@/store/projectStore";
 import { DetachAudioCommand } from "@/core/history/commands/DetachAudioCommand";
 import { SwapClipsCommand } from "@/core/history/commands/SwapClipsCommand";
 import { UpdateClipCommand } from "@/core/history/commands/UpdateClipCommand";
+import { finishMainTrackEdit, TimelineTrimCommand } from "@/core/history/commands/TimelineTrimCommand";
+import { syncGapsForTracks } from "@/core/history/commands/TimelineDragCommand";
 import { useMediaJobStore } from "@/store/mediaJobStore";
 import { validateGroupSelection } from "@/core/history/commands/CompoundClipCommands";
 import { formatSplitMessage } from "@/lib/timeline/clipName";
@@ -109,6 +111,55 @@ function rippleDownstreamIfEnabled(
       ),
     );
   }
+}
+
+function setWorkbenchSpeed(ctx: ClipCommandContext, speed: number) {
+  const state = useTimelineStore.getState();
+  const ids = new Set(getTargetClipIds(ctx));
+  const targets = state.clips.filter(c => ids.has(c.id) && (c.kind === "video" || c.kind === "audio") &&
+    !state.tracks.find(track => track.id === c.trackId)?.locked);
+  if (!targets.length) return;
+
+  // Plan against snapshots first: a blocked expansion must not leave a half-applied selection.
+  let clips = state.clips;
+  const tracks = new Set<string>();
+  for (const target of targets.sort((a, b) => b.startTime - a.startTime)) {
+    const clip = clips.find(c => c.id === target.id)!;
+    const duration = durationForSpeed(clip, speed);
+    if (!Number.isFinite(duration) || duration <= 0) {
+      toast.error("素材时长无效");
+      return;
+    }
+    const mapping: PlaybackMapping = {
+      kind: speed !== 1 && clip.playbackMapping?.kind === "reverse" ? "reverse" : "normal",
+      speed,
+    };
+    const previous = clip.playbackMapping;
+    if ((previous?.kind === "normal" || previous?.kind === "reverse") &&
+        previous.kind === mapping.kind && previous.speed === speed && clip.duration === duration) continue;
+    const update = new UpdateClipCommand(clip.id, {}, { speed, duration, playbackMapping: mapping });
+    const next = update.apply({ clips, epoch: state.epoch });
+    const edited = next.clips.find(c => c.id === clip.id)!;
+    const result = finishMainTrackEdit(clips, { ...state, clips: next.clips }, edited, ctx.mainTrack);
+    clips = result.clips;
+    tracks.add(clip.trackId);
+  }
+  if (!tracks.size) return;
+  const original = new Map(state.clips.map(c => [c.id, c]));
+  for (const c of clips) {
+    if (original.get(c.id)?.startTime !== c.startTime) tracks.add(c.trackId);
+  }
+  for (const trackId of tracks) {
+    const row = clips.filter(c => c.trackId === trackId).sort((a, b) => a.startTime - b.startTime);
+    const barriers = state.gaps.filter(g => g.trackId === trackId && g.protected);
+    if (row.some((c, i) => (i > 0 && row[i - 1].startTime + row[i - 1].duration > c.startTime + 0.0005) ||
+        barriers.some(g => g.startTime < c.startTime + c.duration && g.startTime + g.duration > c.startTime))) {
+      toast.error("变速后会与其他片段或保护间隙重叠");
+      return;
+    }
+  }
+  const gaps = syncGapsForTracks(state, clips, state.tracks, tracks);
+  useHistoryStore.getState().execute(new TimelineTrimCommand(state.clips, clips, state.gaps, gaps, "变速"));
 }
 
 function getPlayheadTargetClips(
@@ -987,6 +1038,7 @@ export const clipCommands: ClipCommand[] = [
     },
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
+      if (ctx.mainTrack) return setWorkbenchSpeed(ctx, 0.5);
       const ids = getTargetClipIds(ctx);
       const store = useTimelineStore.getState();
       const history = useHistoryStore.getState();
@@ -1053,6 +1105,7 @@ export const clipCommands: ClipCommand[] = [
     },
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
+      if (ctx.mainTrack) return setWorkbenchSpeed(ctx, 1);
       const ids = getTargetClipIds(ctx);
       const store = useTimelineStore.getState();
       const history = useHistoryStore.getState();
@@ -1115,6 +1168,7 @@ export const clipCommands: ClipCommand[] = [
     },
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
+      if (ctx.mainTrack) return setWorkbenchSpeed(ctx, 2);
       const ids = getTargetClipIds(ctx);
       const store = useTimelineStore.getState();
       const history = useHistoryStore.getState();

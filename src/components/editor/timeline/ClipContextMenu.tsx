@@ -2,6 +2,7 @@ import React from "react";
 import { ContextMenu, type ContextMenuGroup } from "@/components/ui/ContextMenu";
 import { useClipCommands } from "@/core/commands";
 import { useI18n } from "@/i18n";
+import { useTrackDisplay } from "./TrackDisplay";
 
 export interface ClipContextMenuProps {
   clickedClipId: string | null;
@@ -19,6 +20,7 @@ export const ClipContextMenu: React.FC<ClipContextMenuProps> = ({
   onRename,
 }) => {
   const { t } = useI18n();
+  const { tools } = useTrackDisplay();
   const { groupedCommands, executeCommand } = useClipCommands(clickedClipId, clickedTrackId);
 
   const groups: ContextMenuGroup[] = groupedCommands.map((grp) => ({
@@ -34,7 +36,7 @@ export const ClipContextMenu: React.FC<ClipContextMenuProps> = ({
         if (resolved.command.id === "clip.rename" && clickedClipId && onRename) {
           onRename(clickedClipId);
         } else {
-          executeCommand(resolved.command.id);
+          executeCommand(resolved.command.id, tools);
         }
       },
     })),

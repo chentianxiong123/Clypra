@@ -98,12 +98,13 @@ export function useClipCommands(clickedClipId: string | null, clickedTrackId?: s
     return groups;
   }, [resolvedCommands]);
 
-  const executeCommand = (commandId: string) => {
+  const executeCommand = (commandId: string, mainTrack?: ClipCommandContext["mainTrack"]) => {
     const item = clipCommands.find((c) => c.id === commandId);
     if (!item) return;
 
     const playheadTime = getPlaybackClock().time;
     const ctx: ClipCommandContext = {
+      mainTrack,
       selectedClipIds,
       clickedClipId,
       clickedTrackId,
