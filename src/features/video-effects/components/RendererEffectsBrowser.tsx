@@ -7,7 +7,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Download, Plus, Loader2, Search, Smile, Star } from "lucide-react";
 import { VideoEffectsApi } from "../api/videoEffectsApi";
-import { type EffectMetadata } from "@clypra-studio/engine";
+import { EFFECTS_REGISTRY, type EffectMetadata } from "@clypra-studio/engine";
 import type { EffectRenderer as EffectRendererType } from "@clypra-studio/engine";
 import type { TabType } from "@/components/editor/sidebar";
 import { useFavoritesStore } from "@/store/favoritesStore";
@@ -20,169 +20,67 @@ interface RendererEffectsBrowserProps {
   selectedCategory?: string;
 }
 
-const FALLBACK_EFFECTS = [
-  {
-    id: "fallback-motion-right",
-    name: "活力-向右",
-    category: "essentials",
-    description: "向右弹跳的动态文字效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "动感"],
-    premium: false,
-  },
-  {
-    id: "fallback-motion-left",
-    name: "活力-向左",
-    category: "essentials",
-    description: "向左弹跳的动态文字效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "动感"],
-    premium: false,
-  },
-  {
-    id: "fallback-motion-cube",
-    name: "活力-立方体",
-    category: "essentials",
-    description: "立体弹跳的动态文字效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "立体"],
-    premium: false,
-  },
-  {
-    id: "fallback-flip",
-    name: "四格翻转",
-    category: "essentials",
-    description: "四方向翻转的文字效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "翻转"],
-    premium: false,
-  },
-  {
-    id: "fallback-focus",
-    name: "逐渐清晰",
-    category: "essentials",
-    description: "速度逐渐增强的文字效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "速度"],
-    premium: false,
-  },
-  {
-    id: "fallback-tv",
-    name: "打开电视",
-    category: "essentials",
-    description: "电视开机扫屏效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "电视"],
-    premium: false,
-  },
-  {
-    id: "fallback-curtain",
-    name: "纵向开幕",
-    category: "essentials",
-    description: "跳跃式开场文字效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "跳跃"],
-    premium: false,
-  },
-  {
-    id: "fallback-focus-in",
-    name: "逐渐聚焦",
-    category: "essentials",
-    description: "遮罩故障风格文字效果",
-    defaultParams: {},
-    parameterSchema: {},
-    tags: ["基础", "故障"],
-    premium: false,
-  },
-] as unknown as EffectMetadata[];
+const localCatalog: Record<string, [string, ...string[]]> = {
+  shockwave: ["冲击波", "motion", "game"],
+  ChromaticAberration: ["色差", "essentials", "cyber"],
+  RgbSplit: ["RGB 分离", "motion", "cyber"],
+  FilmGrain: ["胶片颗粒", "essentials", "ambient"],
+  Scanlines: ["扫描线", "game", "cyber"],
+  Pixelate: ["马赛克", "essentials", "game"],
+};
+
+const localEffects = Object.values(EFFECTS_REGISTRY).map((effect) => ({
+  ...effect,
+  name: localCatalog[effect.id]?.[0] ?? effect.name,
+  tags: [...effect.tags, effect.name],
+}));
 
 export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showApplyButton = true, showSearch = false, selectedCategory = "essentials" }: RendererEffectsBrowserProps) {
-  const [effects, setEffects] = useState<EffectMetadata[]>([]);
+  const [remote, setRemote] = useState<Record<string, EffectMetadata[]>>({});
   const [loading, setLoading] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   const [downloadingPreviews, setDownloadingPreviews] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { favorites, downloadedEffects, downloadingIds, toggleFavorite, startDownload, completeDownload } = useFavoritesStore();
+  const { favorites, toggleFavorite } = useFavoritesStore();
 
-  // Load effects when category changes
   useEffect(() => {
-    loadEffects();
+    if (selectedCategory === "favorites") {
+      setLoading(false);
+      return;
+    }
+    let current = true;
+    setLoading(true);
+    VideoEffectsApi.getRendererEffectsByCategory(selectedCategory)
+      .then((items) => {
+        if (!current || !Array.isArray(items)) return;
+        const metadata = items.flatMap((item) => {
+          const renderer = EFFECTS_REGISTRY[item.renderer];
+          if (!renderer?.id || !item.name) return [];
+          return [{
+            ...renderer,
+            name: item.name,
+            description: item.description ?? renderer.description,
+            defaultParams: { ...renderer.defaultParams, ...item.params },
+            tags: item.tags ?? renderer.tags,
+            premium: item.isPremium,
+          }];
+        });
+        setRemote((prev) => ({ ...prev, [selectedCategory]: metadata }));
+      })
+      .catch(() => { /* Offline: keep the installed renderers available. */ })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, [selectedCategory]);
 
-  const loadEffects = async () => {
-    setLoading(true);
-    setEffects(FALLBACK_EFFECTS);
-
-    // Show the local renderer registry right away so a slow remote catalog
-    // never leaves the panel on an empty spinner.
-    try {
-      const { getEffectsByCategory } = await import("@clypra-studio/engine");
-      const localCategoryEffects = getEffectsByCategory(
-        selectedCategory as any,
-      );
-      if (
-        Array.isArray(localCategoryEffects) &&
-        localCategoryEffects.length > 0
-      ) {
-        setEffects(
-          localCategoryEffects.map((effect: any) => ({
-            id: effect.renderer ?? effect.id,
-            name: effect.name,
-            category: effect.category,
-            description: effect.description,
-            defaultParams: effect.params ?? effect.defaultParams,
-            parameterSchema: effect.parameterSchema,
-            tags: effect.tags,
-            premium: effect.premium ?? effect.isPremium,
-          })),
-        );
-      }
-    } catch (fallbackError) {
-      console.warn(
-        "[RendererEffectsBrowser] Local registry unavailable:",
-        fallbackError,
-      );
-    }
-
-    try {
-      // Load effects from API by category
-      const categoryEffects = await VideoEffectsApi.getRendererEffectsByCategory(selectedCategory);
-
-      // Convert API format to EffectMetadata format
-      const metadata: EffectMetadata[] = categoryEffects.map((effect: any) => ({
-        id: effect.renderer,
-        name: effect.name,
-        category: effect.category,
-        description: effect.description,
-        defaultParams: effect.params,
-        parameterSchema: effect.parameterSchema,
-        tags: effect.tags,
-        premium: effect.isPremium,
-      }));
-
-      if (metadata.length > 0) setEffects(metadata);
-    } catch (error) {
-      console.error("Failed to load effects:", error);
-      // Fallback to local registry if API fails
-      try {
-        const { getEffectsByCategory } = await import("@clypra-studio/engine");
-        const categoryEffects = getEffectsByCategory(selectedCategory as any);
-        setEffects(categoryEffects);
-      } catch (fallbackError) {
-        console.error("Failed to load from local registry:", fallbackError);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const effects = useMemo(() => {
+    const saved = selectedCategory === "favorites";
+    const local = localEffects.filter((effect) => saved || effect.category === selectedCategory ||
+      localCatalog[effect.id]?.slice(1).includes(selectedCategory));
+    const catalog = saved ? Object.values(remote).flat() : remote[selectedCategory] ?? [];
+    const byId = new Map([...local, ...catalog].map((effect) => [effect.id, effect]));
+    return [...byId.values()].filter((item) => !saved || favorites.includes(item.id));
+  }, [selectedCategory, remote, favorites]);
 
   const handleDownloadPreview = async (effectId: string) => {
     if (previewUrls[effectId] || downloadingPreviews.has(effectId)) {
@@ -192,7 +90,7 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
     setDownloadingPreviews((prev) => new Set(prev).add(effectId));
 
     try {
-      const url = await VideoEffectsApi.getEffectPreviewObjectURL(effectId, selectedCategory);
+      const url = await VideoEffectsApi.getEffectPreviewObjectURL(effectId, EFFECTS_REGISTRY[effectId]?.category ?? selectedCategory);
       setPreviewUrls((prev) => ({ ...prev, [effectId]: url }));
     } catch (error) {
       console.error(`Failed to download preview for ${effectId}:`, error);
@@ -222,22 +120,6 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
     if (onEffectSelect) {
       onEffectSelect(effectId);
     }
-  };
-
-  const handleDownloadAndApply = async (effect: any) => {
-    const itemId = effect.id;
-    if (downloadingIds.includes(itemId)) return;
-
-    if (downloadedEffects.includes(itemId)) {
-      handleApplyEffect(itemId as EffectRendererType);
-      return;
-    }
-
-    startDownload(itemId);
-    setTimeout(() => {
-      completeDownload(itemId, "effect");
-      handleApplyEffect(itemId as EffectRendererType);
-    }, 650);
   };
 
   const filteredEffects = useMemo(() => {
@@ -273,15 +155,13 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
             <p className="mt-1 text-[11px] leading-relaxed text-text-muted">换个搜索词或分类试试</p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-1.5">
             {filteredEffects.map((effect: EffectMetadata) => (
               <EffectCard
                 key={effect.id}
                 effect={effect}
                 previewUrl={previewUrls[effect.id]}
                 isFavorite={favorites.includes(effect.id)}
-                isDownloaded={downloadedEffects.includes(effect.id)}
-                isDownloading={downloadingIds.includes(effect.id)}
                 onFavorite={(e: React.MouseEvent) => {
                   e.stopPropagation();
                   toggleFavorite(effect.id);
@@ -289,7 +169,7 @@ export function RendererEffectsBrowser({ onEffectSelect, onAddToTimeline, showAp
                 onDownloadPreview={() => handleDownloadPreview(effect.id)}
                 onApply={(e: React.MouseEvent) => {
                   e.stopPropagation();
-                  handleDownloadAndApply(effect);
+                  handleApplyEffect(effect.id);
                 }}
                 showApplyButton={showApplyButton}
               />
@@ -305,15 +185,13 @@ interface EffectCardProps {
   effect: EffectMetadata;
   previewUrl?: string;
   isFavorite: boolean;
-  isDownloaded: boolean;
-  isDownloading: boolean;
   onFavorite: (e: React.MouseEvent) => void;
   onDownloadPreview: () => void;
   onApply: (e: React.MouseEvent) => void;
   showApplyButton: boolean;
 }
 
-function EffectCard({ effect, previewUrl, isFavorite, isDownloaded, isDownloading, onFavorite, onDownloadPreview, onApply, showApplyButton }: EffectCardProps) {
+function EffectCard({ effect, previewUrl, isFavorite, onFavorite, onDownloadPreview, onApply, showApplyButton }: EffectCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -330,18 +208,8 @@ function EffectCard({ effect, previewUrl, isFavorite, isDownloaded, isDownloadin
 
   return (
     <div onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className="bcut-card-landscape w-full aspect-square bg-surface-raised/40 hover:bg-surface-raised/80 border border-border/40 hover:border-accent/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
-      {/* Downloading Overlay */}
-      {isDownloading && (
-        <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-20 pointer-events-none">
-          <div className="flex flex-col items-center gap-2">
-            <div className="w-8 h-8 rounded-full border-3 border-accent border-t-transparent animate-spin" />
-            <span className="text-[10px] font-semibold text-accent">下载中…</span>
-          </div>
-        </div>
-      )}
-
       {/* Favorite Star (hover show or active) */}
-      <button onClick={onFavorite} className={`absolute top-1 right-1 p-1 cursor-pointer rounded-full bg-surface/40 hover:bg-surface/60 border border-border/50 text-text-muted hover:text-text-primary transition-all duration-200 z-10 ${isFavorite ? "opacity-100 text-yellow-400!" : "opacity-0 group-hover:opacity-100 group-hover:translate-y-0 translate-y-2"}`}>
+      <button aria-label={`收藏：${effect.name}`} aria-pressed={isFavorite} onClick={onFavorite} className={`absolute top-1 right-1 p-1 cursor-pointer rounded-full bg-surface/40 hover:bg-surface/60 border border-border/50 text-text-muted hover:text-text-primary transition-all duration-200 z-10 ${isFavorite ? "opacity-100 text-yellow-400!" : "opacity-0 group-hover:opacity-100 group-hover:translate-y-0 translate-y-2"}`}>
         <Star className={`w-3 h-3 ${isFavorite ? "fill-yellow-400 text-yellow-400!" : ""}`} />
       </button>
 
@@ -378,8 +246,9 @@ function EffectCard({ effect, previewUrl, isFavorite, isDownloaded, isDownloadin
           {effect.name}
         </span>
         {showApplyButton && (
-          <button onClick={onApply} disabled={isDownloading} className={`w-4 h-4 rounded-full flex items-center justify-center transition-all relative ${isDownloaded ? "bg-accent hover:bg-accent/85 border border-accent text-white cursor-pointer" : isDownloading ? "bg-accent/20 border border-accent cursor-wait" : "bg-surface/40 hover:bg-surface/60 border border-border/50 text-text-muted hover:text-text-primary cursor-pointer"}`}>
-            {isDownloading ? <div className="w-2 h-2 rounded-full border-2 border-accent border-t-transparent animate-spin" /> : isDownloaded ? <Plus className="w-3 h-3 group-hover:scale-110 transition-transform" /> : <Download className="w-2 h-2 group-hover:scale-115 transition-transform" />}
+          <button onClick={onApply} title={`添加到时间线：${effect.name}`}
+            className="w-4 h-4 shrink-0 rounded-full flex items-center justify-center bg-accent text-white cursor-pointer">
+            <Plus size={12} />
           </button>
         )}
       </div>
