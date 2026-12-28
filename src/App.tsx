@@ -1264,11 +1264,15 @@ const App = () => {
       <Toaster
         position="bottom-right"
         theme="dark"
-        richColors
         closeButton
         toastOptions={{
-          className:
-            "bg-surface-elevated/95 text-text-primary border border-white/10 backdrop-blur-md shadow-2xl font-sans rounded-xl text-xs",
+          style: {
+            background: "#28292d",
+            color: "#f2f3f5",
+            border: "1px solid rgba(255,255,255,0.1)",
+            borderRadius: 6,
+            fontSize: 12,
+          },
           duration: 3000,
         }}
       />
