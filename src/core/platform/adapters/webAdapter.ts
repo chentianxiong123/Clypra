@@ -10,42 +10,6 @@ import { fromRustProject } from "@/types/serialization";
 const PROJECTS_KEY = "clypra_web_projects";
 const projectPayloadKey = (id: string) => `clypra_web_project_${id}`;
 
-const DEMO_PROJECTS = [
-  {
-    id: "demo-travel",
-    name: "旅行碎片 vlog",
-    created_at: Date.now() - 1000 * 60 * 60 * 30,
-    modified_at: Date.now() - 1000 * 60 * 60 * 6,
-    aspect_ratio: "16:9",
-    canvas_width: 1920,
-    canvas_height: 1080,
-    frame_rate: 30,
-    duration: 186,
-  },
-  {
-    id: "demo-dance",
-    name: "舞蹈翻跳 60fps",
-    created_at: Date.now() - 1000 * 60 * 60 * 74,
-    modified_at: Date.now() - 1000 * 60 * 60 * 26,
-    aspect_ratio: "9:16",
-    canvas_width: 1080,
-    canvas_height: 1920,
-    frame_rate: 60,
-    duration: 47,
-  },
-  {
-    id: "demo-food",
-    name: "深夜食堂 探店",
-    created_at: Date.now() - 1000 * 60 * 60 * 120,
-    modified_at: Date.now() - 1000 * 60 * 60 * 12,
-    aspect_ratio: "16:9",
-    canvas_width: 1920,
-    canvas_height: 1080,
-    frame_rate: 24,
-    duration: 312,
-  },
-] as const;
-
 const readStoredProjects = (): any[] => {
   try {
     const raw = localStorage.getItem(PROJECTS_KEY);
@@ -59,11 +23,6 @@ const readStoredProjects = (): any[] => {
 
 const writeStoredProjects = (projects: any[]) => {
   localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
-};
-
-const queryHasDemo = (): boolean => {
-  if (typeof window === "undefined") return false;
-  return new URLSearchParams(window.location.search).has("demo");
 };
 
 export class WebPlatformAdapter implements PlatformInterface {
@@ -165,13 +124,14 @@ export class WebPlatformAdapter implements PlatformInterface {
   }
 
   async getRecentProjects(): Promise<RecentProjectEntry[]> {
-    const stored = readStoredProjects();
-    const demo = queryHasDemo() ? DEMO_PROJECTS : [];
-    const merged = [...demo, ...stored].filter(
-      (project, index, all) =>
-        all.findIndex((candidate) => candidate.id === project.id) === index,
-    );
-    return merged
+    const seen = new Set<string>();
+    return readStoredProjects()
+      .filter((project) => {
+        const id = project?.id;
+        if (!id || seen.has(id) || !localStorage.getItem(projectPayloadKey(id))) return false;
+        seen.add(id);
+        return true;
+      })
       .map((payload) => this.entryFromPayload(payload))
       .sort((a, b) =>
         a.kind === "ready" && b.kind === "ready"

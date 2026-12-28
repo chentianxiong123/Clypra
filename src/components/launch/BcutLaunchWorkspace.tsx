@@ -75,8 +75,7 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
   onDelete,
   onToggleMenu,
 }) => {
-  const previewDrafts = recentProjects.slice(0, 3);
-  const emptySlots = Math.max(0, 3 - previewDrafts.length);
+  const emptySlots = recentProjects.length === 0 ? 1 : 0;
 
   return (
     <div className="bcut-home">
@@ -177,7 +176,7 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
             </div>
 
             <div className="bcut-drafts">
-              {previewDrafts.map((entry) => {
+              {recentProjects.map((entry, index) => {
               if (entry.kind === "unreadable") {
                 return (
                   <div
@@ -214,9 +213,9 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
               const project = entry;
               const thumbnail = getProjectThumbnail(project);
               const tone =
-                previewDrafts.indexOf(entry) % 3 === 1
+                index % 3 === 1
                   ? "pink"
-                  : previewDrafts.indexOf(entry) % 3 === 2
+                  : index % 3 === 2
                     ? "amber"
                     : thumbTone(project.aspectRatio);
 

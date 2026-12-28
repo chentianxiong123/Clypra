@@ -431,8 +431,14 @@
 .bcut-drafts {
   position: absolute;
   top: 45.659%;
+  bottom: 4%;
   left: -0.699%;
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #484957 transparent;
   width: 100%;
   gap: 2.484cqw;
 }
@@ -593,7 +599,4 @@
     min-height: 210px;
   }
 
-  .bcut-drafts {
-    flex-wrap: wrap;
-  }
 }
