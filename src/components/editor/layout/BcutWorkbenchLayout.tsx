@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   Flame,
+  Star,
   Filter,
   FolderUp,
   Film,
@@ -19,6 +20,7 @@ import {
 import { BcutTopBar, type BcutLayoutMode } from "./BcutTopBar";
 import { useAddToTimeline } from "@/hooks/useAddToTimeline";
 import { usePanelResize } from "@/hooks/usePanelResize";
+import { useFavoritesStore } from "@/store/favoritesStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { BcutPlayer } from "./BcutPlayer";
 import { Timeline } from "../timeline/Timeline";
@@ -92,40 +94,15 @@ const RAIL_ITEMS = [
 ] as const;
 
 const MEME_CARDS = [
-  { name: "OH 震惊", thumb: "/bcut-assets/meme-oh.jpg" },
-  { name: "绿幕人物", thumb: "/bcut-assets/meme-green-screen.jpg" },
-  { name: "陷入沉思", thumb: "/bcut-assets/meme-thinking.jpg" },
-  { name: "海绵宝宝 开心", thumb: "/bcut-assets/meme-spongebob.jpg" },
-  { name: "舞台 Live", thumb: "/bcut-assets/meme-stage.jpg" },
-  { name: "你现在开心了吧", thumb: "/bcut-assets/meme-happy-now.jpg" },
+  { name: "OH 震惊", thumb: "/bcut-assets/meme-oh.jpg", tags: ["搞笑","迷惑"] },
+  { name: "绿幕人物", thumb: "/bcut-assets/meme-green-screen.jpg", tags: ["搞笑"] },
+  { name: "陷入沉思", thumb: "/bcut-assets/meme-thinking.jpg", tags: ["迷惑","无奈"] },
+  { name: "海绵宝宝 开心", thumb: "/bcut-assets/meme-spongebob.jpg", tags: ["搞笑","快乐"] },
+  { name: "舞台 Live", thumb: "/bcut-assets/meme-stage.jpg", tags: ["快乐"] },
+  { name: "你现在开心了吧", thumb: "/bcut-assets/meme-happy-now.jpg", tags: ["搞笑","无奈","不屑"] },
 ];
 
-const MemePanel: React.FC = () => (
-  <div className="bcut-meme-panel">
-    <div className="bcut-search-box">搜索视频场景 / 元素</div>
-    <div className="bcut-category-row">
-      <span>我的收藏</span>
-      <span>热门</span>
-      <span className="active">搞笑</span>
-      <span>快乐</span>
-      <span>恼怒</span>
-      <span>悲伤</span>
-      <span>迷惑</span>
-      <span>无奈</span>
-      <span>不屑</span>
-    </div>
-    <div className="bcut-meme-grid">
-      {MEME_CARDS.map((card) => (
-        <button type="button" className="bcut-meme-card" key={card.name}>
-          <div className="bcut-meme-thumb">
-            <img src={card.thumb} alt={card.name} loading="lazy" />
-          </div>
-          <div className="bcut-meme-name">{card.name}</div>
-        </button>
-      ))}
-    </div>
-  </div>
-);
+const MEME_CATEGORIES = ["我的收藏", "热门", "搞笑", "快乐", "恼怒", "悲伤", "迷惑", "无奈", "不屑"];
 
 const LIBRARY_CATEGORIES = [
   "我的收藏",
@@ -187,14 +164,18 @@ const LIBRARY_CARDS = [
   })),
 ];
 
-const BcutLibraryPanel: React.FC = () => {
+const BcutLibraryPanel = ({ meme = false }: { meme?: boolean }) => {
+  const favorites = useFavoritesStore((s) => s.favorites);
+  const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
+  const categories = meme ? MEME_CATEGORIES : LIBRARY_CATEGORIES;
   const [query, setQuery] = React.useState("");
-  const [activeCategory, setActiveCategory] = React.useState("热门");
+  const [activeCategory, setActiveCategory] = React.useState(meme ? "搞笑" : "热门");
   const [expanded, setExpanded] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
-  const cards = LIBRARY_CARDS.filter(
+  const cards = (meme ? MEME_CARDS : LIBRARY_CARDS).filter(
     (card) =>
-      (activeCategory === "热门" ||
+      ((activeCategory === "我的收藏" && favorites.includes(card.thumb)) ||
+        activeCategory === "热门" ||
         activeCategory === "图片库" ||
         card.tags.includes(activeCategory)) &&
       [card.name, ...card.tags].some((text) =>
@@ -203,7 +184,7 @@ const BcutLibraryPanel: React.FC = () => {
   );
 
   return (
-    <div className="bcut-library-panel">
+    <div className={meme ? "bcut-meme-panel" : "bcut-library-panel"}>
       <label className="bcut-library-search">
         <Search size={11} />
         <input
@@ -214,7 +195,7 @@ const BcutLibraryPanel: React.FC = () => {
       </label>
       <div className="bcut-library-categories">
         <div className="bcut-category-row" data-expanded={expanded}>
-          {LIBRARY_CATEGORIES.map((category) => (
+          {categories.map((category) => (
             <button
               type="button"
               key={category}
@@ -236,25 +217,52 @@ const BcutLibraryPanel: React.FC = () => {
           <ChevronDown size={12} />
         </button>
       </div>
-      <div className="bcut-library-grid">
+      <div className={meme ? "bcut-meme-grid" : "bcut-library-grid"}>
         {!cards.length && (
           <span className="bcut-library-empty">
-            {normalizedQuery ? "未找到匹配素材" : "暂无素材"}
+            {normalizedQuery ? "未找到匹配素材" : activeCategory === "我的收藏" ? "暂无收藏" : "暂无素材"}
           </span>
         )}
-        {cards.map((card) => (
-          <a
-            className="bcut-library-card"
-            key={card.thumb}
-            href={card.thumb}
-            download={`${card.name}.${card.thumb.split(".").pop()}`}
-            title={`下载图片：${card.name}`}
-          >
-            <img src={card.thumb} alt="" loading="lazy" />
-            <ArrowDown size={16} />
-            <span>{card.name}</span>
-          </a>
-        ))}
+        {cards.map((card) => {
+          const saved = favorites.includes(card.thumb);
+          const action = saved ? "取消收藏" : "收藏";
+          return (
+            <div key={card.thumb} className="bcut-resource">
+              <a
+                className={meme ? "bcut-meme-card" : "bcut-library-card"}
+                href={card.thumb}
+                download={`${card.name}.${card.thumb.split(".").pop()}`}
+                title={`下载图片：${card.name}`}
+              >
+                {meme ? (
+                  <>
+                    <div className="bcut-meme-thumb">
+                      <img src={card.thumb} alt="" loading="lazy" />
+                      <ArrowDown size={14} />
+                    </div>
+                    <div className="bcut-meme-name">{card.name}</div>
+                  </>
+                ) : (
+                  <>
+                    <img src={card.thumb} alt="" loading="lazy" />
+                    <ArrowDown size={16} />
+                    <span>{card.name}</span>
+                  </>
+                )}
+              </a>
+              <button
+                type="button"
+                className="bcut-resource-star"
+                title={action}
+                aria-label={`${action}：${card.name}`}
+                aria-pressed={saved}
+                onClick={() => toggleFavorite(card.thumb)}
+              >
+                <Star size={13} fill={saved ? "currentColor" : "none"} />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -432,7 +440,7 @@ export const BcutWorkbenchLayout: React.FC<BcutWorkbenchLayoutProps> = ({
                 )}
               {activeRail === "meme" ? (
                 <div className="bcut-panel-skin bcut-panel-meme">
-                  <MemePanel />
+                  <BcutLibraryPanel meme />
                 </div>
               ) : (
                 <ErrorBoundary name="Bcut Catalog Panel">

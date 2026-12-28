@@ -808,30 +808,6 @@
   overflow: hidden;
 }
 
-.bcut-search-box {
-  display: flex;
-  flex: 0 0 29px;
-  height: 29px;
-  align-items: center;
-  gap: 7px;
-  margin: 16px 12px 0;
-  padding: 0 10px;
-  border: 1px solid var(--bcut-workbench-line);
-  border-radius: 5px;
-  background: #0d0e13;
-  color: var(--bcut-workbench-dim);
-  font-size: 11px;
-}
-
-.bcut-search-box::before {
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--bcut-workbench-muted);
-  border-radius: 50%;
-  content: "";
-  opacity: 0.8;
-}
-
 .bcut-category-row {
   display: flex;
   flex: 0 0 auto;
@@ -872,6 +848,34 @@
   overflow-y: auto;
 }
 
+.bcut-resource {
+  position: relative;
+  min-width: 0;
+}
+
+.bcut-resource-star {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 60%);
+  color: white;
+  cursor: pointer;
+}
+
+.bcut-resource-star:is(:hover, [aria-pressed="true"]) {
+  color: #ffd35a;
+}
+
+.bcut-meme-card,
+.bcut-library-card {
+  display: block;
+}
+
 .bcut-meme-card {
   min-width: 0;
   cursor: pointer;
@@ -895,15 +899,13 @@
   object-fit: cover;
 }
 
-.bcut-meme-thumb::after {
+.bcut-meme-thumb svg {
   position: absolute;
   right: 6px;
   bottom: 5px;
-  width: 15px;
-  height: 9px;
-  border-radius: 9px;
+  border-radius: 50%;
   background: rgba(0, 0, 0, 0.7);
-  content: "";
+  color: white;
 }
 
 .bcut-meme-name {
@@ -931,7 +933,7 @@
   flex: none;
 }
 
-.bcut-library-panel .bcut-category-row {
+.bcut-library-categories .bcut-category-row {
   flex-wrap: wrap;
   max-height: 45px;
   line-height: 18px;
@@ -944,7 +946,7 @@
 
 .bcut-library-categories button { scroll-snap-align: start; }
 
-.bcut-library-panel .bcut-category-row[data-expanded="true"] {
+.bcut-library-categories .bcut-category-row[data-expanded="true"] {
   max-height: 126px;
   overflow-y: auto;
 }
