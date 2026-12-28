@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { Dialog } from "radix-ui";
+import { usePlaybackClock } from "@/hooks/usePlaybackClock";
 import { useThumbnailWorkspace } from "./useThumbnailWorkspace";
 import { ThumbnailPlatformPicker } from "./ThumbnailPlatformPicker";
 import { ThumbnailFrameScrubber } from "./ThumbnailFrameScrubber";
@@ -52,24 +54,17 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
   const [activeTab, setActiveTab] = useState<"compose" | "feed">("compose");
   const [exportFormat, setExportFormat] = useState<"png" | "jpeg">("png");
 
-  // Handle ESC key to close
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
+  const playback = usePlaybackClock();
   if (!isOpen) return null;
 
   const isPortrait =
     activeVariant.platformPreset.width < activeVariant.platformPreset.height;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 sm:p-6 select-none animate-in fade-in duration-200">
+    <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="bcut-transition-overlay" />
+        <Dialog.Content className="fixed inset-0 z-[10001] flex items-center justify-center backdrop-blur-md p-4 sm:p-6 select-none">
       <div className="relative flex flex-col w-full max-w-6xl h-[90vh] bg-neutral-950 border border-neutral-800/80 rounded-2xl shadow-2xl overflow-hidden">
         {/* Modal Top Header */}
         <div className="flex items-center justify-between px-6 py-3.5 border-b border-neutral-800/80 bg-neutral-900/50">
@@ -79,16 +74,16 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-neutral-100">
-                  Thumbnail Generator
-                </h2>
+                <Dialog.Title className="text-sm font-semibold text-neutral-100">
+                  制作封面
+                </Dialog.Title>
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-400 border border-neutral-700">
                   {project?.name || "Untitled Project"}
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-400">
-                Zero-export frame compositing • Multi-variant design • Live feed check
-              </p>
+              <Dialog.Description className="text-[11px] text-neutral-400">
+                时间线取帧 · 多版本封面 · 信息流预览
+              </Dialog.Description>
             </div>
           </div>
 
@@ -104,7 +99,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              Compose
+              编辑封面
             </button>
             <button
               type="button"
@@ -116,7 +111,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
-              Feed Preview
+              信息流预览
             </button>
           </div>
 
@@ -192,7 +187,8 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
                 {/* Timeline Scrubber Component */}
                 <div className="w-full max-w-2xl mt-4">
                   <ThumbnailFrameScrubber
-                    durationSeconds={project?.duration || 10}
+                    durationSeconds={playback.duration || project?.duration || 10}
+                    currentPlayheadSeconds={playback.time}
                     currentTimestampSeconds={activeVariant.timestampMs / 1000}
                     onSeek={setTimestamp}
                     onSyncPlayhead={syncToCurrentPlayhead}
@@ -310,6 +306,8 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
           </div>
         </div>
       </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };

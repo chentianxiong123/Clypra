@@ -1,6 +1,6 @@
 import React from "react";
 import { formatEditorTimecode } from "@/lib/media/projectThumbnail";
-import { Play, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Play, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ThumbnailFrameScrubberProps {
   durationSeconds: number;
@@ -19,6 +19,7 @@ export const ThumbnailFrameScrubber: React.FC<ThumbnailFrameScrubberProps> = ({
   currentPlayheadSeconds = 0,
   isRendering = false,
 }) => {
+  const playheadLabel = `${formatEditorTimecode(currentPlayheadSeconds)}.${String(Math.floor(currentPlayheadSeconds * 100) % 100).padStart(2, "0")}`;
   const maxDuration = Math.max(1, durationSeconds || 10);
   const clampedTime = Math.min(maxDuration, Math.max(0, currentTimestampSeconds));
 
@@ -26,13 +27,13 @@ export const ThumbnailFrameScrubber: React.FC<ThumbnailFrameScrubberProps> = ({
     <div className="flex flex-col gap-2 p-3 bg-neutral-900/60 rounded-xl border border-neutral-800">
       <div className="flex items-center justify-between">
         <label className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-          Source Frame
+          源帧
         </label>
         <div className="flex items-center gap-2">
           {isRendering && (
             <span className="text-[11px] text-amber-400 animate-pulse flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-              Rendering...
+              取帧中…
             </span>
           )}
           <span className="text-xs font-mono font-bold text-neutral-200 bg-neutral-800 px-2 py-0.5 rounded border border-neutral-700">
@@ -61,7 +62,7 @@ export const ThumbnailFrameScrubber: React.FC<ThumbnailFrameScrubberProps> = ({
             type="button"
             onClick={() => onSeek(Math.max(0, clampedTime - 1.0))}
             className="px-2 py-1 text-xs rounded bg-neutral-800 text-neutral-300 hover:bg-neutral-700 border border-neutral-700 flex items-center gap-0.5"
-            title="Step backward 1.0s"
+            title="后退 1 秒"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             1s
@@ -70,7 +71,7 @@ export const ThumbnailFrameScrubber: React.FC<ThumbnailFrameScrubberProps> = ({
             type="button"
             onClick={() => onSeek(Math.max(0, clampedTime - 0.1))}
             className="px-2 py-1 text-xs rounded bg-neutral-800 text-neutral-300 hover:bg-neutral-700 border border-neutral-700"
-            title="Step backward 1 frame (0.1s)"
+            title="后退 0.1 秒"
           >
             -0.1s
           </button>
@@ -78,7 +79,7 @@ export const ThumbnailFrameScrubber: React.FC<ThumbnailFrameScrubberProps> = ({
             type="button"
             onClick={() => onSeek(Math.min(maxDuration, clampedTime + 0.1))}
             className="px-2 py-1 text-xs rounded bg-neutral-800 text-neutral-300 hover:bg-neutral-700 border border-neutral-700"
-            title="Step forward 1 frame (0.1s)"
+            title="前进 0.1 秒"
           >
             +0.1s
           </button>
@@ -86,7 +87,7 @@ export const ThumbnailFrameScrubber: React.FC<ThumbnailFrameScrubberProps> = ({
             type="button"
             onClick={() => onSeek(Math.min(maxDuration, clampedTime + 1.0))}
             className="px-2 py-1 text-xs rounded bg-neutral-800 text-neutral-300 hover:bg-neutral-700 border border-neutral-700 flex items-center gap-0.5"
-            title="Step forward 1.0s"
+            title="前进 1 秒"
           >
             1s
             <ChevronRight className="w-3.5 h-3.5" />
@@ -97,10 +98,10 @@ export const ThumbnailFrameScrubber: React.FC<ThumbnailFrameScrubberProps> = ({
           type="button"
           onClick={onSyncPlayhead}
           className="px-2.5 py-1 text-xs rounded bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 border border-sky-500/30 flex items-center gap-1 font-medium transition-colors"
-          title={`Sync to editor playhead @ ${formatEditorTimecode(currentPlayheadSeconds)}`}
+          title={`同步到播放头 ${playheadLabel}`}
         >
           <Play className="w-3 h-3" />
-          Playhead ({formatEditorTimecode(currentPlayheadSeconds)})
+          播放头 ({playheadLabel})
         </button>
       </div>
     </div>
