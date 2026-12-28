@@ -17,6 +17,8 @@ import {
   formatEditorTimecode,
 } from "@/lib/media/projectThumbnail";
 import { platform } from "@/core/platform";
+import { useExportHistoryStore } from "@/store/exportHistoryStore";
+import { DraftBatchDialog } from "./DraftBatchDialog";
 import "./bcut-home.css";
 
 interface BcutLaunchWorkspaceProps {
@@ -75,6 +77,22 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
   onDelete,
   onToggleMenu,
 }) => {
+  const [worksOpen, setWorksOpen] = React.useState(false);
+  const [batchOpen, setBatchOpen] = React.useState(false);
+  const [revealError, setRevealError] = React.useState("");
+  const history = useExportHistoryStore((s) => s.entries);
+  // Re-exporting to the same path overwrites the file; show its newest record.
+  const works = history.filter((entry, index) => entry.outputPath &&
+    history.findIndex((item) => item.outputPath === entry.outputPath) === index);
+  const reveal = async (path: string) => {
+    setRevealError("");
+    try {
+      const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
+      await revealItemInDir(path);
+    } catch {
+      setRevealError("无法定位作品，请检查文件是否已移动或删除。");
+    }
+  };
   const emptySlots = recentProjects.length === 0 ? 1 : 0;
 
   return (
@@ -167,14 +185,50 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
 
             <div className="bcut-home-tabs">
               <div className="bcut-home-tabs-main">
-                <span className="bcut-home-tab active">草稿箱({recentProjects.length})</span>
-                <span className="bcut-home-tab">本地作品(0)</span>
+                <button type="button" className={worksOpen ? "bcut-home-tab" : "bcut-home-tab active"}
+                  aria-pressed={!worksOpen} onClick={() => setWorksOpen(false)}>
+                  草稿箱({recentProjects.length})
+                </button>
+                <button type="button" className={worksOpen ? "bcut-home-tab active" : "bcut-home-tab"}
+                  aria-pressed={worksOpen} onClick={() => setWorksOpen(true)}>
+                  本地作品({works.length})
+                </button>
               </div>
-              <div className="bcut-batch" title="批量处理">
-                批量处理
-              </div>
+              {!worksOpen && (
+                <button type="button" className="bcut-batch" title="批量处理"
+                  disabled={!recentProjects.some((p) => p.kind === "ready")}
+                  onClick={() => setBatchOpen(true)}>
+                  批量处理
+                </button>
+              )}
             </div>
+            {batchOpen && <DraftBatchDialog projects={recentProjects} onClose={() => setBatchOpen(false)} />}
 
+            {worksOpen ? (
+              <div className="bcut-drafts bcut-works">
+                {!works.length && <p>暂无导出作品</p>}
+                {revealError && <p role="alert">{revealError}</p>}
+                {works.map((work) => (
+                  <div className="bcut-work-row" key={work.id}>
+                    <Video size={18} />
+                    <div>
+                      <div className="bcut-draft-name" title={work.outputPath}>
+                        {work.outputPath.split(/[\\/]/).pop() || work.projectName}
+                      </div>
+                      <div className="bcut-draft-meta" title={work.projectName}>
+                        {work.projectName} · 导出于{formatDate(work.exportedAt)}
+                      </div>
+                    </div>
+                    {platform.isTauri() && (
+                      <button type="button" title="在文件夹中显示" aria-label="在文件夹中显示"
+                        onClick={() => reveal(work.outputPath)}>
+                        <FolderOpen size={16} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
             <div className="bcut-drafts">
               {recentProjects.map((entry, index) => {
               if (entry.kind === "unreadable") {
@@ -302,6 +356,7 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
                 </button>
               ))}
             </div>
+            )}
           </section>
         </main>
 

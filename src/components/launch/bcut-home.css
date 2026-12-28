@@ -600,3 +600,36 @@
   }
 
 }
+.bcut-home-tab, .bcut-batch, .bcut-work-row button {
+  cursor: pointer;
+}
+
+.bcut-batch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bcut-works {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  color: #a9aabb;
+  font-size: 13px;
+}
+
+.bcut-work-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.bcut-work-row .bcut-draft-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bcut-work-row button:hover { color: #ff85a7; }
