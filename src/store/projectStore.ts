@@ -109,6 +109,7 @@ interface ProjectStore {
     aspectRatio: string,
     frameRate: 24 | 30 | 60,
     initialTimeline?: {
+      duration?: number;
       tracks?: any[];
       clips?: any[];
       transitions?: TransitionTimelineItem[];
@@ -766,7 +767,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         canvasWidth: initialTimeline.canvasWidth ?? dims.width,
         canvasHeight: initialTimeline.canvasHeight ?? dims.height,
         frameRate,
-        duration: 0,
+        duration: initialTimeline.duration ?? 0,
         timelineSchemaVersion: 1,
         audioModelVersion: AUDIO_MODEL_VERSION,
         captionModelVersion: CAPTION_MODEL_VERSION,

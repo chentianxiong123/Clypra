@@ -19,6 +19,7 @@ import {
 import { platform } from "@/core/platform";
 import { useExportHistoryStore } from "@/store/exportHistoryStore";
 import { DraftBatchDialog } from "./DraftBatchDialog";
+import { CreationDialog, type CreationTool } from "./CreationDialog";
 import "./bcut-home.css";
 
 interface BcutLaunchWorkspaceProps {
@@ -78,6 +79,7 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
   onToggleMenu,
 }) => {
   const [worksOpen, setWorksOpen] = React.useState(false);
+  const [tool, setTool] = React.useState<CreationTool | null>(null);
   const [batchOpen, setBatchOpen] = React.useState(false);
   const [revealError, setRevealError] = React.useState("");
   const history = useExportHistoryStore((s) => s.entries);
@@ -108,6 +110,7 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
               type="button"
               aria-label="AI 助手"
               title="AI 助手"
+              onClick={() => setTool("AI 助手")}
               className="bcut-home-action ai"
             >
               <Sparkles size={15} />
@@ -172,11 +175,11 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
                 <span className="bcut-create-label">开始创作</span>
               </button>
               <div className="bcut-side-stack">
-                <button type="button" className="bcut-side-button" title="音色克隆">
+                <button type="button" className="bcut-side-button" title="音色克隆" onClick={() => setTool("音色克隆")}>
                   <Mic size={18} />
                   <span>音色克隆</span>
                 </button>
-                <button type="button" className="bcut-side-button" title="故事线">
+                <button type="button" className="bcut-side-button" title="故事线" onClick={() => setTool("故事线")}>
                   <MessageSquare size={18} />
                   <span>故事线</span>
                 </button>
@@ -361,6 +364,7 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
         </main>
 
         <div className="bcut-statusbar" aria-hidden="true" />
+        {tool && <CreationDialog tool={tool} onClose={() => setTool(null)} />}
       </div>
     </div>
   );
