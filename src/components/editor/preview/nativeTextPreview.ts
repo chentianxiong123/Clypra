@@ -268,7 +268,7 @@ export async function paintTextLayersToCanvas(
   canvas: HTMLCanvasElement,
   scene: EvaluatedScene,
   phase: TextRenderTracePhase = "visible-playback",
-  options: { shouldPaint?: () => boolean; videos?: ReadonlyMap<string, HTMLVideoElement> } = {},
+  options: { shouldPaint?: () => boolean; videos?: ReadonlyMap<string, HTMLVideoElement>; isolated?: boolean } = {},
 ): Promise<void> {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -297,7 +297,7 @@ export async function paintTextLayersToCanvas(
   );
 
   const activeLayerIds = new Set(textLayers.map((layer) => layer.layerId));
-  for (const layerId of browserTextAssetByLayerId.keys()) {
+  for (const layerId of options.isolated ? [] : browserTextAssetByLayerId.keys()) {
     if (!activeLayerIds.has(layerId)) {
       browserTextAssetByLayerId.delete(layerId);
       browserTextAssetKeyByLayerId.delete(layerId);
@@ -314,6 +314,11 @@ export async function paintTextLayersToCanvas(
 
   const rasterResults = await Promise.allSettled(
     textLayers.map(async (layer) => {
+      // Offscreen cover frames must not change the player's selection or last-frame caches.
+      if (options.isolated) {
+        const asset = await rasterizeTextLayerForNative(layer, { phase, rendererPath: "webview-canvas" });
+        return { layer, asset };
+      }
       const rasterKey = buildNativeTextRasterKey(layer);
       const layoutKey = buildNativeTextLayoutKey(layer);
       const previous = browserTextAssetByLayerId.get(layer.layerId);
@@ -417,6 +422,7 @@ export async function paintTextLayersToCanvas(
     if (result.status === "fulfilled") {
       textResultsByLayerId.set(result.value.layer.layerId, result.value.asset);
     } else {
+      if (options.isolated) throw result.reason;
       console.error(
         "[browser-preview] text-layer-raster-failed",
         result.reason,
@@ -494,7 +500,7 @@ export async function paintTextLayersToCanvas(
       );
       ctx.translate(presentation.pivotX, presentation.pivotY);
       ctx.rotate((layer.rotation * Math.PI) / 180);
-      setBrowserTextVisualSnapshot(layer.layerId, {
+      if (!options.isolated) setBrowserTextVisualSnapshot(layer.layerId, {
         x: presentation.layout.x,
         y: presentation.layout.y,
         displayWidth: presentation.layout.width,
@@ -597,6 +603,7 @@ export async function paintTextLayersToCanvas(
           img.src = src;
           browserImageCache.set(src, img);
         }
+        if (options.isolated) await img.decode();
         if (!img.complete) {
           await new Promise<void>((resolve) => {
             if (img!.complete) {

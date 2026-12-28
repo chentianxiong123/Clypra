@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useProjectStore } from "@/store/projectStore";
 import { useTimelineStore } from "@/store/timelineStore";
 import { PLATFORM_PRESETS } from "./platformPresets";
@@ -23,6 +23,7 @@ export function useThumbnailWorkspace() {
   const updateCreatorThumbnail = useProjectStore((s) => s.updateCreatorThumbnail);
   const removeCreatorThumbnail = useProjectStore((s) => s.removeCreatorThumbnail);
 
+  const mediaAssets = useProjectStore((s) => s.mediaAssets);
   const tracks = useTimelineStore((s) => s.tracks);
   const clips = useTimelineStore((s) => s.clips);
   const transitions = useTimelineStore((s) => s.transitions);
@@ -96,44 +97,55 @@ export function useThumbnailWorkspace() {
   const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   // Render Base Frame when timestamp changes
-  const renderRequestIdRef = useRef(0);
+  const epoch = useTimelineStore((s) => s.epoch);
+  const [frameError, setFrameError] = useState(false);
 
   const fetchBaseFrame = useCallback(
-    async (timestampSec: number) => {
+    async (timestampSec: number, signal: AbortSignal) => {
       if (!project) return;
-      const reqId = ++renderRequestIdRef.current;
-      setIsRenderingFrame(true);
 
       try {
         const canvas = await renderTimelineFrameAt({
           timestampSeconds: timestampSec,
+          epoch,
+          signal,
           project,
           tracks,
           clips,
-          mediaAssets: project.mediaAssets,
+          mediaAssets,
           transitions,
         });
 
-        if (reqId === renderRequestIdRef.current) {
+        if (!signal.aborted) {
           setBaseCanvas(canvas);
+          setFrameError(!canvas);
         }
       } catch (err) {
+        if (signal.aborted) return;
+        setFrameError(true);
         console.error("[useThumbnailWorkspace] Frame render error:", err);
       } finally {
-        if (reqId === renderRequestIdRef.current) {
+        if (!signal.aborted) {
           setIsRenderingFrame(false);
         }
       }
     },
-    [project, tracks, clips, transitions],
+    [project, tracks, clips, transitions, epoch, mediaAssets],
   );
 
   // Debounced trigger for base frame fetching
   useEffect(() => {
+    const controller = new AbortController();
+    setFrameError(false);
+    setIsRenderingFrame(true);
+    setBaseCanvas(null);
     const timer = setTimeout(() => {
-      fetchBaseFrame(activeVariant.timestampMs / 1000);
+      fetchBaseFrame(activeVariant.timestampMs / 1000, controller.signal);
     }, 60);
-    return () => clearTimeout(timer);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [activeVariant.timestampMs, fetchBaseFrame]);
 
   // Generate subject cutout canvas whenever baseCanvas changes or behindSubject layers are present
@@ -170,6 +182,10 @@ export function useThumbnailWorkspace() {
 
   // Composite Preview whenever baseCanvas, overlayLayers, platformPreset, or cutoutCanvas changes
   useEffect(() => {
+    if (!baseCanvas) {
+      setPreviewDataUrl(null);
+      return;
+    }
     const { width, height } = activeVariant.platformPreset;
     const composited = compositeThumbnailCanvas(
       baseCanvas,
@@ -182,7 +198,8 @@ export function useThumbnailWorkspace() {
       const url = composited.toDataURL("image/jpeg", 0.9);
       setPreviewDataUrl(url);
     } catch {
-      // Ignored
+      setPreviewDataUrl(null);
+      setFrameError(true);
     }
   }, [baseCanvas, activeVariant.overlayLayers, activeVariant.platformPreset, cutoutCanvas]);
 
@@ -391,6 +408,7 @@ export function useThumbnailWorkspace() {
     selectedLayerId,
     setSelectedLayerId,
     previewDataUrl,
+    frameError,
     isRenderingFrame,
     isExporting,
     exportMessage,

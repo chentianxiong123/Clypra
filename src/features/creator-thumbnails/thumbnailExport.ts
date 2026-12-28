@@ -7,6 +7,7 @@ import type {
   ThumbnailOverlayLayer,
 } from "@/types";
 import { evaluateTimelineSceneCached } from "@/core/evaluation/evaluator";
+import { paintTextLayersToCanvas } from "@/components/editor/preview/nativeTextPreview";
 import { buildNativeFrameRequest } from "@/components/editor/preview/nativeVideoPreview";
 import { isTauriRuntime, renderNativeFrame, exportCreatorThumbnail } from "@/lib/platform/tauri";
 import { segmentBodyMask, createCutoutCanvas } from "@/features/body-effects";
@@ -19,6 +20,33 @@ export interface RenderFrameOptions {
   mediaAssets?: MediaAsset[];
   transitions?: TransitionTimelineItem[];
   epoch?: number;
+  signal?: AbortSignal;
+}
+
+function seekCoverVideo(video: HTMLVideoElement, src: string, time: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const finish = (error?: Error) => {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", cancel);
+      video.onloadedmetadata = video.onloadeddata = video.onseeked = video.onerror = null;
+      if (error) reject(error);
+      else resolve();
+    };
+    const cancel = () => finish(new DOMException("取消取帧", "AbortError"));
+    const timeout = setTimeout(() => finish(new Error("视频取帧超时")), 10000);
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener("abort", cancel);
+    video.muted = true;
+    video.preload = "auto";
+    video.onloadedmetadata = () => {
+      video.currentTime = Math.max(0, Math.min(time, video.duration));
+    };
+    video.onloadeddata = video.onseeked = () => {
+      if (!video.seeking && video.readyState >= 2) finish();
+    };
+    video.onerror = () => finish(new Error("无法读取视频源"));
+    video.src = src;
+  });
 }
 
 /**
@@ -53,20 +81,25 @@ export async function renderTimelineFrameAt(
   const frameIndex = Math.max(0, Math.round(timestampSeconds * frameRate));
 
   if (!isTauriRuntime()) {
-    // Non-Tauri fallback: generate a placeholder canvas
-    const fallbackCanvas = document.createElement("canvas");
-    fallbackCanvas.width = canvasWidth;
-    fallbackCanvas.height = canvasHeight;
-    const ctx = fallbackCanvas.getContext("2d");
-    if (ctx) {
-      ctx.fillStyle = "#18181b";
-      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-      ctx.fillStyle = "#a1a1aa";
-      ctx.font = "bold 32px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(`Frame @ ${timestampSeconds.toFixed(2)}s`, canvasWidth / 2, canvasHeight / 2);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const videos = new Map<string, HTMLVideoElement>();
+    try {
+      await Promise.all(scene.visualLayers.map(async (layer) => {
+        if (layer.layerType !== "media" || layer.mediaType !== "video" || layer.opacity <= 0) return;
+        const video = document.createElement("video");
+        videos.set(layer.layerId, video);
+        await seekCoverVideo(video, layer.sourcePath, layer.sourceTime, options.signal);
+      }));
+      await paintTextLayersToCanvas(canvas, scene, "interactive-preview", { videos, isolated: true });
+      return canvas;
+    } finally {
+      for (const video of videos.values()) {
+        video.removeAttribute("src");
+        video.load();
+      }
     }
-    return fallbackCanvas;
   }
 
   const nativeRequest = buildNativeFrameRequest(

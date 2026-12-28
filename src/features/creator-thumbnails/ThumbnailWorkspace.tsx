@@ -36,6 +36,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
     selectedLayerId,
     setSelectedLayerId,
     previewDataUrl,
+    frameError,
     isRenderingFrame,
     isSegmenting,
     isExporting,
@@ -159,7 +160,9 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
                     aspectRatio: `${activeVariant.platformPreset.width} / ${activeVariant.platformPreset.height}`,
                   }}
                 >
-                  {previewDataUrl ? (
+                  {frameError ? (
+                    <p role="alert" className="p-6 text-xs text-neutral-300">无法读取源帧，请检查素材或选择其他时间</p>
+                  ) : previewDataUrl ? (
                     <img
                       src={previewDataUrl}
                       alt="Thumbnail Preview"
@@ -169,7 +172,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
                     <div className="flex flex-col items-center gap-2 p-8 text-neutral-500">
                       <Loader2 className="w-6 h-6 animate-spin text-sky-400" />
                       <span className="text-xs font-mono">
-                        Rendering high-resolution frame...
+                        正在合成封面…
                       </span>
                     </div>
                   )}
@@ -178,7 +181,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
                     <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center">
                       <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-neutral-900/90 border border-neutral-700 text-xs font-medium text-neutral-200 shadow-lg">
                         <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
-                        Rendering Frame...
+                        正在取帧…
                       </div>
                     </div>
                   )}
@@ -287,7 +290,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
             {/* Export Button */}
             <button
               type="button"
-              disabled={isExporting || !previewDataUrl}
+              disabled={isExporting || isRenderingFrame || frameError || !previewDataUrl}
               onClick={() => exportThumbnail(exportFormat, 95)}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-neutral-950 font-semibold text-xs transition-all shadow-md shadow-sky-500/20 active:scale-95"
             >
