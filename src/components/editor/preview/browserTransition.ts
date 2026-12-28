@@ -4,7 +4,7 @@ import type { EvaluatedTransition } from "@/core/evaluation/types";
 // inside the caller's per-layer save/restore, before clip-local transforms.
 export function applyBrowserTransition(
   ctx: CanvasRenderingContext2D,
-  transition: EvaluatedTransition,
+  transition: Pick<EvaluatedTransition, "renderer" | "progress"> & Partial<Pick<EvaluatedTransition, "type">>,
   incoming: boolean,
 ) {
   const { width, height } = ctx.canvas;

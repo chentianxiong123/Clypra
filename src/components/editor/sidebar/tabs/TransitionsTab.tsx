@@ -9,7 +9,7 @@ import type { TabProps } from "../types";
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useUIStore } from "@/store/uiStore";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
+import { applyBrowserTransition } from "../../preview/browserTransition";
 import { TransitionsApi } from "@/features/transitions/api/transitionsApi";
 import type { TransitionAsset } from "@/features/transitions/types";
 import { usePlaybackClock } from "@/hooks/usePlaybackClock";
@@ -40,7 +40,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "折叠翻页过渡",
-    thumbnail: "/bcut-assets/meme-oh.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "fold",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -51,7 +51,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "黑场过渡",
-    thumbnail: "/bcut-assets/meme-green-screen.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "blackout",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -62,7 +62,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "交叉淡化",
-    thumbnail: "/bcut-assets/meme-thinking.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "crossfade",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -73,7 +73,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "模糊转场",
-    thumbnail: "/bcut-assets/meme-spongebob.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "blur",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -84,7 +84,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "放射转场",
-    thumbnail: "/bcut-assets/meme-stage.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "radial",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -95,7 +95,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "推镜转场",
-    thumbnail: "/bcut-assets/meme-happy-now.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "push",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -106,7 +106,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "花式晃动转场",
-    thumbnail: "/bcut-assets/meme-oh.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "wobble",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -117,7 +117,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     type: "transition",
     category: "recommend",
     description: "推拉晃动转场",
-    thumbnail: "/bcut-assets/meme-green-screen.jpg",
+    thumbnail: "",
     preview: "",
     renderer: "pull",
     duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
@@ -226,7 +226,7 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         )}
 
         {loading && filteredTransitions.length === 0 ? (
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,80px),1fr))] gap-1.5">
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
@@ -241,7 +241,7 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
             <p className="opacity-60">换个分类试试</p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,80px),1fr))] gap-1.5">
             {filteredTransitions.map((transition) => (
               <TransitionCard key={transition.id} transition={transition} onAddToTimeline={() => onAddToTimeline?.(transition as any, "transitions")} disabled={!canApplyTransition} />
             ))}
@@ -263,6 +263,37 @@ const SkeletonCard = () => (
     </div>
   </div>
 );
+
+function TransitionSample({ renderer, playing }: { renderer: string; playing: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx) return;
+    const { width, height } = ctx.canvas;
+    let frame = 0;
+    const start = performance.now();
+    const draw = (time: number) => {
+      const phase = playing ? Math.min(1, ((time - start) % 1550) / 1100) : 0.42;
+      const progress = phase * phase * (3 - 2 * phase);
+      ctx.clearRect(0, 0, width, height);
+      for (const incoming of [false, true]) {
+        ctx.save();
+        applyBrowserTransition(ctx, { renderer, progress }, incoming);
+        ctx.fillStyle = incoming ? "#803652" : "#185667";
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = incoming ? "#ffb2c7" : "#a0efff";
+        ctx.font = "bold 82px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(incoming ? "B" : "A", width / 2, 88);
+        ctx.restore();
+      }
+      if (playing) frame = requestAnimationFrame(draw);
+    };
+    draw(start);
+    return () => cancelAnimationFrame(frame);
+  }, [renderer, playing]);
+  return <canvas ref={ref} width={240} height={120} aria-hidden="true" className="absolute inset-0 w-full h-full rounded" />;
+}
 
 const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: () => void; disabled?: boolean }> = ({ transition, onAddToTimeline, disabled = false }) => {
   const [isHovered, setIsHovered] = useState(false);
@@ -299,8 +330,8 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
 
   };
 
-  const cardContent = (
-    <div onClick={handleAddToTimeline} onMouseEnter={() => !disabled && setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className={`bcut-card-landscape w-full aspect-square bg-surface-raised/40 border border-border/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group shadow-[0_4px_16px_rgba(0,0,0,0.3)] ${disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-surface-raised/80 hover:border-accent/40 cursor-pointer"}`}>
+  return (
+    <div onClick={handleAddToTimeline} onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className={`bcut-card-landscape w-full aspect-square bg-surface-raised/40 border border-border/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group shadow-[0_4px_16px_rgba(0,0,0,0.3)] ${disabled ? "cursor-default" : "hover:bg-surface-raised/80 hover:border-accent/40 cursor-pointer"}`}>
       <button type="button" aria-pressed={saved} title={saved ? "取消收藏" : "收藏"}
         className="absolute top-1 right-1 z-20 rounded-full bg-black/60 p-1 text-white cursor-pointer"
         onClick={e => { e.stopPropagation(); toggleFavorite(transition.id); }}>
@@ -312,7 +343,9 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
         {transition.preview && !disabled && <video ref={videoRef} src={transition.preview} loop muted playsInline preload="auto" controls={false} disablePictureInPicture style={{ pointerEvents: "none" }} className={`max-w-full max-h-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] select-none transition-opacity duration-300 absolute inset-0 m-auto ${isHovered ? "opacity-100 z-10" : "opacity-0 z-0"}`} />}
 
         {/* Static Thumbnail */}
-        {!imageError ? (
+        {FALLBACK_TRANSITIONS.includes(transition) ? (
+          <TransitionSample renderer={transition.renderer} playing={isHovered} />
+        ) : !imageError ? (
           <img src={transition.thumbnail} alt={transition.name} className={`max-w-full max-h-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] select-none pointer-events-none transition-opacity duration-300 absolute inset-0 m-auto ${isHovered && !disabled && transition.preview ? "opacity-0 z-0" : "opacity-100 z-10"}`} onError={() => setImageError(true)} />
         ) : (
           <div className="flex flex-col items-center justify-center gap-1 text-text-muted">
@@ -324,7 +357,7 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
 
       {/* Footer - name + apply button, always visible */}
       <div className="flex items-center justify-between w-full mt-0.5 z-10">
-        <span className={`text-[9px] font-medium truncate max-w-[65px] ${disabled ? "text-text-muted" : "text-text-muted group-hover:text-text-primary"} transition-colors`}>{transition.name}</span>
+        <span className={`text-[11px] font-medium truncate max-w-[65px] ${disabled ? "text-text-muted" : "text-text-muted group-hover:text-text-primary"} transition-colors`}>{transition.name}</span>
         <button onClick={handleAddToTimeline} title={disabled ? "选中相邻片段或定位到剪切点" : "添加转场到时间线"} aria-label="添加转场到时间线" disabled={disabled} className={`w-4 h-4 rounded-full flex items-center justify-center transition-all border ${disabled ? "bg-surface/40 border-border/30 text-text-muted cursor-not-allowed" : "bg-accent hover:bg-accent/85 border-accent text-white cursor-pointer"}`}>
           <Plus className={`w-3 h-3 ${!disabled && "group-hover:scale-110"} transition-transform`} />
         </button>
@@ -332,17 +365,4 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
     </div>
   );
 
-  // Wrap with tooltip if disabled
-  if (disabled) {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{cardContent}</TooltipTrigger>
-        <TooltipContent side="top" className="text-xs">
-          选中两个相邻片段，或将播放头置于剪切点
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-
-  return cardContent;
 };
