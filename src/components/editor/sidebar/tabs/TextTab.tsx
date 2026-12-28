@@ -911,17 +911,16 @@ interface BcutTextEffectGridProps {
 const BcutTextEffectGrid: React.FC<BcutTextEffectGridProps> = ({
   onAddToTimeline,
 }) => {
-  // Varied "花字" text styles to mirror the real B-cut preview grid.
   const styles = [
-    { color: "#ff9f43", textShadow: "0 0 10px rgba(255,159,67,.7)" },
-    { color: "#f5f5f5", textShadow: "0 1px 2px rgba(0,0,0,.6)" },
-    { color: "#b39cff", textShadow: "0 0 10px rgba(179,156,255,.7)" },
-    { color: "#f5f5f5", textShadow: "0 1px 2px rgba(0,0,0,.6)" },
-    { color: "#ffd23f", textShadow: "0 0 10px rgba(255,210,63,.7)" },
-    { color: "#7ecbff", textShadow: "0 0 10px rgba(126,203,255,.7)" },
-    { color: "#f5f5f5", textShadow: "0 1px 2px rgba(0,0,0,.6)" },
-    { color: "#ff7a9e", textShadow: "0 0 10px rgba(255,122,158,.7)" },
-  ];
+    "#ff9f43", "#f5f5f5", "#b39cff", "#f5f5f5",
+    "#ffd23f", "#7ecbff", "#f5f5f5", "#ff7a9e",
+  ].map((color) => ({
+    color,
+    fontWeight: 600,
+    shadow: color === "#f5f5f5"
+      ? { color: "#00000099", offsetX: 0, offsetY: 1, blur: 2 }
+      : { color: color + "b3", offsetX: 0, offsetY: 0, blur: 10 },
+  }));
 
   return (
     <div className="grid grid-cols-4 gap-1.5">
@@ -930,10 +929,13 @@ const BcutTextEffectGrid: React.FC<BcutTextEffectGridProps> = ({
           key={index}
           type="button"
           className="group relative flex aspect-[3/4] items-center justify-center rounded-md border border-border/40 bg-surface-raised/40 transition-colors hover:border-accent/40 hover:bg-surface-raised/80 cursor-pointer"
-          onClick={() => onAddToTimeline?.({ name: "Text", text: "花字" }, "text")}
+          onClick={() => onAddToTimeline?.({ name: "Text", text: "花字", ...style }, "text")}
           aria-label={`花字效果 ${index + 1}`}
         >
-          <span className="text-sm font-semibold" style={style}>花字</span>
+          <span className="text-sm font-semibold" style={{
+            color: style.color,
+            textShadow: `0 ${style.shadow.offsetY}px ${style.shadow.blur}px ${style.shadow.color}`,
+          }}>花字</span>
           <span className="absolute right-1.5 bottom-1.5 grid h-4 w-4 place-items-center rounded-full bg-surface/60 text-text-muted group-hover:text-accent">
             <Download size={9} />
           </span>
