@@ -114,6 +114,7 @@ import { warmBackgroundWorkersAndCachesAtIdle } from "@/services/idleWarmup";
 import type { SmartOverlayClip } from "@/types/smartOverlay";
 import { KaraokeCaptions } from "@/components/captions/KaraokeCaptions";
 import { paintTextLayersToCanvas } from "./nativeTextPreview";
+import { timelineHover } from "./timelineHover";
 import { useCaptionStore } from "@/store/captionStore";
 import type { EvaluatedScene } from "@/core/evaluation/types";
 import { makeBodyMaskCacheKey, segmentBodyMask } from "@/features/body-effects";
@@ -1115,7 +1116,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
         const state = renderStateRef.current;
         const frameRate = state.project?.frameRate ?? 30;
         const renderTime = getFrameStartTime(
-          state.clock.getState().time,
+          timelineHover(state.clock).renderTime,
           frameRate,
         );
         const scene = evaluateTimelineSceneCached(
@@ -1140,6 +1141,11 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
             video.playsInline = true;
             video.onloadeddata = video.onseeked = schedule;
             video.src = layer.sourcePath;
+            // loadeddata can precede the first frame drawable by Canvas2D.
+            const id = layer.layerId;
+            video.requestVideoFrameCallback?.(() => {
+              if (!disposed && videos.get(id) === video) schedule();
+            });
             videos.set(layer.layerId, video);
           }
           const playing = state.clock.state === "playing";
@@ -1194,9 +1200,11 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
     };
 
     const unsubscribe = clock.subscribe(() => schedule());
+    const unsubscribeHover = timelineHover(clock).subscribe(schedule);
     schedule();
     return () => {
       disposed = true;
+      unsubscribeHover();
       unsubscribe();
       videos.forEach(releaseVideo);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
@@ -3124,7 +3132,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
 
       try {
         const state = renderStateRef.current;
-        const timeToRender = state.clock.time;
+        const timeToRender = timelineHover(state.clock).renderTime;
         const playbackState = state.clock.state;
         const isPlaying = playbackState === "playing";
         // Task 3: Detect first RAF after transition to playing.
@@ -3956,7 +3964,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
             visibleRequestGeneration === targetGeneration ||
             (!isPlaying && nativeDisplayedFrameRef.current === null);
           const currentFrameIndex = getFrameIndexAtTime(
-            current.clock.time,
+            timelineHover(current.clock).renderTime,
             frameRate,
           );
           const matches =
@@ -5266,7 +5274,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
           latest.tracks !== lastRenderedTracks ||
           latest.transitions !== lastRenderedTransitions ||
           latest.project !== lastRenderedProject ||
-          getFrameIndexAtTime(latest.clock.time, latest.clock.frameRate) !==
+          getFrameIndexAtTime(timelineHover(latest.clock).renderTime, latest.clock.frameRate) !==
             lastRenderedFrameIndex;
         if (hasPendingVisualChange) {
           // always schedule via requestAnimationFrame (scheduleNextFrame).
@@ -5317,6 +5325,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
       },
     );
 
+    const unsubscribeHover = timelineHover(clock).subscribe(scheduleNextFrame);
     let lastSubscriberClockState: "playing" | "paused" | "stopped" =
       clock.state;
     const unsubscribeClock = clock.subscribe((newClockState) => {
@@ -5421,6 +5430,7 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
       if (unlistenMaskEviction) unlistenMaskEviction();
       if (unlistenRasterEviction) unlistenRasterEviction();
       unsubscribeClock();
+      unsubscribeHover();
       unsubscribeSeekIntent?.();
       unsubscribeTransformGeometry();
       unsubscribeTransformEnd();
