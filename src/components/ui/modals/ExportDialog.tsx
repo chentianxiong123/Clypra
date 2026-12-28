@@ -5,9 +5,8 @@
  *   Configure → Exporting → Complete → Error
  *
  * Features:
- * - Two-column layout: preset card sidebar + config/progress panel
+ * - Two-column settings and a compact export status dialog
  * - Visual preset cards with resolution badges and quality tier icons
- * - Animated SVG circular progress ring during export
  * - Project summary with live store data
  * - Estimated file size calculation
  * - FFmpeg availability detection
@@ -26,11 +25,9 @@ import {
   Monitor,
   HardDrive,
   FolderOpen,
-  RotateCcw,
   X,
   Pencil,
   Check,
-  XCircle,
   Download,
   CheckCircle2,
   Cloud,
@@ -52,8 +49,8 @@ import type {
 } from "@/lib/export/exportPreflight";
 
 // Import extracted components
-import { ProgressRing } from "../primitives/ProgressRing";
-import { SuccessCheck } from "../primitives/SuccessCheck";
+import { Dialog } from "radix-ui";
+import "./bcut-transition.css";
 import {
   ExportPresetCard,
   type ExportPreset,
@@ -184,7 +181,6 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
 
   const isMountedRef = useRef(true);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const exportAbortRef = useRef(false);
 
   // FIX (BUG-C2): Stores the live cancel function provided by exportVideo() once the
   // FFmpeg session is started. Calling it kills the backend process and stops the
@@ -265,7 +261,6 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
       setBlockedEffects([]);
       setBlockedImageAssets([]);
       setBlockedAudioAssets([]);
-      exportAbortRef.current = false;
       setIsEditingName(false);
       setEditNameValue("");
       setIsRenaming(false);
@@ -434,7 +429,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         },
         (progressInfo) => {
           setProgress({
-            progress: progressInfo.progress,
+            progress: progressInfo.progress / 100,
             status: progressInfo.status,
           });
         },
@@ -492,14 +487,13 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     safeSetError(null);
     safeSetResult(null);
     safeSetProgress(null);
-    exportAbortRef.current = false;
     cancelExportFnRef.current = null; // clear any stale cancel fn from previous export
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
     try {
-      // 1. Analyze the native zero-copy path only in Tauri. 浏览…r and mobile
+      // 1. Analyze the native zero-copy path only in Tauri. Browser and mobile
       // exports must use their platform-specific compatibility path; invoking a
       // Tauri IPC command there would turn a valid export into a false failure.
       if (platform.isTauri()) {
@@ -530,7 +524,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
           );
           const nativeResult = await runNativeTimelineExport(eligibility.plan, {
             signal: controller.signal,
-            onProgress: (p) =>
+            onProgress: (p) => {
+              if (controller.signal.aborted) return;
               safeSetProgress({
                 currentFrame: p.currentFrame,
                 totalFrames: p.totalFrames,
@@ -538,13 +533,14 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 fps: p.fps,
                 rtf: p.rtf,
                 etaSeconds: p.etaSeconds,
-              }),
+              });
+            },
             onSessionReady: (cancel) => {
-              cancelExportFnRef.current = cancel;
+              if (!controller.signal.aborted) cancelExportFnRef.current = cancel;
             },
           });
 
-          if (!isMountedRef.current) return;
+          if (!isMountedRef.current || controller.signal.aborted) return;
 
           if (!nativeResult.cancelled) {
             const completedResult = {
@@ -592,15 +588,17 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         signal: controller.signal,
         forceExportWithBaseTypography: forceWithBaseTypography,
         directGpuPipe: platform.isTauri(),
-        onProgress: (p) => safeSetProgress(p),
+        onProgress: (p) => {
+          if (!controller.signal.aborted) safeSetProgress(p);
+        },
         // FIX (BUG-C2): Receive the live cancel function as soon as FFmpeg starts.
         // Storing it in a ref lets handleCancelExport call it at any time.
         onSessionReady: (cancel) => {
-          cancelExportFnRef.current = cancel;
+          if (!controller.signal.aborted) cancelExportFnRef.current = cancel;
         },
       });
 
-      if (!isMountedRef.current) return;
+      if (!isMountedRef.current || controller.signal.aborted) return;
 
       if (!exportResult.cancelled) {
         const completedResult = {
@@ -613,17 +611,12 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         safeSetResult(completedResult);
         recordCompletedExport(completedResult);
         safeSetPhase("complete");
-        if (exportResult.degradedTextEffects && exportResult.degradedTextEffects.length > 0) {
-          toast.warning("Video exported with base typography fallback for uncached effects.");
-        } else {
-          toast.success("Video exported successfully!");
-        }
       } else {
         safeSetPhase("configure");
-        toast.info("Export cancelled");
+        toast.info("已取消导出");
       }
     } catch (err: any) {
-      if (!isMountedRef.current) return;
+      if (!isMountedRef.current || controller.signal.aborted) return;
       if (err?.name === "ExportBlockedError" || err?.missingEffects) {
         setBlockedEffects(err.missingEffects || []);
         setBlockedImageAssets(err.missingImageAssets || []);
@@ -631,13 +624,14 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         safeSetPhase("blocked-missing-effects");
         return;
       }
-      const msg = err instanceof Error ? err.message : "Export failed";
+      const msg = err instanceof Error ? err.message : "导出失败";
       safeSetError(msg);
       safeSetPhase("error");
-      toast.error(`Export failed: ${msg}`);
     } finally {
-      abortControllerRef.current = null;
-      cancelExportFnRef.current = null;
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        cancelExportFnRef.current = null;
+      }
     }
   }, [
     outputPath,
@@ -661,18 +655,16 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
   // FIX (BUG-C2): Actually cancel the backend FFmpeg session and stop the frame loop.
   // Previously this only reset the UI; FFmpeg kept running and writing output.
   const handleCancelExport = useCallback(async () => {
-    exportAbortRef.current = true;
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
-    if (cancelExportFnRef.current) {
-      await cancelExportFnRef.current().catch(() => {});
-      cancelExportFnRef.current = null;
-    }
+    const cancel = cancelExportFnRef.current;
+    cancelExportFnRef.current = null;
+    if (cancel) await cancel().catch(() => {});
     safeSetPhase("configure");
     safeSetProgress(null);
-    toast.info("Export cancelled");
+    toast.info("已取消导出");
   }, [safeSetPhase, safeSetProgress]);
 
   // ─── Reveal in Finder ──────────────────────────────────────────────
@@ -683,7 +675,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
       await revealItemInDir(outputPath);
     } catch (err) {
       console.error("[ExportDialog] Reveal in finder failed:", err);
-      toast.error("Failed to reveal export folder");
+      toast.error("无法打开导出文件夹");
     }
   }, [outputPath]);
 
@@ -710,10 +702,192 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     sequenceDuration > 0 &&
     phase === "configure";
 
+  if (phase !== "configure") {
+    const busy = phase === "exporting";
+    const blocked = phase === "blocked-missing-effects";
+    const missingMedia =
+      blockedImageAssets.length > 0 || blockedAudioAssets.length > 0;
+    const percent = Math.round((progress?.progress ?? 0) * 100);
+    const title = {
+      exporting: "正在导出视频",
+      complete: "导出完成",
+      error: "导出失败",
+      "blocked-missing-effects": missingMedia ? "缺少媒体文件" : "缺少文字特效",
+    }[phase];
+    return (
+      <Dialog.Root
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open && !busy) onClose();
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="bcut-transition-overlay" />
+          <Dialog.Content
+            className="bcut-transition bcut-export-status"
+            onPointerDownOutside={(event) => event.preventDefault()}
+          >
+            <Dialog.Title>
+              {busy ? (
+                <Film size={16} />
+              ) : phase === "complete" ? (
+                <CheckCircle2 size={16} />
+              ) : (
+                <AlertCircle size={16} />
+              )}
+              {title}
+              {busy && <span>{percent}%</span>}
+            </Dialog.Title>
+            <Dialog.Description>{project?.name}</Dialog.Description>
+            {busy && (
+              <>
+                <progress aria-label="导出进度" value={percent} max={100} />
+                {progress?.status && <p>{progress.status}</p>}
+                <dl>
+                  {progress?.currentFrame !== undefined &&
+                    progress.totalFrames !== undefined && (
+                      <>
+                        <dt>已渲染帧</dt>
+                        <dd>
+                          {progress.currentFrame} / {progress.totalFrames}
+                        </dd>
+                      </>
+                    )}
+                  {progress?.fps !== undefined && (
+                    <>
+                      <dt>渲染速度</dt>
+                      <dd>
+                        {progress.fps.toFixed(1)} 帧/秒
+                        {progress.rtf !== undefined &&
+                          " · " + progress.rtf.toFixed(2) + " 倍速"}
+                      </dd>
+                    </>
+                  )}
+                  {progress?.etaSeconds !== undefined && (
+                    <>
+                      <dt>预计剩余</dt>
+                      <dd>{formatTime(progress.etaSeconds)}</dd>
+                    </>
+                  )}
+                </dl>
+                <footer>
+                  <button onClick={handleCancelExport}>取消导出</button>
+                </footer>
+              </>
+            )}
+            {phase === "complete" && result && (
+              <>
+                <dl>
+                  <dt>保存位置</dt>
+                  <dd>{result.outputPath || outputPath}</dd>
+                  <dt>已渲染帧</dt>
+                  <dd>{result.totalFrames} 帧</dd>
+                  {result.totalTimeMs > 0 && (
+                    <>
+                      <dt>渲染耗时</dt>
+                      <dd>{formatMs(result.totalTimeMs)}</dd>
+                    </>
+                  )}
+                  {result.avgTimePerFrameMs > 0 && (
+                    <>
+                      <dt>平均速度</dt>
+                      <dd>
+                        {(1000 / result.avgTimePerFrameMs).toFixed(1)} 帧/秒
+                      </dd>
+                    </>
+                  )}
+                </dl>
+                {!!result.degradedTextEffects?.length && (
+                  <>
+                    <p>以下特效未缓存，已使用基础排版并记入导出历史：</p>
+                    <ul>
+                      {result.degradedTextEffects.map((item) => (
+                        <li key={item.clipId + item.styleId}>
+                          {item.clipName || item.clipId} · {item.styleId}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <footer>
+                  {!platform.isCapacitor() && (
+                    <button onClick={handleRevealInFinder}>
+                      在文件夹中显示
+                    </button>
+                  )}
+                  <button onClick={handleExportAnother}>再次导出</button>
+                  <button className="primary" onClick={onClose}>
+                    完成
+                  </button>
+                </footer>
+              </>
+            )}
+            {phase === "error" && (
+              <>
+                <p role="alert">{error || "视频渲染或编码失败"}</p>
+                <footer>
+                  <button onClick={onClose}>关闭</button>
+                  <button
+                    className="primary"
+                    onClick={() => safeSetPhase("configure")}
+                  >
+                    返回导出设置
+                  </button>
+                </footer>
+              </>
+            )}
+            {blocked && (
+              <>
+                <p>
+                  {missingMedia
+                    ? "请先恢复缺失的素材，再重新导出。"
+                    : "请恢复以下特效，或改用基础排版导出。"}
+                </p>
+                <ul>
+                  {blockedEffects.map((item) => (
+                    <li key={item.clipId + item.styleId}>
+                      {item.clipName} · 文字特效：{item.styleId}
+                    </li>
+                  ))}
+                  {blockedImageAssets.map((item) => (
+                    <li key={item.clipId + item.assetId}>
+                      {item.clipName} · 图片：{item.assetId}
+                    </li>
+                  ))}
+                  {blockedAudioAssets.map((item) => (
+                    <li key={item.clipId + item.assetId}>
+                      {item.clipName} · 音频：{item.assetId}
+                    </li>
+                  ))}
+                </ul>
+                <footer>
+                  <button onClick={() => safeSetPhase("configure")}>
+                    返回设置
+                  </button>
+                  {!missingMedia && blockedEffects.length > 0 && (
+                    <button onClick={() => handleExport(true)}>
+                      使用基础排版导出
+                    </button>
+                  )}
+                  <button
+                    className="primary"
+                    onClick={() => handleExport(false)}
+                  >
+                    重试
+                  </button>
+                </footer>
+              </>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    );
+  }
+
   return (
     <Modal
       isOpen={isOpen}
-      onClose={phase === "exporting" ? () => {} : onClose}
+      onClose={onClose}
       title={t("export.video")}
       size="lg"
     >
@@ -737,7 +911,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 presetKey={key}
                 config={dynamicConfig}
                 selected={preset === key}
-                disabled={phase === "exporting"}
+                disabled={false}
                 onSelect={() => setPreset(key)}
               />
             );
@@ -996,7 +1170,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                           </div>
                           <div className="mt-1 text-text-muted">
                             {entry.degradedTextEffects.length > 0
-                              ? `基础排版回退 (${entry.degradedTextEffects.length} effect${entry.degradedTextEffects.length === 1 ? "" : "s"})`
+                              ? `已使用基础排版（${entry.degradedTextEffects.length} 个特效）`
                               : `${entry.totalFrames.toLocaleString()} 帧`}
                           </div>
                         </div>
@@ -1077,310 +1251,6 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
             </>
           )}
 
-          {/* ═══ PHASE: Exporting ═══ */}
-          {phase === "exporting" && (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 space-y-6">
-              <ProgressRing progress={progress?.progress || 0} />
-
-              <div className="w-full max-w-[320px] text-center space-y-3">
-                <h3 className="text-[15px] font-semibold text-text-primary tracking-tight">
-                  Exporting Video…
-                </h3>
-
-                {progress && (
-                  <div className="space-y-2">
-                    {progress.status && (
-                      <p className="text-[12px] font-medium text-accent animate-pulse mb-2">
-                        {progress.status}
-                      </p>
-                    )}
-                    {progress.currentFrame !== undefined &&
-                    progress.totalFrames !== undefined ? (
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 p-3 rounded-lg border border-white/6 bg-white/1 text-[11px]">
-                        <div className="text-left text-text-muted">帧</div>
-                        <div className="text-right font-medium text-text-primary tabular-nums">
-                          {progress.currentFrame} / {progress.totalFrames}
-                        </div>
-
-                        {progress.fps !== undefined && (
-                          <>
-                            <div className="text-left text-text-muted">
-                              Speed
-                            </div>
-                            <div className="text-right font-medium text-text-primary tabular-nums">
-                              {progress.fps.toFixed(1)} fps
-                              {progress.rtf !== undefined ? (
-                                <span className="text-text-muted text-[10px] ml-1.5 font-normal">
-                                  ({progress.rtf.toFixed(2)}x RTF)
-                                </span>
-                              ) : null}
-                            </div>
-                          </>
-                        )}
-
-                        {progress.etaSeconds !== undefined && (
-                          <>
-                            <div className="text-left text-text-muted">
-                              Time Remaining
-                            </div>
-                            <div className="text-right font-medium text-text-primary tabular-nums">
-                              {formatTime(progress.etaSeconds)}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                )}
-
-                {/* FIX (BUG-3): Cancel button during export */}
-                <div className="pt-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleCancelExport}
-                    className="text-[11px] gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  >
-                    <XCircle className="w-3.5 h-3.5" />
-                    Cancel Export
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ═══ PHASE: Complete ═══ */}
-          {phase === "complete" && (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 space-y-6 overflow-y-auto">
-              <SuccessCheck />
-
-              <div className="w-full max-w-[360px] text-center space-y-4">
-                <div>
-                  <h3 className="text-[16px] font-bold text-text-primary tracking-tight">
-                    {t("export.complete")}
-                  </h3>
-                  <p className="text-[12px] text-text-muted mt-1 leading-relaxed">
-                    Your video has been successfully generated and saved to your
-                    device.
-                  </p>
-                </div>
-
-                {result && (
-                  <div className="p-3 rounded-lg border border-white/6 bg-white/1 text-[11px] space-y-1.5 text-left">
-                    {result.totalTimeMs > 0 && (
-                      <div className="flex justify-between">
-                        <span className="text-text-muted">
-                          Total Render Time
-                        </span>
-                        <span className="font-medium text-text-primary">
-                          {formatMs(result.totalTimeMs)}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">已渲染帧</span>
-                      <span className="font-medium text-text-primary">
-                        {result.totalFrames} 帧
-                      </span>
-                    </div>
-                    {result.avgTimePerFrameMs > 0 && (
-                      <div className="flex justify-between">
-                        <span className="text-text-muted">平均速度</span>
-                        <span className="font-medium text-text-primary">
-                          {(1000 / result.avgTimePerFrameMs).toFixed(1)} fps (
-                          {result.avgTimePerFrameMs.toFixed(1)}ms/f)
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">
-                        {platform.isCapacitor() ? "Shared File" : "Saved Path"}
-                      </span>
-                      <span
-                        className="font-medium text-accent truncate max-w-[220px]"
-                        title={
-                          platform.isCapacitor()
-                            ? result.outputPath?.split("/").pop()
-                            : outputPath
-                        }
-                      >
-                        {platform.isCapacitor()
-                          ? result.outputPath?.split("/").pop()
-                          : displayPath}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {result?.degradedTextEffects && result.degradedTextEffects.length > 0 && (
-                  <div className="w-full max-w-[360px] rounded-lg border border-amber-500/25 bg-amber-500/8 p-3 text-left text-[11px]">
-                    <div className="font-semibold text-amber-400">
-                      Export completed with base typography fallback
-                    </div>
-                    <p className="mt-1 text-text-muted leading-relaxed">
-                      The following uncached text effects were rendered with their base typography. This result was recorded in export history.
-                    </p>
-                    <div className="mt-2 space-y-1 text-text-primary">
-                      {result.degradedTextEffects.map((effect) => (
-                        <div key={`${effect.clipId}-${effect.styleId}`} className="flex justify-between gap-3">
-                          <span className="truncate">{effect.clipName || effect.clipId}</span>
-                          <span className="font-mono text-[10px] text-amber-300 shrink-0">{effect.styleId}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-center gap-2 pt-2">
-                  {!platform.isCapacitor() && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleRevealInFinder}
-                      className="text-[11px]"
-                    >
-                      Reveal in Finder
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleExportAnother}
-                    className="text-[11px] gap-1.5"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Export Another
-                  </Button>
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onClick={onClose}
-                    className="text-[11px]"
-                  >
-                    Done
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ═══ PHASE: Error ═══ */}
-          {phase === "error" && (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 space-y-5">
-              <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
-                <AlertCircle className="w-8 h-8" />
-              </div>
-
-              <div className="w-full max-w-[320px] text-center space-y-4">
-                <div>
-                  <h3 className="text-[15px] font-bold text-text-primary tracking-tight">
-                    {t("export.failed")}
-                  </h3>
-                  <p className="text-[11px] text-text-muted mt-1 leading-relaxed">
-                    An error occurred during the rendering and encoding process.
-                  </p>
-                </div>
-
-                {error && (
-                  <div className="p-3 rounded-lg border border-destructive/20 bg-destructive/5 text-destructive text-[11px] text-left leading-normal font-mono break-all max-h-[120px] overflow-y-auto scrollbar-thin">
-                    {error}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-center gap-2 pt-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleExportAnother}
-                    className="text-[11px]"
-                  >
-                    {t("common.actions.tryAgain")}
-                  </Button>
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onClick={onClose}
-                    className="text-[11px]"
-                  >
-                    {t("common.actions.close")}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ═══ PHASE: Blocked - Missing Dependencies ═══ */}
-          {phase === "blocked-missing-effects" && (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 space-y-5 overflow-y-auto">
-              <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500">
-                <AlertCircle className="w-8 h-8" />
-              </div>
-
-              <div className="w-full max-w-[420px] text-center space-y-4">
-                <div>
-                  <h3 className="text-[15px] font-bold text-text-primary tracking-tight">
-                    Export Blocked: Missing Dependencies
-                  </h3>
-                  <p className="text-[11px] text-text-muted mt-1 leading-relaxed">
-                    Clypra prevents silent visual degradation and missing image content.
-                    {blockedImageAssets.length > 0 || blockedAudioAssets.length > 0
-                      ? " Restore the missing media assets below before exporting; media cannot be force-exported."
-                      : " Restore the dependencies below before exporting, or explicitly force-export with base typography."}
-                  </p>
-                </div>
-
-                <div className="p-3 rounded-lg border border-amber-500/20 bg-amber-500/5 text-[11px] text-left space-y-2 max-h-[140px] overflow-y-auto scrollbar-thin">
-                  {blockedEffects.map((item, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-text-primary">
-                      <span className="font-medium truncate max-w-[200px]">"{item.clipName}"</span>
-                      <span className="text-amber-400 font-mono text-[10px]">style: {item.styleId}</span>
-                    </div>
-                  ))}
-                  {blockedImageAssets.map((item) => (
-                    <div key={`${item.clipId}-${item.assetId}`} className="flex justify-between items-center text-text-primary">
-                      <span className="font-medium truncate max-w-[200px]">"{item.clipName}"</span>
-                      <span className="text-amber-400 font-mono text-[10px]">image: {item.assetId}</span>
-                    </div>
-                  ))}
-                  {blockedAudioAssets.map((item) => (
-                    <div key={`${item.clipId}-${item.assetId}`} className="flex justify-between items-center text-text-primary">
-                      <span className="font-medium truncate max-w-[200px]">"{item.clipName}"</span>
-                      <span className="text-amber-400 font-mono text-[10px]">audio: {item.assetId}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex flex-col gap-2 pt-2">
-                  <Button
-                    variant="default"
-                    size="sm"
-                    onClick={() => safeSetPhase("configure")}
-                    className="text-[11px] w-full"
-                  >
-                    Cancel Export (Recommended)
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleExport(false)}
-                    className="text-[11px] w-full"
-                  >
-                    {blockedImageAssets.length > 0 || blockedAudioAssets.length > 0 ? "Retry Export" : "Retry Connection"}
-                  </Button>
-                  {blockedEffects.length > 0 && blockedImageAssets.length === 0 && blockedAudioAssets.length === 0 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleExport(true)}
-                      className="text-[11px] text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 w-full"
-                    >
-                      Force Export with Base Typography
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </Modal>

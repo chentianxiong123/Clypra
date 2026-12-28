@@ -6,6 +6,7 @@
 }
 
 .bcut-transition {
+  --clypra-interaction-focus: #ff719a;
   position: fixed;
   z-index: 10001;
   top: 50%;
@@ -80,10 +81,48 @@
   background: #e04e7c;
   color: white;
 }
+.bcut-transition button:focus-visible {
+  outline: 1px solid var(--clypra-interaction-focus);
+  box-shadow: none;
+}
 .bcut-transition button:enabled:hover {
   filter: brightness(1.14);
 }
 .bcut-transition button:disabled {
   opacity: 0.55;
   cursor: wait;
+}
+
+.bcut-export-status {
+  width: min(390px, 92vw);
+  scrollbar-width: thin;
+  scrollbar-color: #525361 transparent;
+}
+.bcut-export-status dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 18px;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.bcut-export-status dt {
+  color: #afb1bf;
+}
+.bcut-export-status dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.bcut-export-status ul,
+.bcut-export-status [role="alert"] {
+  max-height: 30vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  user-select: text;
+  margin-top: 12px;
+  color: #ffd094;
+  scrollbar-width: thin;
+}
+.bcut-export-status li {
+  padding-block: 3px;
 }
