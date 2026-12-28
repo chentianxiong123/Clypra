@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Clip, Track } from "@/types";
 import type { Gap } from "@/types/gap";
-import { TimelineTrimCommand } from "../TimelineTrimCommand";
+import { finishMainTrackEdit, TimelineTrimCommand } from "../TimelineTrimCommand";
 
 const track: Track = {
   id: "track-1",
@@ -31,6 +31,25 @@ const clip = (id: string, startTime: number, duration: number): Clip => ({
 });
 
 describe("TimelineTrimCommand", () => {
+  it("moves magnetic neighbors and linked captions once, even with a ripple preview", () => {
+    const title = { ...track, id: "title" };
+    const before = [clip("first", 0, 5), clip("next", 5, 5),
+      { ...clip("caption", 6, 1), trackId: title.id }];
+    const edited = clip("first", 0, 3);
+    const state = { clips: [edited, ...before.slice(1)], tracks: [track, title],
+      mainVideoTrackId: track.id, gaps: [], epoch: 1 };
+    for (const magnet of [false, true]) {
+      for (const linked of [false, true]) {
+        const result = finishMainTrackEdit(before, state, edited, { magnet, linked });
+        expect(result.clips.map(c => c.startTime)).toEqual([0, magnet ? 3 : 5, magnet && linked ? 4 : 6]);
+      }
+    }
+    const ripple = { ...state, clips: [edited, clip("next", 3, 5), before[2]] };
+    const result = finishMainTrackEdit(before, ripple, edited, { magnet: true, linked: true });
+    expect(result.clips.map(c => c.startTime)).toEqual([0, 3, 4]);
+    const cmd = new TimelineTrimCommand(before, result.clips, [], result.gaps);
+    expect(cmd.invert().apply(cmd.apply(state)).clips).toEqual(before);
+  });
   it("restores a standard trim as one atomic undo/redo operation", () => {
     const beforeClips = [clip("first", 0, 10), clip("second", 10, 5)];
     const afterClips = [

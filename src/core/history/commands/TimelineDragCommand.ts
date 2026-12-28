@@ -82,7 +82,7 @@ function cloneClipSnapshot(clip: Clip): Clip {
   return JSON.parse(JSON.stringify(clip)) as Clip;
 }
 
-function syncGapsForTracks(state: TimelineDragState, afterClips: Clip[], afterTracks: Track[], trackIds: Set<string>): Gap[] {
+export function syncGapsForTracks(state: Pick<TimelineDragState, "gaps">, afterClips: Clip[], afterTracks: Track[], trackIds: Set<string>): Gap[] {
   const processed = new Set(afterTracks.filter((track) => trackIds.has(track.id)).map((track) => track.id));
   let nextGaps = state.gaps.filter((gap) => !trackIds.has(gap.trackId));
 
@@ -228,8 +228,8 @@ export function buildTimelineDragResult(input: BuildTimelineDragResultInput): Ti
 
   let afterClips = applyClipUpdates(state.clips, updates);
   const resolvedPrimaryBefore = resolvePrimaryVideoTrackId(state.tracks, state.mainVideoTrackId);
-  if (input.tools?.linked && resolvedPrimaryBefore && sourceTrackIds.size === 1 &&
-      sourceTrackIds.has(resolvedPrimaryBefore) && targetTrackId === resolvedPrimaryBefore) {
+  if (input.tools?.linked && resolvedPrimaryBefore &&
+      (sourceTrackIds.has(resolvedPrimaryBefore) || targetTrackId === resolvedPrimaryBefore)) {
     const moves = followMainTrack(state.clips, afterClips, afterTracks, state.gaps, resolvedPrimaryBefore);
     afterClips = afterClips.map(c => {
       const startTime = moves.get(c.id);

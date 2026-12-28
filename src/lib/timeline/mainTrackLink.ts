@@ -6,6 +6,7 @@ export interface MainTrackOptions { magnet: boolean; linked: boolean }
 // Reject the whole secondary row if a move would overlap another clip or a protected gap.
 export function followMainTrack(before: Clip[], after: Clip[], tracks: Track[], gaps: Gap[], mainId: string) {
   const current = new Map(after.map(c => [c.id, c]));
+  const original = new Map(before.map(c => [c.id, c]));
   const anchors = before.filter(c => c.trackId === mainId);
   const moves = new Map<string, number>();
   for (const track of tracks) {
@@ -13,6 +14,9 @@ export function followMainTrack(before: Clip[], after: Clip[], tracks: Track[], 
     const row = after.filter(c => c.trackId === track.id);
     const barriers = gaps.filter(g => g.trackId === track.id && g.protected);
     const proposed = row.map(c => {
+      // A manually relocated clip is a collision barrier, not a follower.
+      const previous = original.get(c.id);
+      if (previous?.trackId !== c.trackId || previous.startTime !== c.startTime) return c;
       const anchor = anchors.find(a => c.startTime >= a.startTime && c.startTime < a.startTime + a.duration);
       const next = anchor && current.get(anchor.id);
       if (!anchor || next?.trackId !== mainId) return c;

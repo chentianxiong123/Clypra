@@ -48,6 +48,24 @@ const drag = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("TimelineDragCommand", () => {
+  it("follows surviving anchors when a main clip leaves, without moving the dropped clip twice", () => {
+    const middle = clip("middle", "source", 2, 2);
+    const state = {
+      tracks: [track("source"), track("title", "text")],
+      clips: [clip("first", "source", 0, 2), middle, clip("last", "source", 4, 2),
+        clip("caption", "title", 4.5, 1)],
+      gaps: [], mainVideoTrackId: "source", epoch: 0,
+    };
+    const cmd = buildTimelineDragCommand({ state, clip: middle, trackType: "video",
+      tools: { magnet: true, linked: true }, snapEnabled: false,
+      currentTime: 0, pixelsPerSecond: 100, drag: drag() })!;
+    const result = cmd.apply(state);
+    const start = (id: string) => result.clips.find(c => c.id === id)?.startTime;
+    expect(start("last")).toBe(2);
+    expect(start("caption")).toBe(2.5);
+    expect(start("middle")).toBe(4);
+    expect(cmd.invert().apply(result).clips).toEqual(state.clips);
+  });
   it("keeps main magnet independent of edge snapping", () => {
     const input = {
       region: { type: "after-last" as const, leftClipId: "first", startTime: 2 },

@@ -15,7 +15,7 @@ import { AudioEnvelopeEditor } from "./AudioEnvelopeEditor";
 import { InlineKeyframeLane } from "./InlineKeyframeLane";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useHistoryStore } from "@/store/historyStore";
-import { TimelineTrimCommand } from "@/core/history/commands/TimelineTrimCommand";
+import { finishMainTrackEdit, TimelineTrimCommand } from "@/core/history/commands/TimelineTrimCommand";
 import { MoveClipCommand } from "@/core/history/commands/MoveClipCommand";
 import { EditingActions } from "@/core/interactions/EditingActions";
 import {
@@ -187,7 +187,7 @@ const ClipInner: React.FC<ClipProps> = ({
   const hasAudio = clipHasAudio(clip, mediaAsset);
   const isVideo = clip.kind === "video" || mediaAsset?.type === "video";
   const clipMetaRowHeightPx = 20;
-  const { rows } = useTrackDisplay();
+  const { rows, tools } = useTrackDisplay();
   const waveformPercent = rows[clip.trackId]?.waveformPercent;
   const clipAudioRowHeightPx = isVideo && waveformPercent !== undefined
     ? Math.max(8, Math.round(trackHeightPx * waveformPercent / 100))
@@ -747,20 +747,23 @@ const ClipInner: React.FC<ClipProps> = ({
         beforeClip.trimIn !== afterClip.trimIn ||
         beforeClip.trimOut !== afterClip.trimOut;
       if (clipsChanged) {
+        const result = afterClip && tools
+          ? finishMainTrackEdit(initialResizeStart.beforeClips, afterResize, afterClip, tools)
+          : afterResize;
         useHistoryStore
           .getState()
           .execute(
             new TimelineTrimCommand(
               initialResizeStart.beforeClips,
-              afterResize.clips,
+              result.clips,
               initialResizeStart.beforeGaps,
-              afterResize.gaps,
+              result.gaps,
             ),
           );
         // Record trim telemetry — count affected clips as the number that
         // actually changed between before/after snapshots.
         const trimmedCount = initialResizeStart.beforeClips.filter((bc) => {
-          const ac = afterResize.clips.find((c) => c.id === bc.id);
+          const ac = result.clips.find((c) => c.id === bc.id);
           return (
             ac &&
             (bc.startTime !== ac.startTime ||
@@ -829,6 +832,7 @@ const ClipInner: React.FC<ClipProps> = ({
     updateClip,
     rippleEditEnabled,
     rippleTrimClip,
+    tools,
     snapEnabled,
     setSnapGuides,
     clearSnapGuides,
