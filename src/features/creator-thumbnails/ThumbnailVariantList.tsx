@@ -38,16 +38,16 @@ export const ThumbnailVariantList: React.FC<ThumbnailVariantListProps> = ({
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <label className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-          Variants ({variants.length})
+          封面方案 ({variants.length})
         </label>
         <button
           type="button"
           onClick={() => onCreateVariant()}
           className="px-2 py-1 text-xs rounded bg-neutral-800 text-neutral-200 hover:bg-neutral-700 border border-neutral-700 flex items-center gap-1 transition-colors"
-          title="Create a new thumbnail variant"
+          title="新建封面方案"
         >
           <Plus className="w-3.5 h-3.5 text-sky-400" />
-          New Variant
+          新建方案
         </button>
       </div>
 
@@ -107,7 +107,7 @@ export const ThumbnailVariantList: React.FC<ThumbnailVariantListProps> = ({
                   type="button"
                   onClick={() => startRename(variant)}
                   className="p-1 hover:text-neutral-200 text-neutral-500 rounded"
-                  title="Rename variant"
+                  title="重命名方案"
                 >
                   <Edit2 className="w-3 h-3" />
                 </button>
@@ -116,7 +116,7 @@ export const ThumbnailVariantList: React.FC<ThumbnailVariantListProps> = ({
                     type="button"
                     onClick={() => onDeleteVariant(variant.id)}
                     className="p-1 hover:text-red-400 text-neutral-500 rounded"
-                    title="Delete variant"
+                    title="删除方案"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>

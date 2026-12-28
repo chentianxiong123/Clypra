@@ -42,14 +42,14 @@ export function useThumbnailWorkspace() {
     const initialSeek = computeThumbnailSeekTime(project?.duration || 10);
     return {
       id: generateId("thumb"),
-      label: "YouTube Thumbnail",
+      label: "封面 1",
       timestampMs: Math.round(initialSeek * 1000),
       platformPreset: PLATFORM_PRESETS[0],
       overlayLayers: [
         {
           id: generateId("overlay"),
           kind: "text",
-          text: project?.name?.toUpperCase() || "WATCH THIS",
+          text: project?.name?.toUpperCase() || "视频标题",
           fontFamily: "Impact, Inter, system-ui",
           fontSize: 72,
           fontWeight: "900",
@@ -255,7 +255,7 @@ export function useThumbnailWorkspace() {
       const newLayer: ThumbnailOverlayLayer = {
         id: generateId("overlay"),
         kind,
-        text: kind === "badge" ? "TOP SECRET" : "NEW TEXT",
+        text: kind === "badge" ? "标签" : "新文字",
         fontFamily: "Impact, Inter, system-ui",
         fontSize: Math.round(activeVariant.platformPreset.height * 0.08),
         fontWeight: "bold",
@@ -312,7 +312,7 @@ export function useThumbnailWorkspace() {
     (label?: string, preset?: ThumbnailPlatformPreset) => {
       const newThumb: CreatorThumbnail = {
         id: generateId("thumb"),
-        label: label || `Variant ${String.fromCharCode(65 + existingThumbnails.length)}`,
+        label: label || `封面 ${Math.max(1, existingThumbnails.length) + 1}`,
         timestampMs: activeVariant.timestampMs,
         platformPreset: preset || activeVariant.platformPreset,
         overlayLayers: activeVariant.overlayLayers.map((l) => ({
@@ -322,6 +322,7 @@ export function useThumbnailWorkspace() {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
+      if (!existingThumbnails.length) addCreatorThumbnail(activeVariant);
       addCreatorThumbnail(newThumb);
       setActiveVariantId(newThumb.id);
       setActiveVariant(newThumb);
@@ -351,7 +352,7 @@ export function useThumbnailWorkspace() {
       try {
         let effectiveCutout = cutoutCanvas;
         if (hasBehindSubject && !effectiveCutout && baseCanvas) {
-          setExportMessage("Isolating foreground subject...");
+          setExportMessage("正在分离前景主体…");
           effectiveCutout = await generateThumbnailCutout(baseCanvas, {
             time: activeVariant.timestampMs / 1000,
           });
@@ -375,7 +376,7 @@ export function useThumbnailWorkspace() {
         );
 
         if (savedPath) {
-          setExportMessage(`Saved to ${savedPath}`);
+          setExportMessage(`已保存到 ${savedPath}`);
           // Also update exportedDataUrl cache on variant
           try {
             const dataUrl = composited.toDataURL("image/jpeg", 0.85);
@@ -386,7 +387,7 @@ export function useThumbnailWorkspace() {
         }
       } catch (err: any) {
         console.error("[useThumbnailWorkspace] Export failed:", err);
-        setExportMessage(`Export failed: ${err?.message || String(err)}`);
+        setExportMessage(`导出失败：${err?.message || String(err)}`);
       } finally {
         setIsExporting(false);
       }
@@ -398,7 +399,12 @@ export function useThumbnailWorkspace() {
     project,
     activeVariant,
     variants: existingThumbnails.length > 0 ? existingThumbnails : [activeVariant],
-    activeVariantId,
+    activeVariantId: activeVariantId || activeVariant.id,
+    updateVariant: (id: string, patch: Partial<CreatorThumbnail>) => {
+      const updatedAt = Date.now();
+      if (id === activeVariant.id) persistVariant({ ...activeVariant, ...patch, updatedAt });
+      else updateCreatorThumbnail(id, { ...patch, updatedAt });
+    },
     isSegmenting,
     setActiveVariantId: (id: string) => {
       setActiveVariantId(id);

@@ -17,7 +17,7 @@ const FONTS = [
   { label: "Anton", value: "Anton, sans-serif" },
   { label: "Montserrat", value: "Montserrat, sans-serif" },
   { label: "Oswald", value: "Oswald, sans-serif" },
-  { label: "System UI", value: "system-ui, sans-serif" },
+  { label: "系统字体", value: "system-ui, sans-serif" },
 ];
 
 export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
@@ -35,7 +35,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
       {/* Header & Layer Add Actions */}
       <div className="flex items-center justify-between">
         <label className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-          Overlay Layers ({layers.length})
+          叠加图层 ({layers.length})
         </label>
         <div className="flex items-center gap-1.5">
           <button
@@ -44,7 +44,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
             className="px-2 py-1 text-xs rounded bg-neutral-800 text-neutral-200 hover:bg-neutral-700 border border-neutral-700 flex items-center gap-1 transition-colors"
           >
             <Type className="w-3.5 h-3.5 text-sky-400" />
-            + Text
+            + 文字
           </button>
           <button
             type="button"
@@ -52,7 +52,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
             className="px-2 py-1 text-xs rounded bg-neutral-800 text-neutral-200 hover:bg-neutral-700 border border-neutral-700 flex items-center gap-1 transition-colors"
           >
             <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
-            + Badge
+            + 标签
           </button>
         </div>
       </div>
@@ -73,7 +73,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
                 }`}
               >
                 <span className="truncate max-w-[120px]">
-                  {layer.text || `Layer ${idx + 1}`}
+                  {layer.text || `图层 ${idx + 1}`}
                 </span>
                 <button
                   type="button"
@@ -82,7 +82,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
                     onRemoveLayer(layer.id);
                   }}
                   className="hover:text-red-400 p-0.5 rounded"
-                  title="Remove layer"
+                  title="删除图层"
                 >
                   <Trash2 className="w-3 h-3" />
                 </button>
@@ -97,25 +97,25 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
         <div className="flex flex-col gap-3 p-3 bg-neutral-900/70 rounded-xl border border-neutral-800">
           {/* Text Input */}
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium text-neutral-400">Content</span>
+            <span className="text-[11px] font-medium text-neutral-400">文字内容</span>
             <input
               type="text"
               value={selectedLayer.text}
               onChange={(e) => onUpdateLayer(selectedLayer.id, { text: e.target.value })}
-              placeholder="Headline text..."
+              placeholder="输入标题"
               className="w-full px-2.5 py-1.5 text-xs bg-neutral-800 border border-neutral-700 rounded-lg text-neutral-100 focus:outline-none focus:border-sky-500 font-bold"
             />
           </div>
 
-          {/* Depth Placement: Behind Person vs In Front */}
+          {/* Depth Placement: 人物后方 vs 前景 */}
           <div className="flex items-center justify-between p-2 rounded-lg bg-neutral-800/70 border border-neutral-700 select-none">
             <div className="flex items-center gap-2">
               <div className={`p-1 rounded ${selectedLayer.behindSubject ? "bg-purple-500/20 text-purple-400" : "bg-neutral-700 text-neutral-400"}`}>
                 <User className="w-3.5 h-3.5" />
               </div>
               <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-neutral-200">Behind Subject</span>
-                <span className="text-[9px] text-neutral-400">Place layer behind AI subject cutout</span>
+                <span className="text-[11px] font-semibold text-neutral-200">主体后方</span>
+                <span className="text-[9px] text-neutral-400">使用智能抠图分离主体</span>
               </div>
             </div>
             <button
@@ -127,14 +127,14 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
                   : "bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-300"
               }`}
             >
-              {selectedLayer.behindSubject ? "Behind Person" : "In Front"}
+              {selectedLayer.behindSubject ? "人物后方" : "前景"}
             </button>
           </div>
 
-          {/* Typography: Font & Alignment */}
+          {/* Typography: Font & 对齐方式 */}
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium text-neutral-400">Font Family</span>
+              <span className="text-[11px] font-medium text-neutral-400">字体</span>
               <select
                 value={selectedLayer.fontFamily}
                 onChange={(e) => onUpdateLayer(selectedLayer.id, { fontFamily: e.target.value })}
@@ -149,7 +149,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium text-neutral-400">Alignment</span>
+              <span className="text-[11px] font-medium text-neutral-400">对齐方式</span>
               <div className="flex items-center gap-1 bg-neutral-800 p-0.5 rounded-lg border border-neutral-700">
                 {(["left", "center", "right"] as const).map((align) => (
                   <button
@@ -174,7 +174,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
           {/* Colors: Text, Stroke & Background */}
           <div className="grid grid-cols-3 gap-2">
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium text-neutral-400">Text Color</span>
+              <span className="text-[11px] font-medium text-neutral-400">文字颜色</span>
               <div className="flex items-center gap-1.5 bg-neutral-800 p-1 rounded-lg border border-neutral-700">
                 <input
                   type="color"
@@ -189,7 +189,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium text-neutral-400">Stroke Color</span>
+              <span className="text-[11px] font-medium text-neutral-400">描边颜色</span>
               <div className="flex items-center gap-1.5 bg-neutral-800 p-1 rounded-lg border border-neutral-700">
                 <input
                   type="color"
@@ -198,13 +198,13 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
                   className="w-5 h-5 rounded cursor-pointer bg-transparent border-0"
                 />
                 <span className="text-[10px] font-mono text-neutral-300 truncate">
-                  {selectedLayer.outlineColor || "None"}
+                  {selectedLayer.outlineColor || "无"}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="text-[11px] font-medium text-neutral-400">Badge Bg</span>
+              <span className="text-[11px] font-medium text-neutral-400">标签底色</span>
               <div className="flex items-center gap-1.5 bg-neutral-800 p-1 rounded-lg border border-neutral-700">
                 <input
                   type="color"
@@ -218,17 +218,17 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
                   className="w-5 h-5 rounded cursor-pointer bg-transparent border-0"
                 />
                 <span className="text-[10px] font-mono text-neutral-300 truncate">
-                  {selectedLayer.backgroundColor ? "Set" : "None"}
+                  {selectedLayer.backgroundColor ? "已设置" : "无"}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Size & Stroke Width Sliders */}
+          {/* Size & 描边宽度 Sliders */}
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Font Size</span>
+                <span>字号</span>
                 <span className="font-mono">{selectedLayer.fontSize || 60}px</span>
               </div>
               <input
@@ -245,7 +245,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
 
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Stroke Width</span>
+                <span>描边宽度</span>
                 <span className="font-mono">{selectedLayer.outlineWidth ?? 0}px</span>
               </div>
               <input
@@ -265,7 +265,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Position X</span>
+                <span>水平位置</span>
                 <span className="font-mono">{Math.round(selectedLayer.x * 100)}%</span>
               </div>
               <input
@@ -283,7 +283,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
 
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Position Y</span>
+                <span>垂直位置</span>
                 <span className="font-mono">{Math.round(selectedLayer.y * 100)}%</span>
               </div>
               <input
@@ -304,7 +304,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Rotation</span>
+                <span>旋转</span>
                 <span className="font-mono">{selectedLayer.rotation ?? 0}°</span>
               </div>
               <input
@@ -321,7 +321,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
 
             <div className="flex flex-col gap-1">
               <div className="flex justify-between text-[11px] text-neutral-400">
-                <span>Opacity</span>
+                <span>不透明度</span>
                 <span className="font-mono">
                   {Math.round((selectedLayer.opacity ?? 1) * 100)}%
                 </span>
@@ -342,7 +342,7 @@ export const ThumbnailOverlayEditor: React.FC<ThumbnailOverlayEditorProps> = ({
         </div>
       ) : (
         <div className="p-4 rounded-xl border border-dashed border-neutral-800 text-center text-xs text-neutral-500">
-          No overlay layer selected. Click "+ Text" or select a layer to edit.
+          未选择图层
         </div>
       )}
     </div>

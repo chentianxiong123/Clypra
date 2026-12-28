@@ -52,6 +52,7 @@
 
 .bcut-home-actions {
   position: absolute;
+  z-index: 1;
   top: 6.587%;
   right: 3.106%;
   display: flex;

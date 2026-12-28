@@ -103,51 +103,11 @@ const MEME_CARDS = [
   { name: "你现在开心了吧", thumb: "/bcut-assets/meme-happy-now.jpg", tags: ["搞笑","无奈","不屑"] },
 ];
 
-const MEME_CATEGORIES = ["我的收藏", "热门", "搞笑", "快乐", "恼怒", "悲伤", "迷惑", "无奈", "不屑"];
-
-const LIBRARY_CATEGORIES = [
-  "我的收藏",
-  "热门",
-  "UP必备",
-  "一键三连",
-  "热梗",
-  "动漫",
-  "英雄联盟",
-  "节日氛围",
-  "背景",
-  "影视",
-  "片头片尾",
-  "校园",
-  "绿幕",
-  "原神",
-  "王者荣耀",
-  "游戏",
-  "鬼畜",
-  "夏日",
-  "动物圈",
-  "自然",
-  "娱乐",
-  "知识",
-  "人文空镜",
-  "足球盛宴",
-  "图片库",
-  "假日",
-  "运动",
-  "配音专辑",
-  "歌曲MV",
-  "同心抗疫",
-  "虚拟UP主",
-  "学院素材",
-  "秋日",
-  "冬日",
-  "春日",
-];
-
 const LIBRARY_CARDS = [
   {
     name: "黑场（黑色背景）",
     thumb: "/bcut-assets/black.png",
-    tags: ["背景", "UP必备"],
+    tags: ["背景", "UP必备", "热门"],
   },
   {
     name: "白场（白色背景）",
@@ -161,22 +121,26 @@ const LIBRARY_CARDS = [
   },
   ...MEME_CARDS.map((card) => ({
     ...card,
-    tags: card.name.includes("绿幕") ? ["绿幕", "热梗"] : ["热梗"],
+    tags: card.name.includes("绿幕") ? ["绿幕", "热梗", "热门"] : [...card.tags, "热梗"],
   })),
 ];
 
 const BcutLibraryPanel = ({ meme = false }: { meme?: boolean }) => {
   const favorites = useFavoritesStore((s) => s.favorites);
   const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
-  const categories = meme ? MEME_CATEGORIES : LIBRARY_CATEGORIES;
+  const catalog = meme ? MEME_CARDS : LIBRARY_CARDS;
+  const categories = Array.from(new Set([
+    "我的收藏", "热门", ...catalog.flatMap((card) => card.tags),
+    ...(meme ? [] : ["图片库"]),
+  ]));
   const [query, setQuery] = React.useState("");
   const [activeCategory, setActiveCategory] = React.useState(meme ? "搞笑" : "热门");
   const [expanded, setExpanded] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
-  const cards = (meme ? MEME_CARDS : LIBRARY_CARDS).filter(
+  const cards = catalog.filter(
     (card) =>
       ((activeCategory === "我的收藏" && favorites.includes(card.thumb)) ||
-        activeCategory === "热门" ||
+        (activeCategory === "热门" && (meme || !!normalizedQuery)) ||
         activeCategory === "图片库" ||
         card.tags.includes(activeCategory)) &&
       [card.name, ...card.tags].some((text) =>

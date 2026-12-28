@@ -160,6 +160,7 @@ export interface Project {
 }
 
 export type ThumbnailPlatformPresetKind =
+  | "bilibili"
   | "youtube"
   | "shorts"
   | "tiktok"

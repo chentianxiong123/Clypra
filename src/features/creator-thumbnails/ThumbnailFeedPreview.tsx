@@ -8,7 +8,7 @@ interface ThumbnailFeedPreviewProps {
 
 export const ThumbnailFeedPreview: React.FC<ThumbnailFeedPreviewProps> = ({
   previewDataUrl,
-  videoTitle = "My Incredible Video",
+  videoTitle = "我的视频",
   isPortrait = false,
 }) => {
   if (!previewDataUrl) return null;
@@ -17,18 +17,18 @@ export const ThumbnailFeedPreview: React.FC<ThumbnailFeedPreviewProps> = ({
     <div className="flex flex-col gap-4 p-4 bg-neutral-950/80 rounded-xl border border-neutral-800">
       <div className="flex items-center justify-between">
         <label className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-          Feed Legibility Simulation
+          信息流预览
         </label>
         <span className="text-[11px] text-neutral-400">
-          Verify text readable at small scale
+          缩略图可读性
         </span>
       </div>
 
       <div className="flex flex-wrap gap-6 items-start">
-        {/* Desktop / Large Feed Preview (320px) */}
+        {/* Desktop / Large 推荐页预览 (320px) */}
         <div className="flex flex-col gap-2">
           <span className="text-[11px] font-mono text-neutral-400">
-            Feed View (320px)
+            推荐页 (320px)
           </span>
           <div
             className="flex flex-col gap-2 p-2 rounded-xl bg-neutral-900 border border-neutral-800 shadow-md"
@@ -42,7 +42,7 @@ export const ThumbnailFeedPreview: React.FC<ThumbnailFeedPreviewProps> = ({
             >
               <img
                 src={previewDataUrl}
-                alt="Feed Preview"
+                alt="推荐页预览"
                 className="w-full h-full object-cover"
               />
               <span className="absolute bottom-1 right-1 px-1 py-0.2 bg-black/80 text-[10px] font-mono text-white rounded">
@@ -56,17 +56,17 @@ export const ThumbnailFeedPreview: React.FC<ThumbnailFeedPreviewProps> = ({
                   {videoTitle}
                 </span>
                 <span className="text-[10px] text-neutral-400 leading-tight mt-0.5">
-                  Clypra Studio • 142K views
+                  Clypra Studio
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Sidebar / Mobile Feed Preview (168px) */}
+        {/* 侧栏 / 移动端 推荐页预览 (168px) */}
         <div className="flex flex-col gap-2">
           <span className="text-[11px] font-mono text-neutral-400">
-            Sidebar / Mobile (168px)
+            侧栏 / 移动端 (168px)
           </span>
           <div
             className="flex gap-2 p-2 rounded-xl bg-neutral-900 border border-neutral-800 shadow-md"
@@ -81,7 +81,7 @@ export const ThumbnailFeedPreview: React.FC<ThumbnailFeedPreviewProps> = ({
             >
               <img
                 src={previewDataUrl}
-                alt="Sidebar Preview"
+                alt="侧栏预览"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -90,16 +90,16 @@ export const ThumbnailFeedPreview: React.FC<ThumbnailFeedPreviewProps> = ({
                 {videoTitle}
               </span>
               <span className="text-[9px] text-neutral-400 mt-1">
-                48K views
+                视频预览
               </span>
             </div>
           </div>
         </div>
 
-        {/* Micro / Compact Preview (120px) */}
+        {/* Micro / 紧凑模式 Preview (120px) */}
         <div className="flex flex-col gap-2">
           <span className="text-[11px] font-mono text-neutral-400">
-            Compact (120px)
+            紧凑模式 (120px)
           </span>
           <div
             className="overflow-hidden rounded-md border border-neutral-800 shadow-sm"
@@ -110,7 +110,7 @@ export const ThumbnailFeedPreview: React.FC<ThumbnailFeedPreviewProps> = ({
           >
             <img
               src={previewDataUrl}
-              alt="Micro Preview"
+              alt="小图预览"
               className="w-full h-full object-cover"
             />
           </div>

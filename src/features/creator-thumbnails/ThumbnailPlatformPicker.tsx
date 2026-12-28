@@ -14,7 +14,7 @@ export const ThumbnailPlatformPicker: React.FC<ThumbnailPlatformPickerProps> = (
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-        Platform & Dimensions
+        平台与尺寸
       </label>
       <div className="grid grid-cols-2 gap-2">
         {PLATFORM_PRESETS.map((preset) => {

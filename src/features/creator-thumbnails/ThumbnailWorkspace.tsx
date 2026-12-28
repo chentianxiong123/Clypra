@@ -48,6 +48,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
     updateOverlayLayer,
     removeOverlayLayer,
     createNewVariant,
+    updateVariant,
     deleteCurrentVariant,
     exportThumbnail,
   } = useThumbnailWorkspace();
@@ -79,7 +80,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
                   制作封面
                 </Dialog.Title>
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-400 border border-neutral-700">
-                  {project?.name || "Untitled Project"}
+                  {project?.name || "未命名草稿"}
                 </span>
               </div>
               <Dialog.Description className="text-[11px] text-neutral-400">
@@ -142,13 +143,13 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
                   {activeVariant.overlayLayers.some((l) => l.behindSubject) && (
                     <span className="text-[11px] font-medium flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-purple-950/80 text-purple-300 border border-purple-800/80 backdrop-blur-sm shadow-sm">
                       <Sparkles className="w-3 h-3 text-purple-400" />
-                      Subject Cutout
+                      主体抠图
                     </span>
                   )}
                   {isSegmenting && (
                     <span className="text-[11px] font-medium flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-950/80 text-sky-300 border border-sky-800/80 backdrop-blur-sm shadow-sm animate-pulse">
                       <Loader2 className="w-3 h-3 animate-spin text-sky-400" />
-                      Segmenting...
+                      抠图中…
                     </span>
                   )}
                 </div>
@@ -165,7 +166,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
                   ) : previewDataUrl ? (
                     <img
                       src={previewDataUrl}
-                      alt="Thumbnail Preview"
+                      alt="封面预览"
                       className="w-full h-full object-contain pointer-events-none"
                     />
                   ) : (
@@ -203,7 +204,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
               <div className="flex-1 flex flex-col items-center justify-start p-4">
                 <ThumbnailFeedPreview
                   previewDataUrl={previewDataUrl}
-                  videoTitle={project?.name || "My New Video"}
+                  videoTitle={project?.name || "我的视频"}
                   isPortrait={isPortrait}
                 />
               </div>
@@ -219,12 +220,7 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
               onSelectVariant={setActiveVariantId}
               onCreateVariant={createNewVariant}
               onDeleteVariant={deleteCurrentVariant}
-              onUpdateVariant={(id, patch) => {
-                const found = variants.find((v) => v.id === id);
-                if (found) {
-                  useThumbnailWorkspace;
-                }
-              }}
+              onUpdateVariant={updateVariant}
             />
 
             <hr className="border-neutral-800" />
@@ -297,12 +293,12 @@ export const ThumbnailWorkspace: React.FC<ThumbnailWorkspaceProps> = ({
               {isExporting ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Exporting...
+                  导出中…
                 </>
               ) : (
                 <>
                   <Download className="w-3.5 h-3.5" />
-                  Export Thumbnail ({exportFormat.toUpperCase()})
+                  导出封面 ({exportFormat.toUpperCase()})
                 </>
               )}
             </button>

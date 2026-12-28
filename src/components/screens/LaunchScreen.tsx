@@ -198,7 +198,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
         console.error("[LaunchScreen] Camera/microphone setup failed:", err);
         setPreviewError(
           err?.message ||
-            "Could not access camera or microphone. Check System Preferences → Privacy.",
+            "无法访问摄像头或麦克风，请检查系统隐私权限。",
         );
       }
     };
@@ -276,7 +276,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
             `[LaunchScreen] Recording stopped externally: ${reason}`,
             error,
           );
-          setRecordingError(error || "Recording stopped unexpectedly");
+          setRecordingError(error || "录制意外中止");
         },
       );
 
@@ -310,7 +310,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
     } catch (err: any) {
       console.error("[LaunchScreen] Start recording failed:", err);
       setPreviewError(
-        `Failed to start recording: ${err?.message || err || "Check permissions."}`,
+        `无法开始录制：${err?.message || err || "请检查录制权限。"}`,
       );
       setPreviewKey((k) => k + 1); // Restart preview on cancel
     }
@@ -403,10 +403,10 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    if (diffDays === 0) return "Today";
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays} days ago`;
-    return date.toLocaleDateString("en-US", {
+    if (diffDays === 0) return "今天";
+    if (diffDays === 1) return "昨天";
+    if (diffDays < 7) return `${diffDays} 天前`;
+    return date.toLocaleDateString("zh-CN", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -434,7 +434,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
       <Modal
         isOpen={!!projectToRename}
         onClose={() => setProjectToRename(null)}
-        title="Rename Project"
+        title="重命名草稿"
       >
         <div className="p-5 space-y-4">
           <div>
@@ -447,7 +447,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
               }}
               autoFocus
               className="w-full px-3 py-2 rounded-lg bg-bg border border-border text-sm text-text-primary focus:outline-none focus:border-accent transition-colors"
-              placeholder="Project name"
+              placeholder="草稿名称"
             />
             <div className="flex justify-end mt-1">
               <span
@@ -463,7 +463,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
               onClick={() => setProjectToRename(null)}
               disabled={isRenaming}
             >
-              Cancel
+              取消
             </Button>
             <Button
               variant="default"
@@ -474,7 +474,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                 countGraphemes(renameValue) > MAX_PROJECT_NAME_LENGTH
               }
             >
-              {isRenaming ? "Renaming..." : "Rename"}
+              {isRenaming ? "正在重命名…" : "重命名"}
             </Button>
           </div>
         </div>
@@ -484,16 +484,15 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
       <Modal
         isOpen={!!projectToDelete}
         onClose={() => setProjectToDelete(null)}
-        title="Delete Project"
+        title="删除草稿"
       >
         <div className="p-5 space-y-4">
           <p className="text-sm text-text-primary">
-            Are you sure you want to delete{" "}
-            <strong>{projectToDelete?.name}</strong>?
+            确认删除草稿
+            <strong>{projectToDelete?.name}</strong>？
           </p>
           <p className="text-xs text-text-muted">
-            This action cannot be undone. All project data will be permanently
-            deleted.
+            草稿数据将被永久删除，无法撤销。
           </p>
 
           <div className="flex gap-3 justify-end pt-2">
@@ -503,7 +502,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
               onClick={() => setProjectToDelete(null)}
               disabled={isDeleting}
             >
-              Cancel
+              取消
             </Button>
             <Button
               variant="default"
@@ -511,7 +510,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
               disabled={isDeleting}
               className="bg-danger hover:bg-danger/80 cursor-pointer"
             >
-              {isDeleting ? "Deleting..." : "Delete"}
+              {isDeleting ? "正在删除…" : "删除"}
             </Button>
           </div>
         </div>
@@ -533,7 +532,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                 <span className="flex items-center justify-center w-7 h-7 rounded-full bg-red-500/15 border border-red-500/30">
                   <Video className="w-3.5 h-3.5 text-red-400" />
                 </span>
-                Record Screen & Camera
+                录制屏幕与摄像头
               </h3>
               <button
                 onClick={closeRecordModal}
@@ -552,10 +551,10 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                   <div className="flex flex-col items-center justify-center text-slate-500 gap-2">
                     <span className="text-4xl">🖥️</span>
                     <span className="text-xs font-semibold text-slate-400">
-                      Screen Capture Enabled
+                      已开启屏幕录制
                     </span>
                     <span className="text-[10px] text-slate-500">
-                      System picker will prompt when recording starts
+                      开始录制时将由系统提示选择录制范围
                     </span>
                   </div>
                 </div>
@@ -585,7 +584,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                 <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 gap-2">
                   <span className="text-3xl">🎙️</span>
                   <span className="text-xs font-medium">
-                    Recording Audio Only
+                    仅录制音频
                   </span>
                 </div>
               )}
@@ -627,11 +626,11 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                 [
                   {
                     key: "screen" as const,
-                    label: "Capture Screen",
+                    label: "录制屏幕",
                     icon: "🖥️",
                   },
-                  { key: "webcam" as const, label: "Camera", icon: "📷" },
-                  { key: "audio" as const, label: "Microphone", icon: "🎙️" },
+                  { key: "webcam" as const, label: "摄像头", icon: "📷" },
+                  { key: "audio" as const, label: "麦克风", icon: "🎙️" },
                 ] as const
               ).map(({ key, label, icon }) => (
                 <label
@@ -664,11 +663,11 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
               ))}
             </div>
 
-            {/* Screen Capture Source selector */}
+            {/* 屏幕录制来源 selector */}
             {recordOptions.screen && !isRecording && (
               <div className="flex flex-col gap-2 p-3 rounded-xl bg-white/4 border border-white/8 text-slate-300">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Screen Capture Source
+                  屏幕录制来源
                 </div>
                 <select
                   value={recordOptions.screenType}
@@ -681,7 +680,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                   className="w-full bg-surface-app border border-text-primary/10 rounded-lg px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent/40 cursor-pointer"
                 >
                   <option value="any">
-                    Standard System Picker (Let me choose)
+                    录制时选择
                   </option>
                   <option value="entire">优先整个显示器</option>
                   <option value="window">优先应用程序窗口</option>
@@ -694,7 +693,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
               <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-white/4 border border-white/8 text-slate-300">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Resolution
+                    分辨率
                   </span>
                   <div className="grid grid-cols-3 gap-1 bg-surface-app p-1 rounded-lg border border-text-primary/10">
                     {(["720p", "1080p", "4k"] as const).map((res) => (
@@ -721,7 +720,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
 
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Frame Rate
+                    帧率
                   </span>
                   <div className="grid grid-cols-2 gap-1 bg-surface-app p-1 rounded-lg border border-text-primary/10">
                     {([30, 60] as const).map((fps) => (
@@ -749,10 +748,10 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
             {recordOptions.audio && !isRecording && (
               <div className="flex flex-col gap-2 p-3 rounded-xl bg-white/4 border border-white/8 text-slate-300">
                 <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  <span>Microphone Source</span>
+                  <span>麦克风来源</span>
                   {audioDevices.length > 0 && (
                     <span className="text-emerald-400 font-bold flex items-center gap-1.5 animate-pulse">
-                      ● Live Testing
+                      ● 实时检测
                     </span>
                   )}
                 </div>
@@ -774,7 +773,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                     {/* Live Meter */}
                     <div className="flex items-center gap-3">
                       <span className="text-[11px] text-slate-400 font-medium">
-                        Input level:
+                        输入音量：
                       </span>
                       <div className="flex-1 h-2 rounded-full bg-surface-app overflow-hidden flex items-center p-0.5 border border-text-primary/5">
                         <div
@@ -791,7 +790,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                   </div>
                 ) : (
                   <p className="text-xs text-slate-400">
-                    No microphone devices found.
+                    未检测到麦克风
                   </p>
                 )}
               </div>
@@ -809,18 +808,17 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
                 className="w-full py-3.5 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-colors shadow-lg shadow-red-900/30 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-red-600"
               >
                 <span className="w-2.5 h-2.5 rounded-full bg-white" />
-                Start Capture
+                开始录制
               </button>
               {!recordOptions.screen &&
               !recordOptions.webcam &&
               !recordOptions.audio ? (
                 <p className="text-center text-xs text-amber-400/80 mt-3">
-                  Enable at least one source to start recording.
+                  请至少开启一种录制来源
                 </p>
               ) : (
                 <p className="text-center text-xs text-slate-500 mt-3">
-                  The recording will automatically open as a new project in the
-                  editor.
+                  录制完成后将自动新建草稿并打开编辑器。
                 </p>
               )}
             </div>
@@ -832,7 +830,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
       <CameraRecordingModal
         onRecordingComplete={(filePath, aspectRatio) => {
           const { defaultFrameRate } = useSettingsStore.getState();
-          onProjectCreate("Camera Recording", aspectRatio, defaultFrameRate, [
+          onProjectCreate("摄像头录制", aspectRatio, defaultFrameRate, [
             filePath,
           ]);
         }}
