@@ -3,6 +3,7 @@ import type {
   EvaluatedTextLayer,
   EvaluatedMediaLayer,
 } from "@/core/evaluation/types";
+import type { getNativeColorGrade } from "./nativeVideoPreview";
 import { resolveTextTemplateArtifact } from "@clypra-studio/engine";
 import {
   effectBleed,
@@ -264,6 +265,34 @@ export function _clearBrowserImageCache(): void {
   browserImageCache.clear();
 }
 
+function drawMediaLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: EvaluatedMediaLayer,
+  source: CanvasImageSource,
+  resolveGrade?: typeof getNativeColorGrade,
+) {
+  if (resolveGrade && (layer.filter || layer.adjustments || layer.colorGrade)) {
+    const grade = resolveGrade(layer.adjustments, layer.colorGrade, layer.filter, []);
+    if (grade) {
+      // Canvas filters approximate the native color pipeline for browser previews.
+      const light = 2 ** grade.exposure * Math.max(0, 1 + grade.brightness);
+      ctx.filter = [
+        `brightness(${light})`, `contrast(${grade.contrast})`, `saturate(${grade.saturation})`,
+        `sepia(${grade.sepia})`, `grayscale(${grade.grayscale})`, `hue-rotate(${grade.hueRotate}rad)`,
+      ].join(" ");
+    }
+  }
+  // Signed dimensions encode mirroring, not a change of canvas position.
+  const width = Math.abs(layer.width);
+  const height = Math.abs(layer.height);
+  ctx.translate(layer.x + width / 2, layer.y + height / 2);
+  ctx.rotate(layer.rotation * Math.PI / 180);
+  if (layer.width < 0 || layer.height < 0) {
+    ctx.scale(layer.width < 0 ? -1 : 1, layer.height < 0 ? -1 : 1);
+  }
+  ctx.drawImage(source, -width / 2, -height / 2, width, height);
+}
+
 export async function paintTextLayersToCanvas(
   canvas: HTMLCanvasElement,
   scene: EvaluatedScene,
@@ -296,6 +325,9 @@ export async function paintTextLayersToCanvas(
         Boolean(layer.stickerSourceId)),
   );
 
+  const resolveGrade = mediaLayers.some(l => l.filter || l.adjustments || l.colorGrade)
+    ? (await import("./nativeVideoPreview")).getNativeColorGrade
+    : undefined;
   const activeLayerIds = new Set(textLayers.map((layer) => layer.layerId));
   for (const layerId of options.isolated ? [] : browserTextAssetByLayerId.keys()) {
     if (!activeLayerIds.has(layerId)) {
@@ -528,15 +560,17 @@ export async function paintTextLayersToCanvas(
       }
     } else if (layer.layerType === "media") {
       const mediaLayer = layer as EvaluatedMediaLayer;
+      // Source-over already attenuates the bottom layer during a dissolve.
+      const transition = scene.transitions?.find(t => t.incomingLayer === layer.layerId || t.outgoingLayer === layer.layerId);
+      const bottom = transition && allVisibleLayers.find(l =>
+        l.layerId === transition.incomingLayer || l.layerId === transition.outgoingLayer);
+      const opacity = mediaLayer.opacity * (bottom === layer ? 1 : mediaLayer.transitionOpacity ?? 1);
       if (mediaLayer.mediaType === "video") {
         const video = options.videos?.get(mediaLayer.layerId);
         if (video && video.readyState >= 2) {
-          const { x, y, width, height, rotation, opacity } = mediaLayer;
           ctx.save();
           ctx.globalAlpha = opacity;
-          ctx.translate(x + width / 2, y + height / 2);
-          ctx.rotate(rotation * Math.PI / 180);
-          ctx.drawImage(video, -width / 2, -height / 2, width, height);
+          drawMediaLayer(ctx, mediaLayer, video, resolveGrade);
           ctx.restore();
         }
         continue;
@@ -562,7 +596,7 @@ export async function paintTextLayersToCanvas(
             stickerCanvas.height > 0
           ) {
             ctx.save();
-            ctx.globalAlpha = mediaLayer.opacity;
+            ctx.globalAlpha = opacity;
             if (mediaLayer.blendMode && mediaLayer.blendMode !== "normal") {
               ctx.globalCompositeOperation =
                 mediaLayer.blendMode === "add"
@@ -571,17 +605,7 @@ export async function paintTextLayersToCanvas(
                     ? "difference"
                     : (mediaLayer.blendMode as GlobalCompositeOperation);
             }
-            const centerX = mediaLayer.x + mediaLayer.width / 2;
-            const centerY = mediaLayer.y + mediaLayer.height / 2;
-            ctx.translate(centerX, centerY);
-            ctx.rotate((mediaLayer.rotation * Math.PI) / 180);
-            ctx.drawImage(
-              stickerCanvas,
-              -mediaLayer.width / 2,
-              -mediaLayer.height / 2,
-              mediaLayer.width,
-              mediaLayer.height,
-            );
+            drawMediaLayer(ctx, mediaLayer, stickerCanvas, resolveGrade);
             ctx.restore();
             continue;
           }
@@ -627,7 +651,7 @@ export async function paintTextLayersToCanvas(
         }
         if (img.complete && (img.naturalWidth > 0 || img.width > 0)) {
           ctx.save();
-          ctx.globalAlpha = mediaLayer.opacity;
+          ctx.globalAlpha = opacity;
           if (mediaLayer.blendMode && mediaLayer.blendMode !== "normal") {
             ctx.globalCompositeOperation =
               mediaLayer.blendMode === "add"
@@ -636,17 +660,7 @@ export async function paintTextLayersToCanvas(
                   ? "difference"
                   : (mediaLayer.blendMode as GlobalCompositeOperation);
           }
-          const centerX = mediaLayer.x + mediaLayer.width / 2;
-          const centerY = mediaLayer.y + mediaLayer.height / 2;
-          ctx.translate(centerX, centerY);
-          ctx.rotate((mediaLayer.rotation * Math.PI) / 180);
-          ctx.drawImage(
-            img,
-            -mediaLayer.width / 2,
-            -mediaLayer.height / 2,
-            mediaLayer.width,
-            mediaLayer.height,
-          );
+          drawMediaLayer(ctx, mediaLayer, img, resolveGrade);
           ctx.restore();
         }
       }

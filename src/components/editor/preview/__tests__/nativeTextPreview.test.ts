@@ -398,6 +398,35 @@ describe("browser preview blend mode painting", () => {
     expect(capturedBlendMode).toBe("screen");
   });
 
+  it("mirrors around the original center and blends the upper video once", async () => {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d")!;
+    vi.spyOn(canvas, "getContext").mockReturnValue(ctx as any);
+    const alpha: number[] = [];
+    ctx.drawImage = vi.fn(() => { alpha.push(ctx.globalAlpha); });
+    ctx.translate = vi.fn();
+    ctx.scale = vi.fn();
+    const video = document.createElement("video");
+    Object.defineProperty(video, "readyState", { value: 2 });
+    const layer = { layerType: "media", mediaType: "video", x: 20, y: 10,
+      width: 200, height: 100, opacity: 1, rotation: 0 };
+    const scene = {
+      visualLayers: [
+        { ...layer, layerId: "a", zIndex: 0, transitionOpacity: 0.75 },
+        { ...layer, layerId: "b", zIndex: 1, transitionOpacity: 0.25, width: -200 },
+      ],
+      transitions: [{ outgoingLayer: "a", incomingLayer: "b" }],
+      metadata: { time: 1, duration: 5, fps: 30 },
+    } as any;
+    await paintTextLayersToCanvas(canvas, scene, "interactive-preview", {
+      videos: new Map([["a", video], ["b", video]]),
+    });
+    expect(alpha).toEqual([1, 0.25]);
+    expect(ctx.translate).toHaveBeenLastCalledWith(120, 60);
+    expect(ctx.scale).toHaveBeenCalledWith(-1, 1);
+    expect(ctx.drawImage).toHaveBeenLastCalledWith(video, -100, -50, 200, 100);
+  });
+
   it("paints media layers (stickers/images) to canvas and respects zIndex and opacity", async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 800;

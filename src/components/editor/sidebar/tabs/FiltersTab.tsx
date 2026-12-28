@@ -50,6 +50,7 @@ const DEFAULT_FILTER_CATEGORIES = [
 const FALLBACK_FILTERS: FilterAsset[] = [
   {
     id: "fallback-natural",
+    gradingParams: { contrast: 0.08, saturation: 0.06 },
     name: "自然",
     type: "filter",
     category: "essentials",
@@ -58,6 +59,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
   },
   {
     id: "fallback-spring",
+    gradingParams: { saturation: 0.22, temperature: -0.08 },
     name: "青提",
     type: "filter",
     category: "portrait",
@@ -66,6 +68,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
   },
   {
     id: "fallback-pink",
+    gradingParams: { tint: 0.18, brightness: 0.05 },
     name: "粉黛",
     type: "filter",
     category: "portrait",
@@ -74,6 +77,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
   },
   {
     id: "fallback-klein",
+    gradingParams: { temperature: -0.22, contrast: 0.18 },
     name: "轻克莱因",
     type: "filter",
     category: "cinematic",
@@ -82,6 +86,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
   },
   {
     id: "fallback-warm",
+    gradingParams: { temperature: 0.2, saturation: 0.16 },
     name: "氛围暖调",
     type: "filter",
     category: "landscape",
@@ -90,6 +95,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
   },
   {
     id: "fallback-autumn",
+    gradingParams: { temperature: 0.24, sepia: 0.24 },
     name: "暖秋",
     type: "filter",
     category: "landscape",
@@ -98,6 +104,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
   },
   {
     id: "fallback-mono",
+    gradingParams: { grayscale: 1, saturation: -1 },
     name: "告白胶片",
     type: "filter",
     category: "vintage",
@@ -106,6 +113,7 @@ const FALLBACK_FILTERS: FilterAsset[] = [
   },
   {
     id: "fallback-momo",
+    gradingParams: { brightness: 0.08, tint: 0.12 },
     name: "干物妹",
     type: "filter",
     category: "aesthetic",
@@ -134,7 +142,7 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
     void FiltersApi.getCategories()
       .then((data) => {
         if (data.length > 0) {
-          setCategories(data.map((c) => ({ id: c.id, name: c.name })));
+          setCategories([DEFAULT_FILTER_CATEGORIES[0], ...data.filter(c => c.id !== "favorites").map((c) => ({ id: c.id, name: c.name }))]);
         }
       })
       .catch(() => {
@@ -144,34 +152,33 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
 
   // Fetch filters when category changes
   useEffect(() => {
-    const fetchFilters = async () => {
-      if (!activeCategory) return;
-      setLoading(true);
-      setError(null);
-
-      try {
-        const data = await FiltersApi.getByCategory(activeCategory);
-        setFilters(data);
-      } catch (err) {
-        console.error(`[FiltersTab] Failed to load category ${activeCategory}:`, err);
-        setFilters(FALLBACK_FILTERS);
-        setError(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchFilters();
+    let cancelled = false;
+    const local = FALLBACK_FILTERS.filter(f => activeCategory === "recommend" || f.category === activeCategory ||
+      (activeCategory === "mono" && f.id === "fallback-mono") || (activeCategory === "autumn" && f.id === "fallback-autumn"));
+    setFilters(local);
+    setError(null);
+    setLoading(false);
+    if (activeCategory === "favorites") return;
+    setLoading(true);
+    FiltersApi.getByCategory(activeCategory).then(data => {
+      if (!cancelled && data.length) setFilters(data);
+    }).catch(() => { /* Keep only matching built-in presets. */ })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [activeCategory]);
 
   // Get filters for the active category only
   const filteredFilters = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return filters.filter((filter) => {
+    const source = activeCategory === "favorites"
+      ? [...FALLBACK_FILTERS, ...filterCacheManager.getAllCached().map(entry => entry.filter)]
+          .filter((f, i, all) => favorites.includes(f.id) && all.findIndex(item => item.id === f.id) === i)
+      : filters;
+    return source.filter((filter) => {
       const matchesSearch = !query || filter.name.toLowerCase().includes(query) || filter.description.toLowerCase().includes(query) || filter.category.includes(query);
       return matchesSearch;
     });
-  }, [filters, searchQuery]);
+  }, [filters, searchQuery, activeCategory, favorites]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface/5 select-none">
@@ -230,6 +237,7 @@ export const FiltersTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
                 isFavorite={favorites.includes(filter.id)}
                 onFavorite={(e) => {
                   e.stopPropagation();
+                  if (!favorites.includes(filter.id)) void filterCacheManager.ensureDownloaded(filter).catch(() => useProjectStore.getState().showToast("滤镜缓存失败", "error"));
                   toggleFavorite(filter.id);
                 }}
                 onAddToTimeline={() => onAddToTimeline?.(filter as any, "filters")}
@@ -262,7 +270,7 @@ const FilterCard: React.FC<FilterCardProps> = ({ filter, isFavorite, onFavorite,
   useEffect(() => {
     filterCacheManager.initialize().then(() => {
       const cached = filterCacheManager.isCached(filter.id);
-      setIsDownloaded(cached);
+      setIsDownloaded(cached || !!filter.gradingParams);
     });
   }, [filter.id]);
 
@@ -301,18 +309,12 @@ const FilterCard: React.FC<FilterCardProps> = ({ filter, isFavorite, onFavorite,
     try {
       setIsDownloading(true);
 
-      // Download filter JSON with minimum delay for visual feedback
-      const downloadPromise = filterCacheManager.ensureDownloaded(filter);
-      const delayPromise = new Promise((resolve) => setTimeout(resolve, 300));
-
-      const [cachedFilter] = await Promise.all([downloadPromise, delayPromise]);
+      const { filter: ready } = await filterCacheManager.ensureDownloaded(filter);
+      if (!ready.lut && !ready.effectStack?.length && !Object.keys(ready.gradingParams ?? {}).length) {
+        throw new Error("滤镜没有可用参数");
+      }
       setIsDownloaded(true);
-
-      // Add to timeline
       onAddToTimeline(e);
-
-      // Show success feedback
-      useProjectStore.getState().showToast(`已添加 ${filter.name} 滤镜`);
     } catch (error) {
       console.error("[FilterCard] Add to timeline failed:", error);
       useProjectStore.getState().showToast("滤镜添加失败", "error");
@@ -334,7 +336,7 @@ const FilterCard: React.FC<FilterCardProps> = ({ filter, isFavorite, onFavorite,
       )}
 
       {/* Favorite Star */}
-      <button onClick={onFavorite} className={`absolute top-1 right-1 p-1 cursor-pointer rounded-full bg-surface/40 hover:bg-surface/60 border border-border/50 text-text-muted hover:text-text-primary transition-all duration-200 z-10 ${isFavorite ? "opacity-100 text-yellow-400!" : "opacity-0 group-hover:opacity-100 group-hover:translate-y-0 translate-y-2"}`}>
+      <button title={isFavorite ? "取消收藏" : "收藏"} aria-pressed={isFavorite} onClick={onFavorite} className={`absolute top-1 right-1 p-1 cursor-pointer rounded-full bg-surface/40 hover:bg-surface/60 border border-border/50 text-text-muted hover:text-text-primary transition-all duration-200 z-10 ${isFavorite ? "opacity-100 text-yellow-400!" : "opacity-0 group-hover:opacity-100 group-hover:translate-y-0 translate-y-2"}`}>
         <Star className={`w-3 h-3 ${isFavorite ? "fill-yellow-400 text-yellow-400!" : ""}`} />
       </button>
 

@@ -4,15 +4,15 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Wand2, Plus, AlertCircle, Search } from "lucide-react";
+import { Wand2, Star, Plus, AlertCircle, Search } from "lucide-react";
 import type { TabProps } from "../types";
-import { useProjectStore } from "@/store/projectStore";
+import { useFavoritesStore } from "@/store/favoritesStore";
 import { useTimelineStore } from "@/store/timelineStore";
 import { useUIStore } from "@/store/uiStore";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
 import { TransitionsApi } from "@/features/transitions/api/transitionsApi";
 import type { TransitionAsset } from "@/features/transitions/types";
-import { getPlaybackClock } from "@/hooks/usePlaybackClock";
+import { usePlaybackClock } from "@/hooks/usePlaybackClock";
 
 // Hardcoded transition categories for instant UI rendering
 // Matches GPU transition categories from Transition Lab Console
@@ -43,7 +43,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-oh.jpg",
     preview: "",
     renderer: "fold",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
   {
     id: "fallback-blackout",
@@ -54,7 +54,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-green-screen.jpg",
     preview: "",
     renderer: "blackout",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
   {
     id: "fallback-crossfade",
@@ -65,7 +65,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-thinking.jpg",
     preview: "",
     renderer: "crossfade",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
   {
     id: "fallback-blur",
@@ -76,7 +76,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-spongebob.jpg",
     preview: "",
     renderer: "blur",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
   {
     id: "fallback-radial",
@@ -87,7 +87,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-stage.jpg",
     preview: "",
     renderer: "radial",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
   {
     id: "fallback-push",
@@ -98,7 +98,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-happy-now.jpg",
     preview: "",
     renderer: "push",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
   {
     id: "fallback-wobble",
@@ -109,7 +109,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-oh.jpg",
     preview: "",
     renderer: "wobble",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
   {
     id: "fallback-pull",
@@ -120,7 +120,7 @@ const FALLBACK_TRANSITIONS: TransitionAsset[] = [
     thumbnail: "/bcut-assets/meme-green-screen.jpg",
     preview: "",
     renderer: "pull",
-    duration: { min: 200, max: 1200, default: 500, step: 100 },
+    duration: { min: 0.2, max: 1.2, default: 0.5, step: 0.1 },
   },
 ];
 
@@ -132,6 +132,8 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
+  const favorites = useFavoritesStore(s => s.favorites);
+  const { time: playheadTime } = usePlaybackClock();
   // Get selection state from stores
   const selectedClipIds = useUIStore((s) => s.selectedClipIds);
   const tracks = useTimelineStore((s) => s.tracks);
@@ -139,46 +141,37 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
 
   // Fetch transitions when category changes
   useEffect(() => {
-    const fetchTransitions = async () => {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const data = await TransitionsApi.getByCategory(activeCategory);
-        setTransitions(data);
-      } catch (err) {
-        console.error(`[TransitionsTab] Failed to load category ${activeCategory}:`, err);
-        setTransitions(FALLBACK_TRANSITIONS);
-        setError(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTransitions();
+    let cancelled = false;
+    const category = activeCategory === "favorites" ? "recommend" : activeCategory;
+    const local = FALLBACK_TRANSITIONS.filter(t => category === "recommend" ||
+      (category === "camera" && ["push", "pull", "wobble"].includes(t.renderer)) ||
+      (category === "essentials" && ["blackout", "crossfade", "blur"].includes(t.renderer)));
+    setTransitions(local);
+    setLoading(true);
+    setError(null);
+    TransitionsApi.getByCategory(category).then(data => {
+      if (!cancelled && data.length) setTransitions(activeCategory === "favorites"
+        ? [...local, ...data.filter(t => !local.some(item => item.id === t.id))] : data);
+    }).catch(() => { /* Keep matching built-in transitions. */ })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [activeCategory]);
 
   // Filter transitions based on category
   const filteredTransitions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return transitions;
-    return transitions.filter(
+    const source = activeCategory === "favorites" ? transitions.filter(t => favorites.includes(t.id)) : transitions;
+    if (!query) return source;
+    return source.filter(
       (transition) =>
         transition.name.toLowerCase().includes(query) ||
         transition.description?.toLowerCase().includes(query),
     );
-  }, [transitions, searchQuery]);
+  }, [transitions, searchQuery, activeCategory, favorites]);
 
   // Check if transition can be applied: requires 2 selected clips OR playhead at a cut
   const canApplyTransition = useMemo(() => {
-    // Case 1: Exactly 2 clips selected
-    if (selectedClipIds.length === 2) {
-      return true;
-    }
-
-    // Case 2: Playhead at a cut between two adjacent clips
-    const playheadTime = getPlaybackClock().time;
-    for (const track of tracks.filter((t) => t.type !== "audio" && !t.locked)) {
+    for (const track of tracks.filter(t => (t.type === "video" || t.type === "text") && !t.locked)) {
       const sorted = clips.filter((clip) => clip.trackId === track.id).sort((a, b) => a.startTime - b.startTime);
 
       for (let i = 0; i < sorted.length - 1; i++) {
@@ -187,14 +180,15 @@ export const TransitionsTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
         const cutTime = left.startTime + left.duration;
         const isAtCut = Math.abs(cutTime - right.startTime) <= 0.001 && Math.abs(playheadTime - cutTime) <= 0.25;
 
-        if (isAtCut) {
+        const selected = selectedClipIds.length === 2 && selectedClipIds.includes(left.id) && selectedClipIds.includes(right.id);
+        if (selectedClipIds.length === 2 ? selected && Math.abs(cutTime - right.startTime) <= 0.001 : isAtCut) {
           return true;
         }
       }
     }
 
     return false;
-  }, [selectedClipIds, tracks, clips]);
+  }, [selectedClipIds, tracks, clips, playheadTime]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface/5 select-none">
@@ -273,6 +267,8 @@ const SkeletonCard = () => (
 const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: () => void; disabled?: boolean }> = ({ transition, onAddToTimeline, disabled = false }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const saved = useFavoritesStore(s => s.favorites.includes(transition.id));
+  const toggleFavorite = useFavoritesStore(s => s.toggleFavorite);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Handle video playback on hover (only if not disabled)
@@ -300,18 +296,16 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
     e.stopPropagation();
     if (disabled) return;
     onAddToTimeline();
-    useProjectStore.getState().showToast(`已添加 ${transition.name} 转场`);
+
   };
 
   const cardContent = (
-    <div onMouseEnter={() => !disabled && setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className={`bcut-card-landscape w-full aspect-square bg-surface-raised/40 border border-border/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group shadow-[0_4px_16px_rgba(0,0,0,0.3)] ${disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-surface-raised/80 hover:border-accent/40 cursor-pointer"}`}>
-      {/* Premium Badge - top-left, appears on hover */}
-      {transition.isPremium && !disabled && (
-        <button className={`absolute top-1 left-1 p-1 rounded-full bg-surface/40 hover:bg-surface/60 border border-border/50 transition-all duration-200 z-10 ${isHovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`}>
-          <Wand2 className="w-3 h-3 text-purple-400" />
-        </button>
-      )}
-
+    <div onClick={handleAddToTimeline} onMouseEnter={() => !disabled && setIsHovered(true)} onMouseLeave={() => setIsHovered(false)} className={`bcut-card-landscape w-full aspect-square bg-surface-raised/40 border border-border/40 rounded-xl relative overflow-hidden flex flex-col justify-between p-1 transition-all duration-300 group shadow-[0_4px_16px_rgba(0,0,0,0.3)] ${disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-surface-raised/80 hover:border-accent/40 cursor-pointer"}`}>
+      <button type="button" aria-pressed={saved} title={saved ? "取消收藏" : "收藏"}
+        className="absolute top-1 right-1 z-20 rounded-full bg-black/60 p-1 text-white cursor-pointer"
+        onClick={e => { e.stopPropagation(); toggleFavorite(transition.id); }}>
+        <Star size={12} fill={saved ? "#ffd35a" : "none"} />
+      </button>
       {/* Preview area - with hover scale animation */}
       <div className={`flex-1 flex items-center justify-center w-full select-none relative overflow-hidden transition-transform duration-500 ease-out ${!disabled && "group-hover:scale-[1.05]"}`}>
         {/* WebM Video Preview (shown on hover) */}
@@ -319,7 +313,7 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
 
         {/* Static Thumbnail */}
         {!imageError ? (
-          <img src={transition.thumbnail} alt={transition.name} className={`max-w-full max-h-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] select-none pointer-events-none transition-opacity duration-300 absolute inset-0 m-auto ${isHovered && !disabled ? "opacity-0 z-0" : "opacity-100 z-10"}`} onError={() => setImageError(true)} />
+          <img src={transition.thumbnail} alt={transition.name} className={`max-w-full max-h-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] select-none pointer-events-none transition-opacity duration-300 absolute inset-0 m-auto ${isHovered && !disabled && transition.preview ? "opacity-0 z-0" : "opacity-100 z-10"}`} onError={() => setImageError(true)} />
         ) : (
           <div className="flex flex-col items-center justify-center gap-1 text-text-muted">
             <Wand2 className="w-6 h-6" />
@@ -331,7 +325,7 @@ const TransitionCard: React.FC<{ transition: TransitionAsset; onAddToTimeline: (
       {/* Footer - name + apply button, always visible */}
       <div className="flex items-center justify-between w-full mt-0.5 z-10">
         <span className={`text-[9px] font-medium truncate max-w-[65px] ${disabled ? "text-text-muted" : "text-text-muted group-hover:text-text-primary"} transition-colors`}>{transition.name}</span>
-        <button onClick={handleAddToTimeline} title={disabled ? "Select two clips or place playhead at a cut" : "Add transition to timeline"} aria-label="Add transition to timeline" disabled={disabled} className={`w-4 h-4 rounded-full flex items-center justify-center transition-all border ${disabled ? "bg-surface/40 border-border/30 text-text-muted cursor-not-allowed" : "bg-accent hover:bg-accent/85 border-accent text-white cursor-pointer"}`}>
+        <button onClick={handleAddToTimeline} title={disabled ? "选中相邻片段或定位到剪切点" : "添加转场到时间线"} aria-label="添加转场到时间线" disabled={disabled} className={`w-4 h-4 rounded-full flex items-center justify-center transition-all border ${disabled ? "bg-surface/40 border-border/30 text-text-muted cursor-not-allowed" : "bg-accent hover:bg-accent/85 border-accent text-white cursor-pointer"}`}>
           <Plus className={`w-3 h-3 ${!disabled && "group-hover:scale-110"} transition-transform`} />
         </button>
       </div>

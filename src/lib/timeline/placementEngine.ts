@@ -104,7 +104,7 @@ async function resolveCachedSticker(stickerId: string) {
 function findAdjacentClipsAtPlayhead(playheadTime: number): [string, string] | null {
   const { tracks, clips } = useTimelineStore.getState();
   for (const track of tracks) {
-    if (track.type === "audio") continue;
+    if ((track.type !== "video" && track.type !== "text") || track.locked) continue;
     const trackClips = clips.filter((c) => c.trackId === track.id);
     const sorted = [...trackClips].sort((a, b) => a.startTime - b.startTime);
     for (let i = 0; i < sorted.length - 1; i++) {
@@ -570,13 +570,7 @@ export class TimelinePlacementEngine {
             : null;
         const pair = selectedPair ?? findAdjacentClipsAtPlayhead(playheadTime);
         if (!pair) {
-          useProjectStore
-            .getState()
-            .showToast(
-              "Select two adjacent clips or place the playhead at a cut",
-              "warning",
-            );
-          return { success: false, error: "No adjacent cut found" };
+          return { success: false, error: "请选择相邻片段或将播放头移到切点" };
         }
 
         const transitionType = item?.renderer || item?.category || "fade";
@@ -592,13 +586,12 @@ export class TimelinePlacementEngine {
         );
 
         if (result.error) {
-          useProjectStore.getState().showToast(result.error, "warning");
           return { success: false, error: result.error };
         } else if (result.transition) {
           useHistoryStore.getState().execute(new AddTransitionCommand(result.transition));
           useProjectStore
             .getState()
-            .showToast(`${item?.name || "Transition"} added between clips`);
+            .showToast(`已添加转场：${item?.name || "转场"}`);
           return { success: true };
         }
       }
@@ -662,7 +655,7 @@ export class TimelinePlacementEngine {
         };
 
         useHistoryStore.getState().execute(new AddClipCommand(filterClip as any));
-        useProjectStore.getState().showToast(`Added ${cachedFilter.filter.name} filter`);
+        useProjectStore.getState().showToast(`已添加滤镜：${cachedFilter.filter.name}`);
 
         return { success: true, clipId: filterClip.id, trackId: targetTrackId };
       }
