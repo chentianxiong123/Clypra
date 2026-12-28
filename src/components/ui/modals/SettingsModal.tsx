@@ -822,6 +822,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     }
   };
 
+  if (initialTab === "shortcuts" && !platform.isCapacitor()) {
+    return (
+      <Modal workbench isOpen={isOpen} onClose={onClose} title="快捷键" size="lg">
+        <KeyboardShortcutsSettings onClose={onClose} />
+      </Modal>
+    );
+  }
+
   const visibleTabs = TABS.filter((tab) => {
     if (platform.isCapacitor() && tab.id === "shortcuts") return false;
     return true;

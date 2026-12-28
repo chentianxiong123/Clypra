@@ -371,10 +371,11 @@ const DEFAULT_SHORTCUTS: Omit<ShortcutAction, "binding">[] = [
 ];
 
 // Hydrate bindings from defaults
-function buildInitialShortcuts(): Record<string, ShortcutAction> {
+export function buildInitialShortcuts(preset: ShortcutPreset = "clypra"): Record<string, ShortcutAction> {
   const result: Record<string, ShortcutAction> = {};
+  const overrides = PRESET_BINDINGS[preset] || {};
   for (const s of DEFAULT_SHORTCUTS) {
-    result[s.id] = { ...s, binding: { ...s.defaultBinding } };
+    result[s.id] = { ...s, binding: { ...(overrides[s.id] ?? s.defaultBinding) } };
   }
   return result;
 }
@@ -416,13 +417,7 @@ export const useShortcutStore = create<ShortcutStore>()(
       activePreset: "clypra",
 
       applyPreset: (preset) => {
-        const base = buildInitialShortcuts();
-        const presetOverrides = PRESET_BINDINGS[preset] || {};
-        for (const [id, binding] of Object.entries(presetOverrides)) {
-          if (base[id]) {
-            base[id] = { ...base[id], binding };
-          }
-        }
+        const base = buildInitialShortcuts(preset);
         set({ activePreset: preset, shortcuts: base });
       },
 
@@ -499,13 +494,7 @@ export const useShortcutStore = create<ShortcutStore>()(
       // Merge persisted preset and binding overrides back onto the full action list
       merge: (persisted: any, current) => {
         const activePreset: ShortcutPreset = persisted?.activePreset || "clypra";
-        const base = buildInitialShortcuts();
-        const presetOverrides = PRESET_BINDINGS[activePreset] || {};
-        for (const [id, binding] of Object.entries(presetOverrides)) {
-          if (base[id]) {
-            base[id] = { ...base[id], binding };
-          }
-        }
+        const base = buildInitialShortcuts(activePreset);
         if (persisted?.shortcuts) {
           for (const [id, data] of Object.entries(persisted.shortcuts as Record<string, any>)) {
             if (base[id] && data?.binding) {
