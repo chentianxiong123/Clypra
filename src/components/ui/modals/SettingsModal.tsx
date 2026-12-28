@@ -393,7 +393,7 @@ function AppearanceTab() {
         {showCustomEditor ? (
           <CustomThemeEditor />
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {themeKeys.map((t) => (
               <ThemeSwatch key={t} themeId={t} clipPalette={clipPalette} selected={theme !== "custom" && uiTheme === t} onSelect={() => setUiTheme(t)} />
             ))}
@@ -493,10 +493,10 @@ function EditorTab() {
       <section className="rounded-xl bg-surface-raised/40 border border-white/5 p-4 space-y-3">
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">时间轴</h3>
         <div className="space-y-3">
-          <SettingRow label="Snap to grid" description="Clips snap to ruler ticks when dragging">
+          <SettingRow label="对齐刻度" description="拖动片段时对齐时间尺刻度">
             <ToggleSwitch checked={snapToGrid} onChange={setSnapToGrid} />
           </SettingRow>
-          <SettingRow label="Magnetic snap" description="Snap clips to playhead and other clip edges">
+          <SettingRow label="自动吸附" description="吸附到播放头或其他片段边缘">
             <ToggleSwitch checked={snapEnabled} onChange={toggleSnapEnabled} />
           </SettingRow>
         </div>
@@ -504,18 +504,18 @@ function EditorTab() {
 
       {/* Performance */}
       <section className="rounded-xl bg-surface-raised/40 border border-white/5 p-4 space-y-3">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">⚡ Performance & Proxies</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">预览与性能</h3>
         <div className="space-y-3">
           <SettingRow
-            label="Preview Resolution"
-            description="Lower resolution speeds up editing on large files. Final export always uses full quality."
+            label="预览分辨率"
+            description="降低预览分辨率可提升流畅度，不影响导出质量。"
           >
-            <div className="flex rounded-lg overflow-hidden border border-white/6">
+            <div className="flex flex-wrap rounded-lg overflow-hidden border border-white/6">
               {([
-                { value: "full", label: "Full" },
-                { value: "high", label: "High" },
-                { value: "medium", label: "Med" },
-                { value: "low", label: "Proxy" },
+                { value: "full", label: "原始" },
+                { value: "high", label: "高" },
+                { value: "medium", label: "中" },
+                { value: "low", label: "代理" },
               ] as const).map((tier) => (
                 <button
                   key={tier.value}
@@ -532,14 +532,14 @@ function EditorTab() {
             </div>
           </SettingRow>
           <SettingRow
-            label="Proxy Editing Mode"
-            description="Forces low-res proxy preview throughout your session. Ideal for 1-hour+ projects."
+            label="代理剪辑"
+            description="始终使用低分辨率代理预览"
           >
             <ToggleSwitch checked={proxyEditingEnabled} onChange={setProxyEditingEnabled} />
           </SettingRow>
           <SettingRow
-            label="Auto-clear cache on project close"
-            description="Automatically frees GPU frame cache when closing a project."
+            label="关闭项目时清理缓存"
+            description="自动释放显卡中的画面缓存"
           >
             <ToggleSwitch checked={autoClearCacheOnProjectClose} onChange={setAutoClearCacheOnProjectClose} />
           </SettingRow>
@@ -551,9 +551,9 @@ function EditorTab() {
         <section className="rounded-xl bg-surface-raised/40 border border-white/5 p-4 space-y-3">
           <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">序列设置</h3>
           <div className="space-y-3">
-            <SettingRow label="Aspect ratio" description="Canvas dimensions for export">
+            <SettingRow label="画面比例" description="导出画布比例">
               <div className="flex flex-col gap-1.5">
-                <div className="flex rounded-lg overflow-hidden border border-white/6">
+                <div className="flex flex-wrap rounded-lg overflow-hidden border border-white/6">
                   {aspectRatios.map((ar) => (
                     <button key={ar.value} onClick={() => handleAspectRatioChange(ar.value)} className={`px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${project.aspectRatio === ar.value ? "bg-accent text-white" : "bg-surface-raised text-text-muted hover:text-text-primary hover:bg-white/6"}`}>
                       {ar.label}
@@ -565,8 +565,8 @@ function EditorTab() {
                 </div>
               </div>
             </SettingRow>
-            <SettingRow label="Frame rate" description="Frames per second for this project">
-              <div className="flex rounded-lg overflow-hidden border border-white/6">
+            <SettingRow label="帧率" description="当前项目每秒显示的帧数">
+              <div className="flex flex-wrap rounded-lg overflow-hidden border border-white/6">
                 {frameRates.map((fr) => (
                   <button key={fr.value} onClick={() => updateProject({ frameRate: fr.value })} className={`px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${project.frameRate === fr.value ? "bg-accent text-white" : "bg-surface-raised text-text-muted hover:text-text-primary hover:bg-white/6"}`}>
                     {fr.label}
@@ -583,11 +583,11 @@ function EditorTab() {
       <section className="rounded-xl bg-surface-raised/40 border border-white/5 p-4 space-y-3">
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">默认值</h3>
         <div className="space-y-3">
-          <SettingRow label="Auto-save" description="Periodically save project state">
+          <SettingRow label="自动保存" description="定期保存项目进度">
             <ToggleSwitch checked={autoSave} onChange={setAutoSave} />
           </SettingRow>
-          <SettingRow label="Default frame rate" description="Frame rate for new projects">
-            <div className="flex rounded-lg overflow-hidden border border-white/6">
+          <SettingRow label="默认帧率" description="新项目使用的帧率">
+            <div className="flex flex-wrap rounded-lg overflow-hidden border border-white/6">
               {frameRates.map((fr) => (
                 <button key={fr.value} onClick={() => setDefaultFrameRate(fr.value)} className={`px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${defaultFrameRate === fr.value ? "bg-accent text-white" : "bg-surface-raised text-text-muted hover:text-text-primary hover:bg-white/6"}`}>
                   {fr.label}
@@ -604,7 +604,7 @@ function EditorTab() {
 
 function SettingRow({ label, description, children }: { label: string; description: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-1">
+    <div className="flex flex-wrap items-center justify-between gap-3 py-1">
       <div>
         <div className="text-[13px] text-text-primary">{label}</div>
         <div className="text-[11px] text-text-muted">{description}</div>
@@ -939,10 +939,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   });
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t("settings.modal.title")} size="lg">
+    <Modal workbench isOpen={isOpen} onClose={onClose} title={t("settings.modal.title")} size="lg">
       <div className="flex flex-col h-full md:flex-row overflow-hidden min-h-0">
         {/* Sidebar — fixed width, non-scrolling */}
-        <aside className="w-full md:w-56 border-b md:border-b-0 md:border-r border-white/6 p-2 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-hidden shrink-0">
+        <aside className="w-full md:w-[148px] md:overflow-y-auto border-b md:border-b-0 md:border-r border-white/6 p-2 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-x-hidden shrink-0">
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -950,7 +950,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-2 px-3 py-2 overflow-hidden cursor-pointer rounded-lg text-[13px] font-medium transition-colors border-l-2 ${
+                aria-pressed={isActive}
+                className={`shrink-0 md:w-full flex items-center gap-2 px-3 py-2 overflow-hidden cursor-pointer rounded-lg text-[11px] font-medium transition-colors border-l-2 ${
                   isActive
                     ? "text-accent bg-accent/10 border-accent"
                     : "text-text-muted border-transparent hover:text-text-primary hover:bg-white/[0.03]"

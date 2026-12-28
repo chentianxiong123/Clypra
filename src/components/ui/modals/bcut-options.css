@@ -1,0 +1,47 @@
+.bcut-options {
+  --clypra-theme-accent: #ff608e;
+  --clypra-theme-accent-soft: #ff84a7;
+  --color-accent: var(--clypra-theme-accent);
+  --color-accent-soft: var(--clypra-theme-accent-soft);
+  --primary: var(--color-accent);
+  --accent: var(--color-accent);
+  --primary-foreground: #16161e;
+  --color-bg: #16161e;
+  --color-surface: #1f202b;
+  --color-surface-raised: #292a36;
+  --color-text-primary: #ececf1;
+  --color-text-muted: #aaaaba;
+  --clypra-interaction-focus: #ff719a;
+  color-scheme: dark;
+  max-width: 768px;
+  height: min(646px, 92vh);
+  max-height: 92vh;
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: 11px/1.5 system-ui, sans-serif;
+}
+.bcut-options > div:first-child { height: 42px; }
+.bcut-options h2 { font-size: 13px; }
+.bcut-options * {
+  letter-spacing: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #555662 transparent;
+}
+.bcut-options :is(aside, .bcut-presets) { background: #191a23; }
+.bcut-options :is(.rounded-xl, .rounded-lg) { border-radius: 5px; }
+.bcut-presets { overflow-y: auto; }
+.bcut-presets button { flex-shrink: 0; padding: 9px 10px; }
+.bcut-export-details section > h3 { color: #ececf1; margin-bottom: 6px; }
+.bcut-detail-list > div { padding-block: 4px; }
+.bcut-export-details section + section { border-top: 1px solid #ffffff10; padding-top: 12px; }
+.bcut-options main > div > section.rounded-xl {
+  border: 0;
+  background: none;
+  padding: 0 0 14px;
+  border-bottom: 1px solid #ffffff10;
+}
+@media (max-width: 767px) {
+  .bcut-presets { overflow-y: hidden; }
+  .bcut-presets button { width: 165px; }
+}

@@ -6,6 +6,7 @@ import { SourcePreview } from "./preview/SourcePreview";
 import { PropertiesPanel } from "./properties/core/PropertiesPanel";
 import { Timeline } from "./timeline/Timeline";
 import { useWindowSize } from "@/hooks/useWindowSize";
+import { platform } from "@/core/platform";
 import { MobileEditorLayout } from "./MobileEditorLayout";
 import { useAddToTimeline } from "@/hooks/useAddToTimeline";
 import { usePanelResize } from "@/hooks/usePanelResize";
@@ -61,8 +62,11 @@ export const EditorLayout: React.FC<EditorLayoutProps> = ({
 }) => {
   const { width, height } = useWindowSize();
   const layoutPreset = useSettingsStore((s) => s.layoutPreset);
-  if (width < 768) return <MobileEditorLayout />;
-  if (layoutPreset === "bcut-workbench") {
+  const workbench = layoutPreset === "bcut-workbench";
+  if (width < 768 && (!workbench || platform.isCapacitor() || window.matchMedia("(pointer: coarse)").matches)) {
+    return <MobileEditorLayout />;
+  }
+  if (workbench) {
     return (
       <BcutWorkbenchLayout
         width={width}

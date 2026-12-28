@@ -123,9 +123,9 @@ function DetailRow({
     <div className="flex items-center justify-between py-1.5">
       <div className="flex items-center gap-2 text-text-muted">
         {Icon && <Icon className="w-3.5 h-3.5" />}
-        <span className="text-[12px]">{label}</span>
+        <span className="text-[11px]">{label}</span>
       </div>
-      <span className="text-[12px] font-medium text-text-primary">{value}</span>
+      <span className="text-[11px] font-medium text-text-primary">{value}</span>
     </div>
   );
 }
@@ -888,14 +888,15 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      workbench
       title={t("export.video")}
       size="lg"
     >
-      <div className="flex flex-col md:flex-row min-h-[400px]">
+      <div className="flex flex-col md:flex-row h-full min-h-0">
         {/* ─── Left Sidebar: Preset Cards ─────────────────────────── */}
-        <div className="w-full md:w-[200px] shrink-0 border-b md:border-b-0 md:border-r border-white/6 p-3 flex flex-row md:flex-col gap-2 overflow-x-auto scrollbar-none items-center md:items-stretch">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-text-muted px-0.5 hidden md:block">
-            {t("export.preset")}
+        <div className="bcut-presets w-full md:w-[196px] shrink-0 border-b md:border-b-0 md:border-r border-white/6 p-3 flex flex-row md:flex-col gap-2 overflow-x-auto scrollbar-none items-center md:items-stretch">
+          <div className="text-[12px] font-semibold text-text-muted px-0.5 hidden md:block">
+            导出预设
           </div>
 
           {PRESET_ORDER.map((key) => {
@@ -963,22 +964,22 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
         </div>
 
         {/* ─── Right Panel ────────────────────────────────────────── */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
           {/* ═══ PHASE: Configure ═══ */}
           {phase === "configure" && (
             <>
-              <div className="flex-1 p-5 space-y-5 overflow-y-auto">
+              <div className="bcut-export-details flex-1 min-h-0 p-4 space-y-4 overflow-y-auto">
                 {/* Project Summary */}
                 {project && (
                   <section>
-                    <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5">
-                      Project
+                    <h3 className="text-[12px] font-semibold text-text-muted mb-2.5">
+                      项目信息
                     </h3>
-                    <div className="rounded-lg border border-white/6 bg-white/2 p-3 space-y-0.5">
+                    <div className="bcut-detail-list space-y-0.5">
                       <div className="flex items-center justify-between py-1.5 min-h-[32px]">
                         <div className="flex items-center gap-2 text-text-muted">
                           <Film className="w-3.5 h-3.5" />
-                          <span className="text-[12px]">名称</span>
+                          <span className="text-[11px]">名称</span>
                         </div>
                         {isEditingName ? (
                           <div className="flex items-center gap-1.5 flex-1 justify-end pl-4">
@@ -989,12 +990,13 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                               onBlur={handleSaveName}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") handleSaveName();
-                                if (e.key === "Escape") handleCancelRename();
+                                if (e.key === "Escape") { e.stopPropagation(); handleCancelRename(); }
                               }}
                               autoFocus
                               disabled={isRenaming}
                               maxLength={MAX_PROJECT_NAME_LENGTH}
-                              className="w-full max-w-[180px] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[12px] text-text-primary text-right focus:outline-none focus:border-accent focus:bg-white/8 transition-all"
+                              data-handles-escape
+                              className="w-full max-w-[180px] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[11px] text-text-primary text-right focus:outline-none focus:border-accent focus:bg-white/8 transition-all"
                             />
                             <button
                               onClick={handleSaveName}
@@ -1024,7 +1026,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                               setEditNameValue(project.name);
                               setIsEditingName(true);
                             }}
-                            className="group flex items-center gap-1.5 hover:text-accent text-[12px] font-medium text-text-primary transition-colors cursor-pointer text-right max-w-[240px] truncate"
+                            className="group flex items-center gap-1.5 hover:text-accent text-[11px] font-medium text-text-primary transition-colors cursor-pointer text-right max-w-[240px] truncate"
                             title="点击重命名项目"
                           >
                             <span className="truncate">{project.name}</span>
@@ -1033,18 +1035,18 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                         )}
                       </div>
                       <DetailRow
-                        label="Duration"
+                        label="时长"
                         value={formatDuration(sequenceDuration)}
                         icon={Clock}
                       />
                       <DetailRow
-                        label="Canvas"
+                        label="画布"
                         value={`${project.canvasWidth}×${project.canvasHeight}`}
                         icon={Monitor}
                       />
                       <DetailRow
-                        label="Frame Rate"
-                        value={`${project.frameRate} fps`}
+                        label="帧率"
+                        value={`${project.frameRate} 帧/秒`}
                       />
                     </div>
                   </section>
@@ -1052,17 +1054,17 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
 
                 {/* Export Details */}
                 <section>
-                  <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5">
+                  <h3 className="text-[12px] font-semibold text-text-muted mb-2.5">
                     {t("export.settings")}
                   </h3>
-                  <div className="rounded-lg border border-white/6 bg-white/2 p-3 space-y-0.5">
+                  <div className="bcut-detail-list space-y-0.5">
                     <DetailRow
-                      label="Resolution"
+                      label="分辨率"
                       value={`${resolvedWidth}×${resolvedHeight}`}
                       icon={Monitor}
                     />
                     <DetailRow
-                      label="Codec"
+                      label="编码格式"
                       value={selectedPreset.codecLabel}
                     />
                     <DetailRow
@@ -1070,13 +1072,13 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                       value={`CRF ${selectedPreset.crf} / ${selectedPreset.preset === "fast" ? "快速" : selectedPreset.preset === "slow" ? "高质" : "均衡"}`}
                     />
                     <DetailRow
-                      label="Pixel Format"
+                      label="像素格式"
                       value={selectedPreset.pixelFormat}
                     />
                     {/* FIX (BUG-5): Show the frame rate that will be used in the export */}
                     <DetailRow
-                      label="Frame Rate"
-                      value={`${project?.frameRate || 30} fps`}
+                      label="帧率"
+                      value={`${project?.frameRate || 30} 帧/秒`}
                     />
                     <DetailRow
                       label={t("export.fileSize")}
@@ -1089,7 +1091,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                 {/* 输出/Sharing section */}
                 {platform.isCapacitor() ? (
                   <section>
-                    <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5">
+                    <h3 className="text-[12px] font-semibold text-text-muted mb-2.5">
                       Mobile Export
                     </h3>
                     {mobileExportMode === "cloud" && (
@@ -1127,12 +1129,12 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                   </section>
                 ) : (
                   <section>
-                    <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5">
+                    <h3 className="text-[12px] font-semibold text-text-muted mb-2.5">
                       输出
                     </h3>
                     <div className="flex items-center gap-2">
                       <div
-                        className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg border text-[12px] min-w-0 ${outputPath ? "border-white/8 bg-white/2 text-text-primary" : "border-white/6 bg-white/1 text-text-muted"}`}
+                        className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg border text-[11px] min-w-0 ${outputPath ? "border-white/8 bg-white/2 text-text-primary" : "border-white/6 bg-white/1 text-text-muted"}`}
                       >
                         <FolderOpen className="w-3.5 h-3.5 shrink-0 text-text-muted" />
                         <span className="truncate">
@@ -1143,7 +1145,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                         variant="ghost"
                         size="sm"
                         onClick={handleSelect输出Path}
-                        className="shrink-0 text-[12px]"
+                        className="shrink-0 text-[11px]"
                       >
                         浏览…
                       </Button>
@@ -1153,7 +1155,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
 
                 {recentProjectExports.length > 0 && (
                   <section>
-                    <h3 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-2.5 flex items-center gap-1.5">
+                    <h3 className="text-[12px] font-semibold text-text-muted mb-2.5 flex items-center gap-1.5">
                       <History className="w-3.5 h-3.5" />
                       最近导出
                     </h3>
@@ -1184,7 +1186,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                   <div className="flex items-start gap-3 p-3 bg-amber-500/8 border border-amber-500/20 rounded-lg">
                     <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-medium text-amber-400">
+                      <p className="text-[11px] font-medium text-amber-400">
                         {t("export.noContent")}
                       </p>
                       <p className="text-[11px] text-text-muted mt-0.5 leading-relaxed">
@@ -1199,7 +1201,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                   <div className="flex items-start gap-3 p-3 bg-destructive/8 border border-destructive/20 rounded-lg">
                     <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-medium text-destructive">
+                      <p className="text-[11px] font-medium text-destructive">
                         导出引擎不可用
                       </p>
                       <p className="text-[11px] text-text-muted mt-0.5 leading-relaxed">
@@ -1211,7 +1213,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
               </div>
 
               {/* Footer */}
-              <div className="px-5 py-3 border-t border-white/6 flex items-center justify-end gap-2">
+              <div className="shrink-0 px-5 py-3 border-t border-white/6 flex items-center justify-end gap-2">
                 <Button variant="ghost" onClick={onClose}>
                   {t("common.actions.cancel")}
                 </Button>
@@ -1238,11 +1240,6 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
                     onClick={() => handleExport(false)}
                     disabled={!canExport}
                     className="min-w-[100px]"
-                    style={{
-                      background: canExport
-                        ? "linear-gradient(135deg, var(--color-accent), var(--color-accent-soft))"
-                        : undefined,
-                    }}
                   >
                     {t("common.actions.export")}
                   </Button>

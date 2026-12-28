@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useRef } from "react";
-import { RotateCcw, Keyboard, Search, AlertTriangle, Check } from "lucide-react";
+import React, { useState, useCallback } from "react";
+import { RotateCcw, Search, AlertTriangle } from "lucide-react";
 import { useShortcutStore, formatBinding, getShortcutCategories, type KeyBinding, PRESET_NAME_MAP, type ShortcutPreset } from "@/store/shortcutStore";
 
 const ACTION_LABELS: Record<string, string> = {
@@ -64,9 +64,9 @@ const SHORTCUT_GROUPS: Array<{
   match: (action: { id: string; label: string; category: string }) => boolean;
 }> = [
   {
-    id: "file",
-    label: "文件",
-    match: () => false,
+    id: "all",
+    label: "全部",
+    match: () => true,
   },
   {
     id: "clip",
@@ -157,6 +157,7 @@ function CaptureInput({ onCapture, onCancel }: CaptureInputProps) {
   return (
     <input
       autoFocus
+      data-handles-escape
       readOnly
       onKeyDown={handleKeyDown}
       onBlur={onCancel}
@@ -198,10 +199,10 @@ function ShortcutRow({
 
   return (
     <div
-      className={`flex items-center justify-between gap-3 py-2 px-2 rounded-lg transition-colors ${isEditing ? "bg-accent/6 border border-accent/20" : "hover:bg-white/3 border border-transparent"}`}
+      className={`flex items-center justify-between gap-3 py-1 px-2 rounded-lg transition-colors ${isEditing ? "bg-accent/6 border border-accent/20" : "hover:bg-white/3 border border-transparent"}`}
     >
       <div className="flex items-center gap-2 min-w-0">
-        <span className="text-[12px] text-text-primary truncate">
+        <span className="text-[11px] text-text-primary truncate">
           {ACTION_LABELS[label] ?? label}
         </span>
         {conflictWith && (
@@ -254,8 +255,7 @@ export function KeyboardShortcutsSettings() {
   const { shortcuts, setShortcut, resetShortcut, resetAll, activePreset, applyPreset } = useShortcutStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeGroupId, setActiveGroupId] = useState("clip");
-  const [recentlySaved, setRecentlySaved] = useState<string | null>(null);
+  const [activeGroupId, setActiveGroupId] = useState("all");
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const categories = getShortcutCategories();
@@ -287,8 +287,6 @@ export function KeyboardShortcutsSettings() {
   const handleCapture = (id: string, binding: KeyBinding) => {
     setShortcut(id, binding);
     setEditingId(null);
-    setRecentlySaved(id);
-    setTimeout(() => setRecentlySaved(null), 1500);
   };
 
   const handleCancelEdit = () => {
@@ -309,45 +307,35 @@ export function KeyboardShortcutsSettings() {
     SHORTCUT_GROUPS.find((group) => group.id === activeGroupId) ??
     SHORTCUT_GROUPS[1];
 
-  const filteredCategories = categories.filter((cat) => {
-    const actionsInCat = Object.values(shortcuts).filter(
-      (a) =>
-        a.category === cat &&
-        activeGroup.match(a) &&
-        (!searchQuery || a.label.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
-    return actionsInCat.length > 0;
+  const query = searchQuery.trim().toLowerCase();
+  const matches = Object.values(shortcuts).filter((action) => {
+    if (!query) return activeGroup.match(action);
+    return [action.label, ACTION_LABELS[action.label], formatBinding(action.binding)]
+      .some((value) => value?.toLowerCase().includes(query));
   });
+  const filteredCategories = categories.filter((cat) =>
+    matches.some((action) => action.category === cat)
+  );
 
   const hasAnyModified = Object.values(shortcuts).some(
     (a) => formatBinding(a.binding) !== formatBinding(a.defaultBinding)
   );
 
   return (
-    <div className="flex gap-4 min-h-0">
-      <aside className="w-24 shrink-0 flex flex-col gap-1 border-r border-white/6 pr-3">
-        {SHORTCUT_GROUPS.map((group) => (
-          <button
-            key={group.id}
-            type="button"
-            onClick={() => setActiveGroupId(group.id)}
-            className={`w-full rounded-md px-2.5 py-1.5 text-left text-[12px] font-medium transition-colors cursor-pointer ${
-              activeGroupId === group.id
-                ? "bg-accent/15 text-accent"
-                : "text-text-muted hover:bg-white/[0.04] hover:text-text-primary"
-            }`}
+    <div className="flex flex-col h-full gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-3">
+          快捷键方案
+          <select
+            value={activePreset}
+            onChange={(e) => applyPreset(e.target.value as ShortcutPreset)}
+            className="bg-surface-raised border border-white/10 rounded px-2 py-1.5 cursor-pointer"
           >
-            {group.label}
-          </button>
-        ))}
-      </aside>
-      <div className="min-w-0 flex-1 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] text-text-muted leading-relaxed max-w-xs">
-          点击任意快捷键即可重新绑定，按 <kbd className="px-1 py-0.5 text-[10px] bg-surface-raised border border-white/10 rounded">Esc</kbd> 取消。
-        </p>
-
+            {Object.entries(PRESET_NAME_MAP).map(([key, name]) => (
+              <option key={key} value={key}>{key === "clypra" ? "Clypra 默认" : name}</option>
+            ))}
+          </select>
+        </label>
         {showResetConfirm ? (
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-text-muted">全部恢复默认？</span>
@@ -376,29 +364,19 @@ export function KeyboardShortcutsSettings() {
         )}
       </div>
 
-      {/* Preset selector */}
-      <div className="flex items-center justify-between bg-surface-raised p-2.5 rounded-lg border border-white/6">
-        <div className="flex items-center gap-2">
-          <Keyboard className="w-4 h-4 text-accent" />
-          <div>
-            <span className="text-[11px] font-medium text-text-primary block">快捷键方案</span>
-            <span className="text-[10px] text-text-muted">选择行业标准键位</span>
-          </div>
-        </div>
-        <select
-          value={activePreset}
-          onChange={(e) => applyPreset(e.target.value as ShortcutPreset)}
-          className="bg-surface border border-white/10 rounded-md px-2 py-1 text-[11px] text-text-primary outline-none focus:border-accent cursor-pointer"
-        >
-          {Object.entries(PRESET_NAME_MAP).map(([key, name]) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Search */}
+      <nav aria-label="快捷键分类" className="flex flex-wrap gap-1 border-b border-white/10">
+        {SHORTCUT_GROUPS.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            aria-pressed={!query && activeGroupId === group.id}
+            onClick={() => { setSearchQuery(""); setActiveGroupId(group.id); }}
+            className="px-3 py-2 border-b-2 border-transparent text-text-muted hover:text-text-primary aria-pressed:text-accent aria-pressed:border-accent"
+          >
+            {group.label}
+          </button>
+        ))}
+      </nav>
       <div className="relative">
         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
         <input
@@ -406,27 +384,19 @@ export function KeyboardShortcutsSettings() {
           placeholder="搜索快捷键…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-8 pr-3 py-2 text-[12px] rounded-lg bg-surface-raised border border-white/6 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/40"
+          className="w-full pl-8 pr-3 py-2 text-[11px] rounded-lg bg-surface-raised border border-white/6 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent/40"
         />
       </div>
 
       {/* Shortcut list by category */}
-      <div className="space-y-5 max-h-[420px] overflow-y-auto pr-1 scrollbar-thin">
+      <div className="space-y-4 min-h-0 flex-1 overflow-y-auto pr-1 scrollbar-thin">
         {filteredCategories.length === 0 && (
-          <p className="text-center text-[12px] text-text-muted py-8">
-            {activeGroup.id === "file" && !searchQuery
-              ? "文件类操作由界面按钮与菜单完成，暂未提供可绑定快捷键。"
-              : `没有匹配“${searchQuery}”的快捷键`}
+          <p className="text-center text-[11px] text-text-muted py-8">
+            没有匹配的快捷键
           </p>
         )}
         {filteredCategories.map((category) => {
-          const actionsInCat = Object.values(shortcuts).filter(
-            (a) =>
-              a.category === category &&
-              activeGroup.match(a) &&
-              (!searchQuery || a.label.toLowerCase().includes(searchQuery.toLowerCase()))
-          );
-
+          const actionsInCat = matches.filter((action) => action.category === category);
           return (
             <section key={category}>
               <h4 className="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-1.5 px-2">
@@ -452,7 +422,6 @@ export function KeyboardShortcutsSettings() {
             </section>
           );
         })}
-      </div>
       </div>
     </div>
   );
