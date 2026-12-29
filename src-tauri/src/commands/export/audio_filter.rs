@@ -100,6 +100,10 @@ pub(crate) fn build_export_audio_filter_complex(
             input_idx, clip.trim_in, end_time
         );
 
+        if clip.reverse {
+            chain.push_str(",areverse");
+        }
+
         if (speed - 1.0).abs() > 0.001 {
             if preserve_pitch {
                 chain.push_str(&format!(",{}", build_atempo_filter_chain(speed)));

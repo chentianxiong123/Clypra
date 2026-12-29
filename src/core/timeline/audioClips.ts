@@ -67,6 +67,7 @@ export interface ExportAudioClipConfig {
   downmix: AudioDownmixMode;
   channelMap?: number[];
   preservePitch: boolean;
+  reverse: boolean;
 }
 
 /**
@@ -214,6 +215,14 @@ export function getActiveAudioClips(
               return 1.0;
           }
         })();
+        const reverse = clip.playbackMapping?.kind === "reverse";
+        const sourceAtOverlapEnd = resolveClipSourceTime(
+          clip,
+          overlapEnd,
+        ).sourceTime;
+        const sourceRangeStart = reverse
+          ? Math.min(relativeTrimIn, sourceAtOverlapEnd)
+          : relativeTrimIn;
 
         return {
           clipId: clip.id,
@@ -221,7 +230,7 @@ export function getActiveAudioClips(
           path: toNativePath(rawPath),
           startTime: relativeStartTime,
           duration: relativeDuration,
-          trimIn: relativeTrimIn,
+          trimIn: sourceRangeStart,
           speed: effectiveClipSpeed,
           volume,
           fadeIn,
@@ -238,6 +247,7 @@ export function getActiveAudioClips(
           downmix: audio.channelConfig.downmix,
           channelMap: audio.channelConfig.channelMap,
           preservePitch: audio.speed.preservePitch,
+          reverse,
         };
       })
       // A clip whose asset hasn't loaded yet passes clipHasAudio() (unprobed

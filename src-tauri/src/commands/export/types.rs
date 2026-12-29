@@ -74,6 +74,10 @@ pub struct ExportAudioClip {
     /// Whether to preserve pitch during speed change (default true)
     pub preserve_pitch: Option<bool>,
 
+    /// Reverse the selected source range before applying tempo processing.
+    #[serde(default)]
+    pub reverse: bool,
+
     /// Volume multiplier (0.0-1.0)
     /// This prevents precision loss during serialization round-trips
     pub volume: f64,
