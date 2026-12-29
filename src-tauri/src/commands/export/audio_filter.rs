@@ -1,4 +1,5 @@
 use super::types::{ExportAudioClip, ExportAudioKeyframe};
+use crate::wgpu_compositor::{CubicBezier, SpeedKeyframe, SpeedRampProfile};
 
 /// Probe whether a media file has an audio stream.
 ///
@@ -62,6 +63,70 @@ pub(crate) fn build_atempo_filter_chain(mut speed: f64) -> String {
     filters.join(",")
 }
 
+#[derive(Debug, Clone, Copy)]
+struct SpeedRampAudioSegment {
+    source_start: f64,
+    source_end: f64,
+    speed: f64,
+}
+
+/// Convert the existing compositor speed-ramp mapping into short, contiguous
+/// audio segments. Each segment uses the exact integrated source span from
+/// SpeedRampProfile, so segment boundaries cannot accumulate A/V drift.
+fn build_speed_ramp_segments(clip: &ExportAudioClip) -> Option<Vec<SpeedRampAudioSegment>> {
+    let keyframes = clip.speed_keyframes.as_ref()?;
+    if keyframes.is_empty() {
+        return None;
+    }
+    let keyframes = keyframes.iter().map(|keyframe| {
+        SpeedKeyframe {
+            time: keyframe.time,
+            speed: keyframe.speed,
+            curve: keyframe.easing.map(|points| CubicBezier {
+                x1: points[0],
+                y1: points[1],
+                x2: points[2],
+                y2: points[3],
+            }),
+        }
+    });
+    let profile = SpeedRampProfile::new(keyframes.collect());
+    if clip.duration <= 0.0 {
+        return None;
+    }
+
+    let mut boundaries = vec![0.0, clip.duration];
+    for keyframe in clip.speed_keyframes.as_ref()? {
+        if keyframe.time > 0.0 && keyframe.time < clip.duration {
+            boundaries.push(keyframe.time);
+        }
+    }
+    boundaries.sort_by(|a, b| a.total_cmp(b));
+    boundaries.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+
+    let mut segments = Vec::new();
+    for pair in boundaries.windows(2) {
+        let start = pair[0];
+        let end = pair[1];
+        let duration = end - start;
+        let subdivisions = (duration / 0.25).ceil().max(1.0) as usize;
+        for step in 0..subdivisions {
+            let t0 = start + duration * step as f64 / subdivisions as f64;
+            let t1 = start + duration * (step + 1) as f64 / subdivisions as f64;
+            let source_start = profile.timeline_to_source_time(t0, clip.trim_in);
+            let source_end = profile.timeline_to_source_time(t1, clip.trim_in);
+            let source_span = (source_end - source_start).max(0.000001);
+            let timeline_span = (t1 - t0).max(0.000001);
+            segments.push(SpeedRampAudioSegment {
+                source_start,
+                source_end,
+                speed: (source_span / timeline_span).max(0.01),
+            });
+        }
+    }
+    Some(segments)
+}
+
 pub(crate) fn build_export_audio_filter_complex(
     valid_audio_clips: &[ExportAudioClip],
     total_duration: f64,
@@ -86,12 +151,6 @@ pub(crate) fn build_export_audio_filter_complex(
         let input_idx = idx + 1; // input 0 is pipe:0 (video)
         let delay_ms = (clip.start_time * 1000.0) as i64;
         let speed = clip.speed.unwrap_or(1.0).max(0.01);
-        if let Some(keyframes) = &clip.speed_keyframes {
-            log::debug!(
-                "[export] speed-ramp audio mapping received for clip: {} keyframes",
-                keyframes.len()
-            );
-        }
         let preserve_pitch = clip.preserve_pitch.unwrap_or(true);
         let source_duration = clip.duration * speed;
         let end_time = clip.trim_in + source_duration;
@@ -101,22 +160,66 @@ pub(crate) fn build_export_audio_filter_complex(
 
         // Ensure audio timebase alignment with video to prevent A/V drift
         // Resample to consistent 48kHz before processing to match video timebase
-        let mut chain = format!(
-            "[{}:a]aresample=48000,atrim=start={:.3}:end={:.3},asetpts=PTS-STARTPTS",
-            input_idx, clip.trim_in, end_time
-        );
+        let ramp_segments = build_speed_ramp_segments(clip);
+        let mut chain = if let Some(segments) = ramp_segments {
+            let split_count = segments.len();
+            let split_labels = (0..split_count)
+                .map(|segment| format!("[ramp{}_in{}]", input_idx, segment))
+                .collect::<String>();
+            filter_complex.push_str(&format!(
+                "[{}:a]aresample=48000,asplit={}{};",
+                input_idx, split_count, split_labels
+            ));
 
-        if clip.reverse {
-            chain.push_str(",areverse");
-        }
-
-        if (speed - 1.0).abs() > 0.001 {
-            if preserve_pitch {
-                chain.push_str(&format!(",{}", build_atempo_filter_chain(speed)));
-            } else {
-                chain.push_str(&format!(",asetrate={:.0},aresample=48000", 48000.0 * speed));
+            let mut concat_inputs = String::new();
+            for (segment_index, segment) in segments.iter().enumerate() {
+                let output_label = format!("[ramp{}_out{}]", input_idx, segment_index);
+                concat_inputs.push_str(&output_label);
+                let mut segment_chain = format!(
+                    "[ramp{}_in{}]atrim=start={:.6}:end={:.6},asetpts=PTS-STARTPTS",
+                    input_idx, segment_index, segment.source_start, segment.source_end
+                );
+                if preserve_pitch {
+                    segment_chain.push_str(&format!(
+                        ",{}",
+                        build_atempo_filter_chain(segment.speed)
+                    ));
+                } else {
+                    segment_chain.push_str(&format!(
+                        ",asetrate={:.0},aresample=48000",
+                        48000.0 * segment.speed
+                    ));
+                }
+                filter_complex.push_str(&format!("{}{};", segment_chain, output_label));
             }
-        }
+            let ramp_label = format!("[ramp{}_joined]", input_idx);
+            filter_complex.push_str(&format!(
+                "{}concat=n={}:v=0:a=1{};",
+                concat_inputs, split_count, ramp_label
+            ));
+            let mut base = ramp_label;
+            if clip.reverse {
+                filter_complex.push_str(&format!("{}areverse[ramp{}_reversed];", base, input_idx));
+                base = format!("[ramp{}_reversed]", input_idx);
+            }
+            base
+        } else {
+            let mut base = format!(
+                "[{}:a]aresample=48000,atrim=start={:.3}:end={:.3},asetpts=PTS-STARTPTS",
+                input_idx, clip.trim_in, end_time
+            );
+            if clip.reverse {
+                base.push_str(",areverse");
+            }
+            if (speed - 1.0).abs() > 0.001 {
+                if preserve_pitch {
+                    base.push_str(&format!(",{}", build_atempo_filter_chain(speed)));
+                } else {
+                    base.push_str(&format!(",asetrate={:.0},aresample=48000", 48000.0 * speed));
+                }
+            }
+            base
+        };
 
         let in_curve = match clip.fade_in_curve.as_deref() {
             Some("exponential") => ":curve=exp",

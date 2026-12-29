@@ -69,7 +69,11 @@ export interface ExportAudioClipConfig {
   preservePitch: boolean;
   reverse: boolean;
   /** Existing timeline speed-ramp keyframes, relative to the clip timeline. */
-  speedKeyframes?: Array<{ time: number; speed: number; easing?: string }>;
+  speedKeyframes?: Array<{
+    time: number;
+    speed: number;
+    easing?: [number, number, number, number];
+  }>;
 }
 
 /**
@@ -221,7 +225,9 @@ export function getActiveAudioClips(
         const speedKeyframes =
           clip.playbackMapping?.kind === "speed_ramp"
             ? clip.playbackMapping.keyframes.map((keyframe) => ({
-                time: keyframe.time,
+                time:
+                  keyframe.time -
+                  Math.max(0, overlapStart - clipStart),
                 speed: keyframe.speed,
                 easing: keyframe.easing,
               }))

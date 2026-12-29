@@ -33,6 +33,7 @@ mod tests {
         let clips = vec![
             ExportAudioClip {
                 reverse: false,
+                speed_keyframes: None,
                 path: "/path/to/voice.mp3".to_string(),
                 start_time: 0.0,
                 duration: 5.0,
@@ -56,6 +57,7 @@ mod tests {
             },
             ExportAudioClip {
                 reverse: false,
+                speed_keyframes: None,
                 path: "/path/to/music.mp3".to_string(),
                 start_time: 1.0,
                 duration: 4.0,
@@ -110,6 +112,7 @@ mod tests {
 
         let clip_2x = ExportAudioClip {
             reverse: false,
+            speed_keyframes: None,
             path: "/path/to/voice.mp3".to_string(),
             start_time: 1.0,
             duration: 5.0,
@@ -142,6 +145,26 @@ mod tests {
         reverse_clip.reverse = true;
         let reverse_filter = build_export_audio_filter_complex(&[reverse_clip], 10.0);
         assert!(reverse_filter.contains(",areverse"));
+
+        let mut ramp_clip = clip_2x;
+        ramp_clip.duration = 2.0;
+        ramp_clip.speed = None;
+        ramp_clip.speed_keyframes = Some(vec![
+            ExportSpeedKeyframe {
+                time: 0.0,
+                speed: 0.5,
+                easing: None,
+            },
+            ExportSpeedKeyframe {
+                time: 2.0,
+                speed: 2.0,
+                easing: None,
+            },
+        ]);
+        let ramp_filter = build_export_audio_filter_complex(&[ramp_clip], 2.0);
+        assert!(ramp_filter.contains("asplit="));
+        assert!(ramp_filter.contains("concat=n="));
+        assert!(ramp_filter.matches("atempo=").count() > 1);
     }
 
     fn base_test_config() -> ExportConfig {
@@ -238,6 +261,7 @@ mod tests {
         let mut config = base_test_config();
         config.audio_clips = Some(vec![ExportAudioClip {
             reverse: false,
+            speed_keyframes: None,
             path: "/tmp/audio.mp3".to_string(),
             start_time: 0.0,
             duration: -1.0,
@@ -266,6 +290,7 @@ mod tests {
         let mut config = base_test_config();
         config.audio_clips = Some(vec![ExportAudioClip {
             reverse: false,
+            speed_keyframes: None,
             path: "/tmp/audio.mp3".to_string(),
             start_time: -0.5,
             duration: 1.0,
@@ -294,6 +319,7 @@ mod tests {
         let mut config = base_test_config();
         config.audio_clips = Some(vec![ExportAudioClip {
             reverse: false,
+            speed_keyframes: None,
             path: "/tmp/audio.mp3".to_string(),
             start_time: 0.0,
             duration: 1.0,

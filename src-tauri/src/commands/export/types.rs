@@ -136,7 +136,7 @@ pub struct ExportAudioKeyframe {
 pub struct ExportSpeedKeyframe {
     pub time: f64,
     pub speed: f64,
-    pub easing: Option<String>,
+    pub easing: Option<[f64; 4]>,
 }
 
 /// Export configuration.
