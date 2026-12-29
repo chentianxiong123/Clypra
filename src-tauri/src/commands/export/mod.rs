@@ -47,10 +47,7 @@ pub async fn start_video_export(
         .arg("-framerate")
         .arg(config.frame_rate.to_string())
         .arg("-i")
-        .arg("pipe:0")
-        // Force constant frame rate (no frame dropping/duplication)
-        .arg("-vsync")
-        .arg("cfr");
+        .arg("pipe:0");
 
     // Filter out and collect audio clips that actually contain audio streams concurrently
     let mut valid_audio_clips = Vec::new();
@@ -123,6 +120,7 @@ pub async fn start_video_export(
         final_output_path.with_file_name(format!("{}.tmp-{}.{}", file_stem, session_id, extension));
 
     // Output settings
+    cmd.arg("-fps_mode").arg("cfr");
     cmd.arg("-movflags").arg("+faststart"); // Enable streaming
     cmd.arg("-y"); // Overwrite output file
     cmd.arg(&temp_output_path);
@@ -214,10 +212,14 @@ pub async fn write_export_frame(request: Request<'_>) -> Result<(), String> {
         return Err("Expected raw binary payload".to_string());
     };
 
+    write_export_frame_bytes(&session_id, frame_data).await
+}
+
+async fn write_export_frame_bytes(session_id: &str, frame_data: &[u8]) -> Result<(), String> {
     let session_arc = {
         let sessions = EXPORT_SESSIONS.lock().await;
         sessions
-            .get(&session_id)
+            .get(session_id)
             .cloned()
             .ok_or_else(|| format!("Export session not found: {}", session_id))?
     };

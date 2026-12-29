@@ -344,6 +344,52 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn export_session_preserves_synthetic_frame_order() {
+        let output = std::env::temp_dir().join(format!("clypra-session-{}.mp4", uuid::Uuid::new_v4()));
+        let mut config = base_test_config();
+        config.output_path = output.to_string_lossy().into_owned();
+        config.width = 64;
+        config.height = 64;
+        config.total_frames = 30;
+
+        let session = start_video_export(config, tauri::ipc::Channel::new(|_| Ok(())))
+            .await
+            .expect("start desktop export");
+
+        let write_result = async {
+            for color in [[255, 0, 0, 255], [0, 0, 255, 255]] {
+                let frame = color.repeat(64 * 64);
+                for _ in 0..15 {
+                    write_export_frame_bytes(&session, &frame).await?;
+                }
+            }
+            Ok::<(), String>(())
+        }
+        .await;
+        if let Err(error) = write_result {
+            let _ = cancel_video_export(session).await;
+            panic!("write synthetic frames: {error}");
+        }
+        let timings = finalize_video_export(session).await.expect("finalize desktop export");
+        assert_eq!(timings.frames_written, 30);
+
+        let decoded = crate::commands::binary_resolver::create_async_command("ffmpeg")
+            .args(["-v", "error", "-i"])
+            .arg(&output)
+            .args(["-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"])
+            .output()
+            .await;
+        let _ = std::fs::remove_file(&output);
+        let decoded = decoded.expect("decode desktop export");
+        assert!(decoded.status.success(), "{}", String::from_utf8_lossy(&decoded.stderr));
+        assert_eq!(decoded.stdout.len(), 30 * 3);
+        for (index, pixel) in decoded.stdout.chunks_exact(3).enumerate() {
+            let (dominant, other) = if index < 15 { (0, 2) } else { (2, 0) };
+            assert!(pixel[dominant] > 200 && pixel[other] < 40, "frame {index}: {pixel:?}");
+        }
+    }
+
     #[test]
     fn test_validate_compositor_export_config_valid() {
         let config = base_test_config();
