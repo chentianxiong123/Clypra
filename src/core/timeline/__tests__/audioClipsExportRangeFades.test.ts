@@ -230,4 +230,44 @@ describe("audioClips — getActiveAudioClips range export fades", () => {
     const configs = getActiveAudioClips([clip], [videoTrack], [silentVideoAsset], 0, 10);
     expect(configs).toHaveLength(0);
   });
+
+  it("exports freeze clips as explicit silent audio segments", () => {
+    const videoTrack: Track = { ...mockTrack, id: "video-track", type: "video", name: "Video" };
+    const videoAsset: MediaAsset = {
+      id: "freeze-video",
+      name: "freeze-video.mp4",
+      path: "/media/freeze-video.mp4",
+      type: "video",
+      duration: 10,
+      size: 1024,
+      streams: [{ index: 0, type: "audio", codec: "aac" }],
+    };
+    const clip: Clip = {
+      id: "freeze-clip",
+      trackId: videoTrack.id,
+      mediaId: videoAsset.id,
+      kind: "video",
+      startTime: 0,
+      duration: 3,
+      trimIn: 2,
+      trimOut: 2,
+      playbackMapping: { kind: "freeze", atSourceTime: 2 },
+      x: 0,
+      y: 0,
+      width: 1920,
+      height: 1080,
+      opacity: 1,
+      rotation: 0,
+    } as Clip;
+
+    const [config] = getActiveAudioClips([clip], [videoTrack], [videoAsset], 0, 3);
+
+    expect(config).toMatchObject({
+      freeze: true,
+      speed: 0,
+      volume: 0,
+      duration: 3,
+      trimIn: 2,
+    });
+  });
 });

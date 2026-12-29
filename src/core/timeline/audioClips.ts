@@ -213,11 +213,8 @@ export function getActiveAudioClips(
               // Freeze: zero speed — audio is effectively silent (duration fills silence).
               return 0.0;
             case "speed_ramp":
-              // TODO(CLY-BUG-010): Variable-speed clips use only the first keyframe speed as a
-              // constant approximation for the entire exported audio segment. This causes
-              // A/V drift in clips where speed changes significantly across the ramp. A proper
-              // fix requires building a segmented atempo filter chain driven by all keyframes.
-              // Tracked: https://github.com/AIEraDev/Clypra/issues/XXX
+              // The full keyframe sequence is forwarded below. The fallback speed keeps
+              // legacy callers numerically valid; desktop export consumes speedKeyframes.
               return pm.keyframes.length > 0 ? pm.keyframes[0].speed : 1.0;
             default:
               return 1.0;
