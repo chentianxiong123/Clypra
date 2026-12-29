@@ -188,11 +188,21 @@ export function analyzeNativeTimelineExport(
     if (
       clip.opacity !== 1 ||
       clip.rotation !== 0 ||
+      clip.width < 0 ||
+      clip.height < 0 ||
       (clip.effects?.length ?? 0) > 0 ||
       (clip.overlays?.length ?? 0) > 0 ||
       clip.filter
     ) {
       reasons.push(`Clip ${clip.id} uses compositor-only visual settings`);
+    }
+
+    const mapping = clip.playbackMapping;
+    const needsTimeRemapping = mapping
+      ? mapping.kind !== "normal" || mapping.speed !== 1
+      : typeof clip.speed === "number" && clip.speed > 0 && clip.speed !== 1;
+    if (needsTimeRemapping) {
+      reasons.push(`Clip ${clip.id} requires compositor time remapping`);
     }
 
     const audio = getClipAudioProperties(clip);
@@ -206,7 +216,7 @@ export function analyzeNativeTimelineExport(
       // Note: audio.speed.preservePitch is intentionally NOT checked here.
       // The native cut-only path demuxes audio as-is (no atempo applied), so
       // preservePitch has no meaning in this context. Speed changes (speed ≠ 1.0)
-      // are already disqualifying via compositor-only visual settings checks above.
+      // are already disqualifying via the time remapping check above.
       audio.channelConfig.mode !== "auto" ||
       audio.channelConfig.downmix !== "auto" ||
       Boolean(audio.channelConfig.channelMap?.length);

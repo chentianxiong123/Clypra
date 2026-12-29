@@ -88,6 +88,35 @@ function clip(overrides: Partial<Clip>): Clip {
 }
 
 describe("analyzeNativeTimelineExport", () => {
+  it.each<[string, Partial<Clip>]>([
+    ["horizontal mirror", { width: -1920 }],
+    ["vertical mirror", { height: -1080 }],
+    ["legacy speed", { speed: 2 }],
+    ["constant speed", { playbackMapping: { kind: "normal", speed: 0.5 } }],
+    ["reverse", { playbackMapping: { kind: "reverse", speed: 1 } }],
+    ["freeze", { playbackMapping: { kind: "freeze", atSourceTime: 11 } }],
+    ["speed curve", { playbackMapping: { kind: "speed_ramp", keyframes: [{ time: 0, speed: 2 }] } }],
+  ])("routes %s through the compositor", (_name, overrides) => {
+    const result = analyzeNativeTimelineExport({
+      clips: [clip(overrides)],
+      tracks,
+      transitions: [],
+      assets,
+      project,
+      startTime: 0,
+      endTime: 3,
+      outputPath: "/output/movie.mp4",
+      width: 1920,
+      height: 1080,
+      frameRate: 30,
+      codec: "h264",
+      preset: "fast",
+      crf: 23,
+      pixelFormat: "yuv420p",
+    });
+    expect(result.eligible).toBe(false);
+  });
+
   it("builds a normalized native plan for sequential mixed-format cuts", () => {
     const result = analyzeNativeTimelineExport({
       clips: [
