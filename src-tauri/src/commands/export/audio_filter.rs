@@ -161,7 +161,12 @@ pub(crate) fn build_export_audio_filter_complex(
         // Ensure audio timebase alignment with video to prevent A/V drift
         // Resample to consistent 48kHz before processing to match video timebase
         let ramp_segments = build_speed_ramp_segments(clip);
-        let mut chain = if let Some(segments) = ramp_segments {
+        let mut chain = if clip.freeze {
+            format!(
+                "anullsrc=channel_layout=stereo:sample_rate=48000:duration={:.6}",
+                clip.duration.max(0.0)
+            )
+        } else if let Some(segments) = ramp_segments {
             let split_count = segments.len();
             let split_labels = (0..split_count)
                 .map(|segment| format!("[ramp{}_in{}]", input_idx, segment))

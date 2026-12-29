@@ -68,6 +68,7 @@ export interface ExportAudioClipConfig {
   channelMap?: number[];
   preservePitch: boolean;
   reverse: boolean;
+  freeze: boolean;
   /** Existing timeline speed-ramp keyframes, relative to the clip timeline. */
   speedKeyframes?: Array<{
     time: number;
@@ -185,7 +186,8 @@ export function getActiveAudioClips(
         // it also excludes the mute decision. Native preview and export must
         // receive the canonical effective mute result or a muted clip remains
         // audible outside the browser engine.
-        const volume = staticState.muted
+        const freeze = clip.playbackMapping?.kind === "freeze";
+        const volume = staticState.muted || freeze
           ? 0
           : Math.max(0, Math.min(3.0, staticState.staticGain));
         const volumeKeyframes = buildAudioAutomationSlice(
@@ -264,6 +266,7 @@ export function getActiveAudioClips(
           channelMap: audio.channelConfig.channelMap,
           preservePitch: audio.speed.preservePitch,
           reverse,
+          freeze,
           speedKeyframes,
         };
       })

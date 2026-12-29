@@ -78,6 +78,10 @@ pub struct ExportAudioClip {
     #[serde(default)]
     pub reverse: bool,
 
+    /// Replace audio with silence while a freeze-frame clip holds its image.
+    #[serde(default)]
+    pub freeze: bool,
+
     /// Existing timeline speed-ramp points. Kept at the export boundary so
     /// audio export can consume the same mapping as the compositor.
     #[serde(default)]

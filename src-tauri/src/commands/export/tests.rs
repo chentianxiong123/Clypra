@@ -33,6 +33,7 @@ mod tests {
         let clips = vec![
             ExportAudioClip {
                 reverse: false,
+                freeze: false,
                 speed_keyframes: None,
                 path: "/path/to/voice.mp3".to_string(),
                 start_time: 0.0,
@@ -57,6 +58,7 @@ mod tests {
             },
             ExportAudioClip {
                 reverse: false,
+                freeze: false,
                 speed_keyframes: None,
                 path: "/path/to/music.mp3".to_string(),
                 start_time: 1.0,
@@ -112,6 +114,7 @@ mod tests {
 
         let clip_2x = ExportAudioClip {
             reverse: false,
+            freeze: false,
             speed_keyframes: None,
             path: "/path/to/voice.mp3".to_string(),
             start_time: 1.0,
@@ -146,7 +149,7 @@ mod tests {
         let reverse_filter = build_export_audio_filter_complex(&[reverse_clip], 10.0);
         assert!(reverse_filter.contains(",areverse"));
 
-        let mut ramp_clip = clip_2x;
+        let mut ramp_clip = clip_2x.clone();
         ramp_clip.duration = 2.0;
         ramp_clip.speed = None;
         ramp_clip.speed_keyframes = Some(vec![
@@ -165,6 +168,15 @@ mod tests {
         assert!(ramp_filter.contains("asplit="));
         assert!(ramp_filter.contains("concat=n="));
         assert!(ramp_filter.matches("atempo=").count() > 1);
+
+        let mut freeze_clip = clip_2x;
+        freeze_clip.freeze = true;
+        freeze_clip.duration = 2.0;
+        freeze_clip.speed = Some(0.0);
+        let freeze_filter = build_export_audio_filter_complex(&[freeze_clip], 2.0);
+        assert!(freeze_filter.contains("anullsrc=channel_layout=stereo:sample_rate=48000:duration=2.000000"));
+        assert!(!freeze_filter.contains("[1:a]aresample"));
+        assert!(!freeze_filter.contains("[1:a]atrim"));
     }
 
     #[test]
@@ -177,6 +189,7 @@ mod tests {
 
         let clip = ExportAudioClip {
             reverse: false,
+            freeze: false,
             speed_keyframes: Some(vec![
                 ExportSpeedKeyframe { time: 0.0, speed: 0.5, easing: None },
                 ExportSpeedKeyframe { time: 2.0, speed: 2.0, easing: None },
@@ -231,6 +244,88 @@ mod tests {
             .parse()
             .expect("ffprobe duration should be numeric");
         assert!((duration - 2.0).abs() < 0.15, "unexpected export duration: {duration}");
+        let _ = std::fs::remove_file(output);
+    }
+
+    #[test]
+    fn test_export_freeze_audio_is_silent_with_synthetic_input() {
+        let ffmpeg = std::env::var("FFMPEG").unwrap_or_else(|_| "ffmpeg".to_string());
+        let ffprobe = std::env::var("FFPROBE").unwrap_or_else(|_| "ffprobe".to_string());
+        let output = std::env::temp_dir().join(format!(
+            "clypra-freeze-audio-test-{}.mp4",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&output);
+
+        let clip = ExportAudioClip {
+            reverse: false,
+            freeze: true,
+            speed_keyframes: None,
+            path: "synthetic-sine".to_string(),
+            start_time: 0.0,
+            duration: 2.0,
+            trim_in: 0.0,
+            speed: Some(0.0),
+            preserve_pitch: Some(true),
+            volume: 1.0,
+            fade_in: None,
+            fade_out: None,
+            fade_in_curve: None,
+            fade_out_curve: None,
+            eq_low: None,
+            eq_mid: None,
+            eq_high: None,
+            pan: None,
+            noise_suppression: None,
+            volume_keyframes: None,
+            channel_map: None,
+            channel_mode: None,
+            downmix: None,
+        };
+        let filter = build_export_audio_filter_complex(std::slice::from_ref(&clip), 2.0);
+        let output_path = output.to_string_lossy().to_string();
+        let ffmpeg_result = std::process::Command::new(&ffmpeg)
+            .args([
+                "-y", "-loglevel", "error",
+                "-f", "lavfi", "-i", "color=black:s=64x64:r=30:d=2",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=4",
+                "-filter_complex", &filter,
+                "-map", "[v]", "-map", "[a]", "-t", "2",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                &output_path,
+            ])
+            .status()
+            .expect("ffmpeg must be available for the synthetic freeze export test");
+        assert!(ffmpeg_result.success(), "ffmpeg freeze export failed");
+
+        let probe = std::process::Command::new(&ffprobe)
+            .args([
+                "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", &output_path,
+            ])
+            .output()
+            .expect("ffprobe must be available for the synthetic freeze export test");
+        assert!(probe.status.success(), "ffprobe freeze export failed");
+        let duration: f64 = String::from_utf8_lossy(&probe.stdout)
+            .trim()
+            .parse()
+            .expect("ffprobe freeze duration should be numeric");
+        assert!((duration - 2.0).abs() < 0.15, "unexpected freeze export duration: {duration}");
+
+        let volume = std::process::Command::new(&ffmpeg)
+            .args(["-i", &output_path, "-af", "volumedetect", "-f", "null", "-"])
+            .output()
+            .expect("ffmpeg must be available for the synthetic freeze volume check");
+        assert!(volume.status.success(), "ffmpeg freeze volume check failed");
+        let diagnostics = String::from_utf8_lossy(&volume.stderr);
+        let mean_volume = diagnostics
+            .lines()
+            .find_map(|line| line.split_once("mean_volume: ").map(|(_, value)| value))
+            .and_then(|value| value.strip_suffix(" dB"))
+            .and_then(|value| value.parse::<f64>().ok())
+            .expect("volumedetect should report mean volume");
+        assert!(mean_volume <= -90.0,
+            "freeze audio should be silent, got mean volume {mean_volume} dB");
         let _ = std::fs::remove_file(output);
     }
 
@@ -328,6 +423,7 @@ mod tests {
         let mut config = base_test_config();
         config.audio_clips = Some(vec![ExportAudioClip {
             reverse: false,
+            freeze: false,
             speed_keyframes: None,
             path: "/tmp/audio.mp3".to_string(),
             start_time: 0.0,
@@ -357,6 +453,7 @@ mod tests {
         let mut config = base_test_config();
         config.audio_clips = Some(vec![ExportAudioClip {
             reverse: false,
+            freeze: false,
             speed_keyframes: None,
             path: "/tmp/audio.mp3".to_string(),
             start_time: -0.5,
@@ -386,6 +483,7 @@ mod tests {
         let mut config = base_test_config();
         config.audio_clips = Some(vec![ExportAudioClip {
             reverse: false,
+            freeze: false,
             speed_keyframes: None,
             path: "/tmp/audio.mp3".to_string(),
             start_time: 0.0,
