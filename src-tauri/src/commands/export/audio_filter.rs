@@ -200,7 +200,9 @@ pub(crate) fn build_export_audio_filter_complex(
             let mut base = ramp_label;
             if clip.reverse {
                 filter_complex.push_str(&format!("{}areverse[ramp{}_reversed];", base, input_idx));
-                base = format!("[ramp{}_reversed]", input_idx);
+                base = format!("[ramp{}_reversed]anull", input_idx);
+            } else {
+                base.push_str("anull");
             }
             base
         } else {

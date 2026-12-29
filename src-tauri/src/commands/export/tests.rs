@@ -167,6 +167,73 @@ mod tests {
         assert!(ramp_filter.matches("atempo=").count() > 1);
     }
 
+    #[test]
+    fn test_export_audio_speed_ramp_runs_through_ffmpeg() {
+        let ffmpeg = std::env::var("FFMPEG").unwrap_or_else(|_| "ffmpeg".to_string());
+        let ffprobe = std::env::var("FFPROBE").unwrap_or_else(|_| "ffprobe".to_string());
+        let temp = std::env::temp_dir();
+        let output = temp.join("clypra-speed-ramp-audio-test.mp4");
+        let _ = std::fs::remove_file(&output);
+
+        let clip = ExportAudioClip {
+            reverse: false,
+            speed_keyframes: Some(vec![
+                ExportSpeedKeyframe { time: 0.0, speed: 0.5, easing: None },
+                ExportSpeedKeyframe { time: 2.0, speed: 2.0, easing: None },
+            ]),
+            path: "synthetic-sine".to_string(),
+            start_time: 0.0,
+            duration: 2.0,
+            trim_in: 0.0,
+            speed: None,
+            preserve_pitch: Some(true),
+            volume: 1.0,
+            fade_in: None,
+            fade_out: None,
+            fade_in_curve: None,
+            fade_out_curve: None,
+            eq_low: None,
+            eq_mid: None,
+            eq_high: None,
+            pan: None,
+            noise_suppression: None,
+            volume_keyframes: None,
+            channel_map: None,
+            channel_mode: None,
+            downmix: None,
+        };
+        let filter = build_export_audio_filter_complex(std::slice::from_ref(&clip), 2.0);
+        let output_path = output.to_string_lossy().to_string();
+        let ffmpeg_result = std::process::Command::new(&ffmpeg)
+            .args([
+                "-y", "-loglevel", "error",
+                "-f", "lavfi", "-i", "color=black:s=64x64:r=30:d=2",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=4",
+                "-filter_complex", &filter,
+                "-map", "[v]", "-map", "[a]", "-t", "2",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                &output_path,
+            ])
+            .status()
+            .expect("ffmpeg must be available for the synthetic export test");
+        assert!(ffmpeg_result.success(), "ffmpeg speed-ramp export failed");
+
+        let probe = std::process::Command::new(&ffprobe)
+            .args([
+                "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", &output_path,
+            ])
+            .output()
+            .expect("ffprobe must be available for the synthetic export test");
+        assert!(probe.status.success(), "ffprobe speed-ramp export failed");
+        let duration: f64 = String::from_utf8_lossy(&probe.stdout)
+            .trim()
+            .parse()
+            .expect("ffprobe duration should be numeric");
+        assert!((duration - 2.0).abs() < 0.15, "unexpected export duration: {duration}");
+        let _ = std::fs::remove_file(output);
+    }
+
     fn base_test_config() -> ExportConfig {
         ExportConfig {
             output_path: "/tmp/test_export.mp4".to_string(),
