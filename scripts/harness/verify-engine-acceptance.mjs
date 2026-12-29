@@ -452,8 +452,8 @@ async function checkTickGridContract() {
 async function main() {
   const rustTest = await gate("Clypra MediaTime property tests", "Timeline Math", async () => {
     const result = await spawnCaptured("cargo", [
-      "test", "--manifest-path", path.join(ROOT, "src-tauri/Cargo.toml"), "engine::types::tests",
-    ], { cwd: ROOT, timeoutMs: 30 * 60_000 });
+      "test", "engine::types::tests",
+    ], { cwd: path.join(ROOT, "src-tauri"), timeoutMs: 30 * 60_000 });
     ensureSuccess(result, "Clypra MediaTime tests");
     return result.stdout.split("\n").filter((line) => /test result:/.test(line)).join("; ") || "Rust test command passed.";
   });
