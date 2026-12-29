@@ -1168,6 +1168,9 @@ export const NativeProgramPreview: React.FC<ProgramPreviewProps> = ({
             videos.delete(id);
           }
         }
+        // Seeking can temporarily remove a video's drawable frame. Keep the
+        // last complete composite instead of painting a partial transition.
+        if ([...activeVideos].some(id => (videos.get(id)?.readyState ?? 0) < 2)) return;
         // Resizing a canvas reallocates its backing store and clears all
         // drawing state. It is a layout event, not a frame event.
         if (canvasEl.width !== state.canvasWidth)
