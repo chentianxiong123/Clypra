@@ -486,6 +486,12 @@ const ClipInner: React.FC<ClipProps> = ({
       }
       const deltaX = e.clientX - resizeStart.x;
       const deltaTime = pixelToTime(deltaX, pixelsPerSecond);
+      const original = initialResizeStart.beforeClips.find(c => c.id === clipId);
+      const mapping = original?.playbackMapping;
+      const rawRate = mapping?.kind === "normal" || mapping?.kind === "reverse"
+        ? mapping.speed : original?.speed ?? 1;
+      const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 1;
+      const reversed = mapping?.kind === "reverse";
 
       const isRippleActive = e.shiftKey || rippleEditEnabled;
 
@@ -600,7 +606,7 @@ const ClipInner: React.FC<ClipProps> = ({
           const maxMediaTime = isStill
             ? MAX_STILL_CLIP_DURATION_SEC
             : (mediaAsset?.duration ?? resizeStart.trimOut);
-          const maxTrimIn = Math.min(maxMediaTime, resizeStart.trimOut - 0.001);
+          const sourceSpan = resizeStart.trimOut - resizeStart.trimIn;
 
           // Calculate minimum start time (collision with previous clip or timeline start)
           const minStartTimeByPrevClip = prevClipEnd;
@@ -608,13 +614,14 @@ const ClipInner: React.FC<ClipProps> = ({
           const minStartTime = Math.max(
             minStartTimeByPrevClip,
             minStartTimeByTimeline,
+            resizeStart.startTime - (reversed ? maxMediaTime - resizeStart.trimOut : resizeStart.trimIn) / rate,
           );
 
           // Calculate maximum start time (maintain minimum duration and media bounds)
           const maxStartTimeByDuration =
             resizeStart.startTime + resizeStart.duration - minDuration;
           const maxStartTimeByMedia =
-            resizeStart.startTime + (maxTrimIn - resizeStart.trimIn);
+            resizeStart.startTime + (sourceSpan - 0.001) / rate;
           const maxStartTime = Math.min(
             maxStartTimeByDuration,
             maxStartTimeByMedia,
@@ -631,17 +638,20 @@ const ClipInner: React.FC<ClipProps> = ({
           const clipEndTime = resizeStart.startTime + resizeStart.duration;
           const newDuration = clipEndTime - newStartTime;
           const startTimeDelta = newStartTime - resizeStart.startTime;
-          const newTrimIn = resizeStart.trimIn + startTimeDelta;
+          const newTrimIn = resizeStart.trimIn + startTimeDelta * rate;
 
           // PERF (0-B / 8-C): Skip epoch increment during drag preview.
           // The committed TimelineTrimCommand on pointerup will trigger a full
           // epoch increment. This prevents 120–240 filmstrip invalidations/sec.
-          updateClip(clipId, {
+          const updates = {
             startTime: newStartTime,
             duration: newDuration,
-            trimIn: newTrimIn,
+            ...(reversed
+              ? { trimOut: resizeStart.trimOut - startTimeDelta * rate }
+              : { trimIn: newTrimIn }),
             _skipEpochIncrement: true,
-          } as Parameters<typeof updateClip>[1]);
+          };
+          updateClip(clipId, updates);
         } else {
           // Resize from right (trim out)
           const minDuration = MIN_TRIM_DURATION_SEC;
@@ -651,7 +661,7 @@ const ClipInner: React.FC<ClipProps> = ({
             : (mediaAsset?.duration ?? resizeStart.trimOut);
           const maxDurationByMedia = Math.max(
             minDuration,
-            maxMediaTime - resizeStart.trimIn,
+            (reversed ? resizeStart.trimOut : maxMediaTime - resizeStart.trimIn) / rate,
           );
           const maxDurationByNextClip = Number.isFinite(nextClipStart)
             ? Math.max(minDuration, nextClipStart - resizeStart.startTime)
@@ -666,17 +676,20 @@ const ClipInner: React.FC<ClipProps> = ({
             minDuration,
             Math.min(desiredDuration, maxDuration),
           );
-          const unclampedTrimOut = resizeStart.trimIn + newDuration;
+          const unclampedTrimOut = resizeStart.trimIn + newDuration * rate;
           const newTrimOut = isStill
             ? unclampedTrimOut
             : Math.min(unclampedTrimOut, maxMediaTime);
 
           // PERF (0-B / 8-C): Skip epoch increment during drag preview.
-          updateClip(clipId, {
+          const updates = {
             duration: newDuration,
-            trimOut: newTrimOut,
+            ...(reversed
+              ? { trimIn: resizeStart.trimOut - newDuration * rate }
+              : { trimOut: newTrimOut }),
             _skipEpochIncrement: true,
-          } as Parameters<typeof updateClip>[1]);
+          };
+          updateClip(clipId, updates);
         }
       }
     };

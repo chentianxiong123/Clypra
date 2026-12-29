@@ -1547,6 +1547,11 @@ export const useTimelineStore = create<TimelineStore>(
       }
 
       const minDuration = MIN_TRIM_DURATION_SEC;
+      const mapping = clip.playbackMapping;
+      const rawRate = mapping?.kind === "normal" || mapping?.kind === "reverse"
+        ? mapping.speed : clip.speed ?? 1;
+      const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 1;
+      const reversed = mapping?.kind === "reverse";
 
       // Calculate the new clip dimensions
       let newStartTime = clip.startTime;
@@ -1557,7 +1562,7 @@ export const useTimelineStore = create<TimelineStore>(
         // Trimming right edge - changes duration
         const maxDuration = Math.max(
           minDuration,
-          mediaDurationBound - clip.trimIn,
+          (reversed ? clip.trimOut : mediaDurationBound - clip.trimIn) / rate,
         );
         const desiredDuration = clip.duration + deltaTime;
         newDuration = Math.max(
@@ -1569,7 +1574,7 @@ export const useTimelineStore = create<TimelineStore>(
         // Trimming left edge changes the media in-point and duration. In
         // ripple mode the clip remains anchored at its timeline start; only
         // the shortened/extended duration is rippled to downstream clips.
-        const maxTrimIn = Math.min(mediaDurationBound, clip.trimOut - 0.001);
+        const sourceSpan = clip.trimOut - clip.trimIn;
         const desiredDelta = deltaTime;
         const previousClipEnd = state.clips
           .filter((c) => c.id !== clipId && c.trackId === clip.trackId)
@@ -1584,11 +1589,11 @@ export const useTimelineStore = create<TimelineStore>(
           previousClipEnd - clip.startTime,
         );
         const maxDeltaByDuration = clip.duration - minDuration;
-        const maxDeltaByMedia = maxTrimIn - clip.trimIn;
+        const maxDeltaByMedia = (sourceSpan - 0.001) / rate;
         // TL-01 fix: Clamp against clip.trimIn to prevent negative source timestamps
         const clampedDelta = Math.max(
           minDelta,
-          -clip.trimIn,
+          -(reversed ? mediaDurationBound - clip.trimOut : clip.trimIn) / rate,
           Math.min(desiredDelta, maxDeltaByDuration, maxDeltaByMedia),
         );
 
@@ -1625,14 +1630,12 @@ export const useTimelineStore = create<TimelineStore>(
 
               // Update trim points for media
               if (side === "left") {
-                updates.trimIn = clip.trimIn + (clip.duration - newDuration);
-                updates.duration = clip.trimOut - updates.trimIn;
+                const sourceDelta = (clip.duration - newDuration) * rate;
+                if (reversed) updates.trimOut = clip.trimOut - sourceDelta;
+                else updates.trimIn = clip.trimIn + sourceDelta;
               } else {
-                updates.trimOut = Math.min(
-                  clip.trimIn + newDuration,
-                  mediaDurationBound,
-                );
-                updates.duration = updates.trimOut - clip.trimIn;
+                if (reversed) updates.trimIn = clip.trimOut - newDuration * rate;
+                else updates.trimOut = Math.min(clip.trimIn + newDuration * rate, mediaDurationBound);
               }
 
               return { ...c, ...updates };

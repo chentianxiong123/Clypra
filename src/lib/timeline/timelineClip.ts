@@ -13,15 +13,27 @@ export const resolveClipDuration = (asset: MediaAsset): number => {
 
 // Centralized timeline timing helpers
 
+type ClipTiming = Pick<Clip, "trimIn" | "trimOut"> &
+  Partial<Pick<Clip, "speed" | "playbackMapping" | "duration">>;
+
 export function getClipVisibleDuration(
-  clip: Pick<Clip, "trimIn" | "trimOut">,
+  clip: ClipTiming,
 ): number {
+  const mapping = clip.playbackMapping;
+  // Nonlinear mappings own their authored timeline duration.
+  if ((mapping?.kind === "freeze" || mapping?.kind === "speed_ramp") &&
+      typeof clip.duration === "number" && Number.isFinite(clip.duration)) {
+    return Math.max(0, clip.duration);
+  }
   const trimIn =
     typeof clip.trimIn === "number" && !isNaN(clip.trimIn) ? clip.trimIn : 0;
   const trimOut =
     typeof clip.trimOut === "number" && !isNaN(clip.trimOut) ? clip.trimOut : 0;
   const diff = trimOut - trimIn;
-  return isNaN(diff) || diff < 0 ? 0 : diff;
+  const rawRate = mapping?.kind === "normal" || mapping?.kind === "reverse"
+    ? mapping.speed : clip.speed ?? 1;
+  const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 1;
+  return isNaN(diff) || diff < 0 ? 0 : diff / rate;
 }
 
 export function normalizeClipTiming(clip: Clip, asset?: MediaAsset): Clip {
@@ -53,7 +65,7 @@ export function normalizeClipTiming(clip: Clip, asset?: MediaAsset): Clip {
   const trimOut = Math.max(trimIn, Math.min(rawTrimOut, sourceDuration));
 
   // Calculate new duration
-  const duration = Math.max(0, trimOut - trimIn);
+  const duration = getClipVisibleDuration({ ...clip, trimIn, trimOut });
 
   return {
     ...clip,
@@ -65,7 +77,7 @@ export function normalizeClipTiming(clip: Clip, asset?: MediaAsset): Clip {
 }
 
 export function getClipEndTime(
-  clip: Pick<Clip, "startTime" | "trimIn" | "trimOut">,
+  clip: ClipTiming & Pick<Clip, "startTime">,
 ): number {
   const visibleDuration = getClipVisibleDuration(clip);
   const startTime =
@@ -76,7 +88,7 @@ export function getClipEndTime(
 }
 
 export function getTimelineContentEnd(
-  clips: Pick<Clip, "startTime" | "trimIn" | "trimOut">[],
+  clips: (ClipTiming & Pick<Clip, "startTime">)[],
 ): number {
   if (!clips || clips.length === 0) return 0;
   const ends = clips

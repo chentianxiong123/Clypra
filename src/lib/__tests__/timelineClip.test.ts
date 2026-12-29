@@ -6,6 +6,32 @@ import type { Clip, MediaAsset } from "@/types";
 
 
 describe("timelineClip timing helpers", () => {
+  it.each([0.5, 2])("keeps displayed end and reloaded duration in timeline seconds at %sx", speed => {
+    const clip = {
+      id: "speed-clip", trackId: "video", mediaId: "source", startTime: 1,
+      trimIn: 2, trimOut: 10, duration: 8 / speed,
+      speed: 1, playbackMapping: { kind: "normal" as const, speed },
+      x: 0, y: 0, width: 320, height: 180, opacity: 1, rotation: 0,
+    };
+    const normalized = normalizeClipTiming(clip);
+    expect(normalized.duration).toBe(8 / speed);
+    expect(getClipEndTime(normalized)).toBe(1 + 8 / speed);
+    expect(getTimelineContentEnd([normalized])).toBe(1 + 8 / speed);
+    const legacy = { ...clip, playbackMapping: undefined, speed };
+    expect(normalizeClipTiming(legacy).duration).toBe(8 / speed);
+    expect(getClipVisibleDuration({ ...clip, playbackMapping: { kind: "reverse", speed } })).toBe(8 / speed);
+  });
+
+  it("preserves a freeze's authored duration across timing normalization", () => {
+    const clip: Clip = {
+      id: "freeze", trackId: "video", mediaId: "source", startTime: 1,
+      trimIn: 0, trimOut: 10, duration: 3, playbackMapping: { kind: "freeze", atSourceTime: 5 },
+      x: 0, y: 0, width: 320, height: 180, opacity: 1, rotation: 0,
+    };
+    expect(normalizeClipTiming(clip).duration).toBe(3);
+    expect(getClipEndTime(clip)).toBe(4);
+  });
+
   describe("getClipVisibleDuration", () => {
     it("calculates duration from trimIn and trimOut", () => {
       const clip = { trimIn: 2, trimOut: 7 };
