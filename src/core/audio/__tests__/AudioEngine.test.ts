@@ -148,6 +148,50 @@ describe("AudioEngine", () => {
     expect(mockSourceNode.start).toHaveBeenCalledWith(100, 4, 8);
   });
 
+  it.each([
+    { clipSpeed: 2, transportSpeed: 1, offset: 6, sourceDuration: 6 },
+    { clipSpeed: 0.5, transportSpeed: 1, offset: 3, sourceDuration: 9 },
+    { clipSpeed: 2, transportSpeed: 2, offset: 6, sourceDuration: 6 },
+    { clipSpeed: 1, transportSpeed: 2, offset: 4, sourceDuration: 8 },
+    { clipSpeed: 2, transportSpeed: 1, offset: 6, sourceDuration: 6, legacy: true },
+  ])("schedules source seconds at clip=$clipSpeed and transport=$transportSpeed (legacy=$legacy)", ({ clipSpeed, transportSpeed, offset, sourceDuration, legacy }) => {
+    mockBufferPool.set("media-1", createMockAudioBuffer(20));
+    const clip: Clip = {
+      id: "speed-clip", kind: "audio", trackId: "track-1", mediaId: "media-1",
+      startTime: 5, duration: 10 / clipSpeed, trimIn: 2, trimOut: 12,
+      speed: legacy ? clipSpeed : 1, playbackMapping: legacy ? undefined : { kind: "normal", speed: clipSpeed },
+      x: 0, y: 0, width: 1, height: 1, opacity: 1, rotation: 0,
+    };
+    const track: Track = { id: "track-1", name: "Audio", type: "audio", muted: false, locked: false, visible: true, height: 52 };
+    engine.syncPlayback([clip], [track], 7, true, transportSpeed);
+    expect(mockSourceNode.start).toHaveBeenCalledWith(100, offset, sourceDuration);
+    const source = mockCtx.createBufferSource.mock.results.at(-1).value;
+    expect(source.playbackRate.value).toBe(clipSpeed * transportSpeed);
+  });
+
+  it.each([1, 2])("keeps pitch-preserving output alive for source duration / combined rate (transport=%s)", transport => {
+    const processor = { connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null as null | ((event: any) => void) };
+    mockCtx.createScriptProcessor = vi.fn().mockReturnValue(processor);
+    mockBufferPool.set("media-1", {
+      duration: 20, length: 20_000, numberOfChannels: 1, sampleRate: 1000,
+      getChannelData: () => new Float32Array(20_000).fill(0.2),
+    } as unknown as AudioBuffer);
+    const clip: Clip = {
+      id: "granular-speed", kind: "audio", trackId: "track-1", mediaId: "media-1",
+      startTime: 0, duration: 5, trimIn: 2, trimOut: 12,
+      playbackMapping: { kind: "normal", speed: 2 },
+      x: 0, y: 0, width: 1, height: 1, opacity: 1, rotation: 0,
+    };
+    const track: Track = { id: "track-1", name: "Audio", type: "audio", muted: false, locked: false, visible: true, height: 52 };
+    engine.syncPlayback([clip], [track], 1, true, transport);
+    const output = { length: 1000, numberOfChannels: 1, getChannelData: () => new Float32Array(1000) };
+    const secondsRemaining = 4 / transport;
+    for (let i = 0; i < secondsRemaining - 1; i++) processor.onaudioprocess!({ outputBuffer: output });
+    expect(engine.getActiveVoiceCount()).toBe(1);
+    processor.onaudioprocess!({ outputBuffer: output });
+    expect(engine.getActiveVoiceCount()).toBe(0);
+  });
+
   it("uses the granular browser source when preserve pitch is enabled at a non-unity speed", () => {
     const scriptProcessor = { connect: vi.fn(), disconnect: vi.fn(), onaudioprocess: null };
     mockCtx.createScriptProcessor = vi.fn().mockReturnValue(scriptProcessor);

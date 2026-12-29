@@ -19,6 +19,7 @@ import { evaluateEffectiveAudioState } from "./effectiveAudioState";
 import { isWebviewOrExternalUrl } from "@/lib/platform/pathConversion";
 import { isTauriRuntime } from "@/lib/platform/tauri";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { resolveClipSourceTime } from "@/core/timeline/sourceTime";
 
 const BROWSER_PREVIEW_AUDIO_OPTIONS = { preserveTransportPitch: true } as const;
 
@@ -203,11 +204,19 @@ export class AudioEngine {
     }
 
     const timeIntoClip = timelineTime - clip.startTime;
-    const trimIn = clip.trimIn ?? 0;
-    const bufferOffset = trimIn + timeIntoClip;
+    const mapping = clip.playbackMapping;
+    const linear = !mapping || mapping.kind === "normal";
+    const rawRate = mapping?.kind === "normal" ? mapping.speed : linear ? clip.speed ?? 1 : 1;
+    const clipRate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 1;
+    const playbackRate = clipRate * this._playbackSpeed;
+    const bufferOffset = linear
+      ? resolveClipSourceTime({ ...clip, speed: clipRate }, timelineTime).sourceTime
+      : (clip.trimIn ?? 0) + timeIntoClip;
     const remainingTimelineDuration = clip.duration - timeIntoClip;
+    const sourceDuration = Math.min(remainingTimelineDuration * clipRate,
+      (clip.trimOut ?? buffer.duration) - bufferOffset, buffer.duration - bufferOffset);
 
-    if (remainingTimelineDuration <= 0 || bufferOffset >= buffer.duration) {
+    if (sourceDuration <= 0 || !Number.isFinite(playbackRate) || playbackRate <= 0) {
       return;
     }
 
@@ -216,8 +225,8 @@ export class AudioEngine {
       ...BROWSER_PREVIEW_AUDIO_OPTIONS,
     });
     const scheduleAudioTime = this.ctx.currentTime;
-    const pitchPreservingSource = effective.preservePitch && Math.abs(this._playbackSpeed - 1) > 0.001
-      ? this.createPitchPreservingSource(buffer, bufferOffset, remainingTimelineDuration, this._playbackSpeed, clip.id)
+    const pitchPreservingSource = effective.preservePitch && Math.abs(playbackRate - 1) > 0.001
+      ? this.createPitchPreservingSource(buffer, bufferOffset, sourceDuration, playbackRate, clip.id)
       : null;
 
     // AudioBufferSourceNode is ideal for normal playback. At speed changes,
@@ -227,7 +236,7 @@ export class AudioEngine {
     if (!pitchPreservingSource) {
       const bufferSource = sourceNode as AudioBufferSourceNode;
       bufferSource.buffer = buffer;
-      bufferSource.playbackRate.value = this._playbackSpeed;
+      bufferSource.playbackRate.value = playbackRate;
     }
 
     // Per-voice DSP FX Chain
@@ -253,8 +262,8 @@ export class AudioEngine {
     // ScriptProcessor source begins when connected and tracks its own frame
     // cursor in `createPitchPreservingSource`.
     if (!pitchPreservingSource) {
-      const playDuration = remainingTimelineDuration / this._playbackSpeed;
-      (sourceNode as AudioBufferSourceNode).start(scheduleAudioTime, bufferOffset, playDuration);
+      // start() consumes source seconds; playbackRate controls wall-clock length.
+      (sourceNode as AudioBufferSourceNode).start(scheduleAudioTime, bufferOffset, sourceDuration);
     }
 
     const voice: ActiveVoice = {
@@ -286,7 +295,7 @@ export class AudioEngine {
   private createPitchPreservingSource(
     buffer: AudioBuffer,
     offsetSeconds: number,
-    timelineDurationSeconds: number,
+    sourceDurationSeconds: number,
     speed: number,
     clipId: string,
   ): ScriptProcessorNode | null {
@@ -298,9 +307,9 @@ export class AudioEngine {
     const channels = Math.max(1, Math.min(2, buffer.numberOfChannels));
     const processor = createScriptProcessor.call(this.ctx, 1024, 0, channels);
     const sampleRate = buffer.sampleRate;
-    const safeSpeed = Math.max(0.25, Math.min(4, speed));
+    const safeSpeed = speed;
     const initialFrame = Math.max(0, Math.floor(offsetSeconds * sampleRate));
-    const maxFrames = Math.max(0, Math.ceil((timelineDurationSeconds / safeSpeed) * sampleRate));
+    const maxFrames = Math.max(0, Math.ceil((sourceDurationSeconds / safeSpeed) * sampleRate));
     const grainSize = Math.max(64, Math.round(sampleRate * 0.04));
     const hop = Math.max(1, Math.floor(grainSize / 4));
     const halfGrain = grainSize / 2;
