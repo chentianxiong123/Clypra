@@ -68,6 +68,8 @@ export interface ExportAudioClipConfig {
   channelMap?: number[];
   preservePitch: boolean;
   reverse: boolean;
+  /** Existing timeline speed-ramp keyframes, relative to the clip timeline. */
+  speedKeyframes?: Array<{ time: number; speed: number; easing?: string }>;
 }
 
 /**
@@ -216,6 +218,14 @@ export function getActiveAudioClips(
           }
         })();
         const reverse = clip.playbackMapping?.kind === "reverse";
+        const speedKeyframes =
+          clip.playbackMapping?.kind === "speed_ramp"
+            ? clip.playbackMapping.keyframes.map((keyframe) => ({
+                time: keyframe.time,
+                speed: keyframe.speed,
+                easing: keyframe.easing,
+              }))
+            : undefined;
         const sourceAtOverlapEnd = resolveClipSourceTime(
           clip,
           overlapEnd,
@@ -248,6 +258,7 @@ export function getActiveAudioClips(
           channelMap: audio.channelConfig.channelMap,
           preservePitch: audio.speed.preservePitch,
           reverse,
+          speedKeyframes,
         };
       })
       // A clip whose asset hasn't loaded yet passes clipHasAudio() (unprobed

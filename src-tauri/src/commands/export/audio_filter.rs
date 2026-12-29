@@ -86,6 +86,12 @@ pub(crate) fn build_export_audio_filter_complex(
         let input_idx = idx + 1; // input 0 is pipe:0 (video)
         let delay_ms = (clip.start_time * 1000.0) as i64;
         let speed = clip.speed.unwrap_or(1.0).max(0.01);
+        if let Some(keyframes) = &clip.speed_keyframes {
+            log::debug!(
+                "[export] speed-ramp audio mapping received for clip: {} keyframes",
+                keyframes.len()
+            );
+        }
         let preserve_pitch = clip.preserve_pitch.unwrap_or(true);
         let source_duration = clip.duration * speed;
         let end_time = clip.trim_in + source_duration;

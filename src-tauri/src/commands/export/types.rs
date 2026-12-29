@@ -78,6 +78,11 @@ pub struct ExportAudioClip {
     #[serde(default)]
     pub reverse: bool,
 
+    /// Existing timeline speed-ramp points. Kept at the export boundary so
+    /// audio export can consume the same mapping as the compositor.
+    #[serde(default)]
+    pub speed_keyframes: Option<Vec<ExportSpeedKeyframe>>,
+
     /// Volume multiplier (0.0-1.0)
     /// This prevents precision loss during serialization round-trips
     pub volume: f64,
@@ -123,6 +128,14 @@ pub struct ExportAudioClip {
 pub struct ExportAudioKeyframe {
     pub time: f64,
     pub gain: f64,
+    pub easing: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportSpeedKeyframe {
+    pub time: f64,
+    pub speed: f64,
     pub easing: Option<String>,
 }
 
