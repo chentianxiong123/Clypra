@@ -3,12 +3,13 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
-  Settings,
+  CircleUserRound,
+  BadgeCheck,
+  MessageCircle,
   Sparkles,
   Video,
-  Mic,
-  MessageSquare,
   FolderOpen,
+  Upload,
 } from "lucide-react";
 import type { Project } from "@/types";
 import type { RecentProjectEntry } from "@/core/platform/platform";
@@ -17,9 +18,12 @@ import {
   formatEditorTimecode,
 } from "@/lib/media/projectThumbnail";
 import { platform } from "@/core/platform";
+import { isMacOSPlatform } from "@/lib/platform/windowPlatform";
 import { useExportHistoryStore } from "@/store/exportHistoryStore";
 import { DraftBatchDialog } from "./DraftBatchDialog";
 import { CreationDialog, type CreationTool } from "./CreationDialog";
+import { FeedbackDialog } from "./FeedbackDialog";
+import { StorylineDialog } from "./StorylineDialog";
 import "./bcut-home.css";
 
 interface BcutLaunchWorkspaceProps {
@@ -28,6 +32,7 @@ interface BcutLaunchWorkspaceProps {
   menuRef: React.RefObject<HTMLDivElement | null>;
   onProjectOpen: (project: RecentProjectEntry) => void;
   onStartNewProject: () => void;
+  onImportLocalVideo: () => void;
   onOpenRecord: () => void;
   onOpenCamera: () => void;
   onOpenTransfer: () => void;
@@ -70,6 +75,7 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
   menuRef,
   onProjectOpen,
   onStartNewProject,
+  onImportLocalVideo,
   onOpenRecord,
   onOpenCamera,
   onOpenTransfer,
@@ -80,6 +86,9 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
 }) => {
   const [worksOpen, setWorksOpen] = React.useState(false);
   const [tool, setTool] = React.useState<CreationTool | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+  const [storylineOpen, setStorylineOpen] = React.useState(false);
+  const [helpMenuOpen, setHelpMenuOpen] = React.useState(false);
   const [batchOpen, setBatchOpen] = React.useState(false);
   const [revealError, setRevealError] = React.useState("");
   const history = useExportHistoryStore((s) => s.entries);
@@ -96,70 +105,102 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
     }
   };
   const emptySlots = recentProjects.length === 0 ? 1 : 0;
+  const helpMenuItems = [
+    "在线教程",
+    "常见问题",
+    "联系客服",
+    "检查更新",
+    "官方主页",
+    "下载移动端必剪",
+    "用户协议",
+    "隐私政策",
+    "关于",
+  ];
+
+  React.useEffect(() => {
+    if (!helpMenuOpen) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHelpMenuOpen(false);
+    };
+    const closeOnPointer = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".bcut-home-more")) {
+        setHelpMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("mousedown", closeOnPointer);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("mousedown", closeOnPointer);
+    };
+  }, [helpMenuOpen]);
 
   return (
     <div className="bcut-home">
       <div className="bcut-home-stage">
         <header className="bcut-home-topbar">
-          <div className="bcut-home-traffic" aria-hidden="true">
-            <i className="red" />
-            <i className="yellow" />
-          </div>
+          {!(platform.type === "tauri" && isMacOSPlatform()) && (
+            <div className="bcut-home-traffic" aria-hidden="true">
+              <i className="red" />
+              <i className="yellow" />
+            </div>
+          )}
           <div className="bcut-home-actions">
             <button
               type="button"
-              aria-label="AI 助手"
-              title="AI 助手"
-              onClick={() => setTool("AI 助手")}
-              className="bcut-home-action ai"
+              aria-label="账号"
+              title="账号"
+              onClick={onOpenSettings}
+              className="bcut-home-action account"
             >
-              <Sparkles size={15} />
+              <CircleUserRound size={17} />
             </button>
-            {!platform.isCapacitor() && (
+            <div className="bcut-home-more">
               <button
                 type="button"
-                aria-label="录制屏幕与摄像头"
-                title="录制屏幕与摄像头"
+                aria-label="更多菜单"
+                title="更多菜单"
+                aria-haspopup="menu"
+                aria-expanded={helpMenuOpen}
                 className="bcut-home-action"
-                onClick={onOpenRecord}
+                onClick={() => setHelpMenuOpen((open) => !open)}
               >
-                <Video size={15} />
+                <BadgeCheck size={16} />
               </button>
-            )}
+              {helpMenuOpen && (
+                <div className="bcut-home-menu" role="menu" aria-label="更多菜单">
+                  {helpMenuItems.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => setHelpMenuOpen(false)}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <button
               type="button"
-              aria-label="设置"
-              title="设置"
+              aria-label="意见反馈"
+              title="意见反馈"
               className="bcut-home-action"
-              onClick={onOpenSettings}
+              onClick={() => setFeedbackOpen(true)}
             >
-              <Settings size={15} />
+              <MessageCircle size={17} />
             </button>
           </div>
         </header>
 
         <main className="bcut-home-main">
           <section className="bcut-promo" aria-label="分镜创作">
-            <div className="bcut-promo-logo">
-              <span className="bcut-promo-peanut" />
-              <span className="bcut-promo-wordmark">
-                Clypra
-                <small>本地创作</small>
-              </span>
-            </div>
-            <div className="bcut-promo-title">
-              从一段文案
-              <br />
-              开始<span className="gold">你的故事</span>
-            </div>
-            <button type="button" className="bcut-promo-cta cursor-pointer" onClick={() => setTool("故事线")}>创建分镜草稿</button>
-            <div className="bcut-promo-mascot">
-              <span className="promo-head">
-                <i className="cheek cheek-left" />
-                <i className="cheek cheek-right" />
-              </span>
-              <span className="promo-body" />
-            </div>
+            <img
+              className="bcut-promo-image"
+              src="/bcut-assets/home-promo-reference.png"
+              alt="花生视频大赛活动"
+            />
           </section>
 
           <section className="bcut-home-right">
@@ -174,11 +215,14 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
               </button>
               <div className="bcut-side-stack">
                 <button type="button" className="bcut-side-button" title="音色克隆" onClick={() => setTool("音色克隆")}>
-                  <Mic size={18} />
+                  <span className="bcut-side-icon folder-sparkles">
+                    <FolderOpen size={18} />
+                    <Sparkles size={8} />
+                  </span>
                   <span>音色克隆</span>
                 </button>
-                <button type="button" className="bcut-side-button" title="故事线" onClick={() => setTool("故事线")}>
-                  <MessageSquare size={18} />
+                <button type="button" className="bcut-side-button" title="故事线" onClick={() => setStorylineOpen(true)}>
+                  <Video size={18} />
                   <span>故事线</span>
                 </button>
               </div>
@@ -207,7 +251,24 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
 
             {worksOpen ? (
               <div className="bcut-drafts bcut-works">
-                {!works.length && <p>暂无导出作品</p>}
+                <div className="bcut-local-works-panel">
+                  <button
+                    type="button"
+                    className="bcut-local-upload"
+                    aria-label="上传本地视频"
+                    title="上传本地视频"
+                    onClick={onImportLocalVideo}
+                  >
+                    <Upload size={22} />
+                    <span>点击此处上传</span>
+                  </button>
+                  <div className="bcut-local-publish">
+                    <strong>上传本地视频<br />发布B站</strong>
+                    <button type="button" onClick={onImportLocalVideo}>
+                      发布本地作品
+                    </button>
+                  </div>
+                </div>
                 {revealError && <p role="alert">{revealError}</p>}
                 {works.map((work) => (
                   <div className="bcut-work-row" key={work.id}>
@@ -363,6 +424,8 @@ export const BcutLaunchWorkspace: React.FC<BcutLaunchWorkspaceProps> = ({
 
         <div className="bcut-statusbar" aria-hidden="true" />
         {tool && <CreationDialog tool={tool} onClose={() => setTool(null)} />}
+        {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
+        {storylineOpen && <StorylineDialog onClose={() => setStorylineOpen(false)} />}
       </div>
     </div>
   );

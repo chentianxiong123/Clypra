@@ -125,7 +125,7 @@ export function BcutTopBar({ onRequestClose, mode, onLayoutChange }: Props) {
           onClick={() => back()}
         >
           <img src="/clypra.svg" alt="" width={22} height={22} />
-          Clypra
+          剪辑工作台
         </button>
         <DraftTitle />
         <div className="bcut-top-actions">

@@ -342,6 +342,22 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
     onProjectCreate(projectName, "16:9", defaultFrameRate);
   };
 
+  const handleImportLocalVideo = async () => {
+    const selected = await platform.openFileDialog({
+      multiple: false,
+      filters: [{
+        name: "视频素材",
+        extensions: ["mp4", "mov", "webm", "mkv", "avi", "m4v"],
+      }],
+    });
+    const file = selected?.[0];
+    if (!file) return;
+
+    const { defaultFrameRate } = useSettingsStore.getState();
+    const name = file.name.replace(/\.[^/.]+$/, "").trim() || "本地视频项目";
+    onProjectCreate(name, "16:9", defaultFrameRate, [file.path]);
+  };
+
   const handleDeleteClick = (e: React.MouseEvent, project: Project) => {
     e.stopPropagation();
     setMenuOpen(null);
@@ -421,6 +437,7 @@ export const LaunchScreen: React.FC<LaunchScreenProps> = ({
         menuRef={menuRef}
         onProjectOpen={onProjectOpen}
         onStartNewProject={handleStartNewProject}
+        onImportLocalVideo={handleImportLocalVideo}
         onOpenRecord={openRecordModal}
         onOpenCamera={openCameraModal}
         onOpenTransfer={() => useUIStore.getState().setTransferModal(true)}

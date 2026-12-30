@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Clypra",
+  "productName": "剪辑工作台",
   "version": "1.6.2",
   "identifier": "com.deenminder.clypra",
   "build": {
@@ -15,9 +15,9 @@
         "label": "main",
         "title": "",
         "width": 1300,
-        "height": 720,
-        "minWidth": 1300,
-        "minHeight": 720,
+        "height": 900,
+        "minWidth": 966,
+        "minHeight": 668,
         "dragDropEnabled": false,
         "decorations": true,
         "transparent": false,

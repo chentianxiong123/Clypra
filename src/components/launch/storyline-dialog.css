@@ -1,0 +1,623 @@
+.bcut-storyline-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(762px, calc(100vw - 32px));
+  height: min(562px, calc(100dvh - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #737384;
+  border-radius: 8px;
+  background: #15161f;
+  color: #eeeef3;
+  font:
+    13px -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+  letter-spacing: 0;
+  box-shadow: 0 20px 45px #0008;
+}
+.bcut-storyline-dialog::backdrop {
+  background: #0009;
+}
+.bcut-storyline-titlebar {
+  height: 49px;
+  padding: 15px 28px;
+}
+.bcut-storyline-close {
+  display: block;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ff5b57;
+  cursor: pointer;
+}
+.bcut-storyline-close:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+.bcut-storyline-body {
+  height: calc(100% - 49px);
+  padding: 0 31px 28px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4b4b60 transparent;
+}
+.bcut-storyline-new {
+  display: flex;
+  width: 100%;
+  height: 103px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px dotted #454557;
+  border-radius: 8px;
+  background: #21212f;
+  color: #eeeef3;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bcut-storyline-new > span {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 6px;
+  background: #ff5895;
+  color: white;
+}
+.bcut-storyline-new:hover {
+  background: #292938;
+}
+.bcut-storyline-body h2 {
+  margin: 25px 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bcut-storyline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 156px);
+  gap: 20px;
+}
+.bcut-storyline-card {
+  position: relative;
+  width: 156px;
+  border-radius: 8px;
+  background: #414156;
+}
+.bcut-storyline-open {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: #dddde8;
+  font: inherit;
+  cursor: pointer;
+}
+.bcut-storyline-thumb {
+  position: relative;
+  display: grid;
+  height: 90px;
+  place-items: center;
+  border-radius: 8px;
+  background: #2b2c40;
+  color: #44445b;
+}
+.bcut-storyline-thumb > span {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  border-radius: 2px;
+  padding: 0 2px;
+  background: #08080d;
+  color: white;
+  font-size: 10px;
+}
+.bcut-storyline-open strong {
+  display: block;
+  margin: 9px 0 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+.bcut-storyline-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: #b2b2c4;
+  font-size: 10px;
+}
+.bcut-storyline-more {
+  position: absolute;
+  top: 74px;
+  right: 17px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #101018;
+  color: #ddd;
+  cursor: pointer;
+}
+.bcut-storyline-menu {
+  position: absolute;
+  top: 98px;
+  right: 8px;
+  z-index: 1;
+  padding: 4px;
+  border: 1px solid #56566d;
+  border-radius: 5px;
+  background: #2b2b3d;
+}
+.bcut-storyline-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  background: transparent;
+  color: #eee;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bcut-storyline-menu button:hover {
+  background: #414156;
+}
+@media (max-width: 480px) {
+  .bcut-storyline-body {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+.bcut-storyline-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #13131d;
+  color: #e9e9f1;
+  font:
+    13px -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+}
+.bcut-storyline-editor-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 240px 1fr;
+  height: 48px;
+  align-items: center;
+  padding: 0 16px;
+  background: #0d0d13;
+}
+.bcut-storyline-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.bcut-storyline-brand-mark {
+  color: #ff5b96;
+  font-size: 20px;
+  font-weight: 800;
+}
+.bcut-storyline-editor-bar input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #dddde8;
+  text-align: center;
+  font: inherit;
+}
+.bcut-storyline-editor-account {
+  justify-self: end;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #7798c9;
+}
+.bcut-storyline-editor-main {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 0;
+  flex: 1;
+  padding: 0 16px 20px;
+  gap: 7px;
+}
+.bcut-storyline-assets {
+  width: min(41%, 765px);
+  flex: 0 1 41%;
+  min-width: 310px;
+  overflow: hidden;
+  border-right: 1px solid #252536;
+  background: #171722;
+}
+.bcut-storyline-asset-tabs {
+  display: flex;
+  height: 49px;
+  background: #232334;
+}
+.bcut-storyline-asset-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 76px;
+  border: 0;
+  background: transparent;
+  color: #9898a9;
+  font-size: 11px;
+  cursor: pointer;
+}
+.bcut-storyline-asset-tabs button.active {
+  color: #ff5995;
+}
+.bcut-storyline-asset-filter {
+  display: flex;
+  flex-direction: column;
+  width: 107px;
+  float: left;
+  height: calc(100% - 49px);
+  padding-top: 8px;
+  background: #242435;
+}
+.bcut-storyline-asset-filter button {
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: #9c9cae;
+  text-align: center;
+  font-size: 12px;
+  cursor: pointer;
+}
+.bcut-storyline-asset-filter button.active {
+  color: #ff5995;
+}
+.bcut-storyline-import {
+  display: flex;
+  width: 112px;
+  height: 78px;
+  margin: 30px 0 0 126px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px dashed #66667f;
+  background: #29293d;
+  color: #f0f0f5;
+  cursor: pointer;
+}
+.bcut-storyline-import span {
+  color: #9d9daf;
+  font-size: 10px;
+}
+.bcut-storyline-asset-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 8px;
+  margin: 25px 16px 0 126px;
+}
+.bcut-storyline-asset-list button {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  border: 0;
+  background: #29293d;
+  color: #c9c9d5;
+  font-size: 10px;
+  cursor: pointer;
+}
+.bcut-storyline-asset-list button svg {
+  flex: 0 0 auto;
+}
+.bcut-storyline-asset-list button {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bcut-storyline-asset-empty {
+  grid-column: 1 / -1;
+  margin: 12px 0;
+  color: #8f8fa2;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+.bcut-storyline-board {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  background: #151521;
+}
+.bcut-storyline-board-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  height: 49px;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 1px solid #272739;
+}
+.bcut-storyline-history,
+.bcut-storyline-board-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bcut-storyline-history button,
+.bcut-storyline-board-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 25px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #9c9cad;
+  cursor: pointer;
+}
+.bcut-storyline-history button:disabled,
+.bcut-storyline-board-actions button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+.bcut-storyline-board-actions {
+  justify-self: end;
+}
+.bcut-storyline-board-actions button {
+  background: #4a4a61;
+  color: white;
+}
+.bcut-storyline-board-actions button.primary {
+  background: #ff5b95;
+}
+.bcut-storyline-board-scroll {
+  height: calc(100% - 49px);
+  overflow: auto;
+  padding: 66px 36px;
+  scrollbar-width: thin;
+  scrollbar-color: #4c4c62 transparent;
+}
+.bcut-storyline-scene {
+  position: relative;
+  padding: 0 16px 18px;
+  border-radius: 7px;
+  background: #242438;
+}
+.bcut-storyline-scene-head {
+  display: flex;
+  height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  color: #dddde8;
+}
+.bcut-storyline-scene-head span {
+  color: #aaaabd;
+  font-size: 10px;
+}
+.bcut-storyline-shot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+  gap: 16px;
+}
+.bcut-storyline-shot,
+.bcut-storyline-add-shot {
+  position: relative;
+  min-width: 0;
+  width: auto;
+  box-sizing: border-box;
+  height: 178px;
+  padding: 9px;
+  border-radius: 7px;
+  background: #47475d;
+}
+.bcut-storyline-shot.active {
+  outline: 1px solid #6b6b86;
+}
+.bcut-storyline-board.compact .bcut-storyline-board-scroll {
+  padding: 30px 24px;
+}
+.bcut-storyline-board.compact .bcut-storyline-shot,
+.bcut-storyline-board.compact .bcut-storyline-add-shot {
+  min-width: 0;
+  height: 150px;
+  padding: 7px;
+}
+.bcut-storyline-board.compact .bcut-storyline-shot-media {
+  height: 78px;
+}
+.bcut-storyline-board.compact .bcut-storyline-shot-number {
+  top: 95px;
+  left: 7px;
+}
+.bcut-storyline-board.compact .bcut-storyline-shot input {
+  margin-top: 5px;
+  font-size: 9px;
+}
+.bcut-storyline-shot-media {
+  display: flex;
+  width: 100%;
+  height: 98px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 8px;
+  background: #303047;
+  color: #eeeef5;
+  font-size: 10px;
+  cursor: pointer;
+}
+.bcut-storyline-shot-number {
+  position: absolute;
+  top: 116px;
+  left: 9px;
+  width: 20px;
+  height: 20px;
+  padding-top: 3px;
+  border-radius: 3px;
+  background: #303047;
+  text-align: center;
+  font-size: 11px;
+}
+.bcut-storyline-shot input {
+  width: calc(100% - 27px);
+  height: 22px;
+  margin: 8px 0 0 27px;
+  border: 0;
+  border-bottom: 1px solid #5e5e75;
+  background: transparent;
+  color: #dddde8;
+  font-size: 10px;
+  outline: 0;
+}
+.bcut-storyline-shot input:last-child {
+  width: calc(100% - 27px);
+  margin-top: 7px;
+}
+.bcut-storyline-shot input::placeholder {
+  color: #a8a8b8;
+}
+.bcut-storyline-add-shot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 7px;
+  border: 1px dashed #66667f;
+  background: #29293d;
+  color: #e5e5ed;
+  cursor: pointer;
+}
+.bcut-storyline-add-shot span,
+.bcut-storyline-add-scene span {
+  color: #9d9daf;
+  font-size: 10px;
+}
+.bcut-storyline-add-scene {
+  display: flex;
+  width: 180px;
+  height: 120px;
+  margin-top: 17px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed #66667f;
+  border-radius: 6px;
+  background: transparent;
+  color: #e5e5ed;
+  cursor: pointer;
+}
+.bcut-storyline-editor-close {
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #777789;
+  cursor: pointer;
+}
+.bcut-storyline-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+}
+.bcut-storyline-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: #000b;
+  cursor: pointer;
+}
+.bcut-storyline-preview-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(680px, calc(100vw - 48px));
+  max-height: calc(100vh - 72px);
+  padding: 14px;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #45455c;
+  border-radius: 8px;
+  background: #1d1d2b;
+  box-shadow: 0 24px 60px #000b;
+}
+.bcut-storyline-preview-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bcut-storyline-preview-panel header button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #dddde8;
+  cursor: pointer;
+}
+.bcut-storyline-preview-panel img,
+.bcut-storyline-preview-panel video {
+  width: 100%;
+  max-height: calc(100vh - 180px);
+  object-fit: contain;
+  background: #0b0b10;
+}
+.bcut-storyline-preview-panel p,
+.bcut-storyline-preview-panel > span {
+  margin: 0;
+  color: #b9b9c8;
+}
+@media (max-width: 760px) {
+  .bcut-storyline-assets {
+    width: 38%;
+    min-width: 220px;
+  }
+  .bcut-storyline-asset-filter {
+    width: 70px;
+  }
+  .bcut-storyline-import,
+  .bcut-storyline-asset-list {
+    margin-left: 84px;
+  }
+  .bcut-storyline-board-scroll {
+    padding: 30px 16px;
+  }
+}
+.bcut-storyline-shot-media img,
+.bcut-storyline-shot-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}

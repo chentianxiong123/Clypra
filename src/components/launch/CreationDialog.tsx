@@ -6,11 +6,15 @@ import { useProjectStore } from "@/store/projectStore";
 import { useUIStore } from "@/store/uiStore";
 import { buildStoryline } from "./storyline";
 import { cloneVoice, draftScript } from "./localCreation";
+import type { StorylineDraft } from "@/store/storylineStore";
 
 export type CreationTool = "故事线" | "AI 助手" | "音色克隆";
 const field = "mt-1 w-full rounded border border-white/15 bg-black/20 px-3 py-2 text-sm focus:border-white/50";
 
-export function CreationDialog({ tool, onClose }: { tool: CreationTool; onClose: () => void }) {
+export function CreationDialog({ tool, onClose, draft, onSaveDraft }: {
+  tool: CreationTool; onClose: () => void; draft?: StorylineDraft;
+  onSaveDraft?: (draft: StorylineDraft) => void;
+}) {
   const voice = tool === "音色克隆";
   const assistant = tool === "AI 助手";
   const [port, setPort] = useState(voice ? "8080" : "11434");
@@ -19,14 +23,18 @@ export function CreationDialog({ tool, onClose }: { tool: CreationTool; onClose:
   const [file, setFile] = useState<File>();
   const [authorized, setAuthorized] = useState(false);
   const [audio, setAudio] = useState("");
-  const [script, setScript] = useState("");
-  const [seconds, setSeconds] = useState(3);
+  const [name, setName] = useState(draft?.name ?? "");
+  const [script, setScript] = useState(draft?.script ?? "");
+  const [seconds, setSeconds] = useState(draft?.seconds ?? 3);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
   const lines = script.split("\n").map(line => line.trim()).filter(Boolean);
   const oversized = lines.length > 200 || lines.some(line => Array.from(line).length > 70);
   const service = voice ? "Fish Speech" : "Ollama";
+  const saveDraft = () => {
+    if (draft && onSaveDraft) onSaveDraft({ ...draft, name: name.trim() || draft.name, script, seconds, updatedAt: Date.now() });
+  };
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => () => { if (audio) URL.revokeObjectURL(audio); }, [audio]);
@@ -62,9 +70,10 @@ export function CreationDialog({ tool, onClose }: { tool: CreationTool; onClose:
     setBusy(true);
     try {
       const timeline = buildStoryline(lines, seconds);
+      saveDraft();
       useUIStore.getState().exitSourceMode();
       await useProjectStore.getState().createProject(
-        lines[0], "16:9", useSettingsStore.getState().defaultFrameRate, timeline,
+        name.trim() || lines[0], "16:9", useSettingsStore.getState().defaultFrameRate, timeline,
       );
       onClose();
     } catch {
@@ -76,6 +85,9 @@ export function CreationDialog({ tool, onClose }: { tool: CreationTool; onClose:
   return (
     <Modal isOpen title={tool} onClose={onClose}>
       <div className="max-h-[76vh] space-y-4 overflow-y-auto p-5 text-sm text-text-primary">
+        {draft && <label className="block">故事线名称
+          <input className={field} value={name} maxLength={100} disabled={busy} onChange={e => setName(e.target.value)} />
+        </label>}
         {(assistant || voice) && <fieldset disabled={busy} className="space-y-3">
           <div className="flex gap-3">
             <label className="flex-1">本机 {service} 端口
@@ -115,6 +127,9 @@ export function CreationDialog({ tool, onClose }: { tool: CreationTool; onClose:
         {!voice && oversized && <p role="alert">最多 200 镜，每镜不超过 70 字，请拆分文案。</p>}
         {error && <p role="alert">{error}</p>}
         <div className="flex justify-end gap-3">
+          {draft && <Button variant="secondary" disabled={busy || oversized} onClick={() => {
+            try { saveDraft(); onClose(); } catch { setError("故事线保存失败，请检查本地存储空间"); }
+          }}>保存故事线</Button>}
           {busy && request.current && <Button variant="secondary" onClick={() => request.current?.abort()}>取消生成</Button>}
           {(voice || assistant) && <Button variant={voice ? "default" : "secondary"} onClick={generate}
             disabled={busy || !input.trim() || (voice ? !file || !authorized || !script.trim() : !model.trim())}>
