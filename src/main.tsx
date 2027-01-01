@@ -45,6 +45,7 @@ import { I18nProvider } from "./i18n/I18nProvider";
 import { crashReporter } from "@/core/telemetry";
 import { perfLogService } from "@/services/perfLogService";
 import { primeAppVersion } from "@/lib/app/appVersion";
+import { bootstrapWorkbench } from "@/core/runtime/bootstrapWorkbench";
 
 // Ensure settings (theme, font, etc) are initialized immediately
 initSettings();
@@ -131,10 +132,13 @@ document.addEventListener(
 );
 // ─────────────────────────────────────────────────────────────────────────────
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <I18nProvider>
-      <App />
-    </I18nProvider>
-  </React.StrictMode>,
-);
+// Finish native cleanup before React can create a new preview session.
+void bootstrapWorkbench(() => {
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      <I18nProvider>
+        <App />
+      </I18nProvider>
+    </React.StrictMode>,
+  );
+});

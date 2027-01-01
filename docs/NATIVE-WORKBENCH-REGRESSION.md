@@ -347,3 +347,48 @@ node scripts/regression/check-native-preview.mjs /tmp/workbench-preview-layout-e
 同样通过，证据目录为 /tmp/workbench-preview-layout-updated-evidence。
 正常返回首页截图无预览残留，测试草稿可再次打开。最后恢复
 1300×900 窗口及展开属性栏，保留应用运行。
+
+## 后续实战：WebView 重载前后的原生清理
+
+确认一个独立生命周期缺口：Vite 的整页重载销毁了前端状态，
+却不会退出 Rust 进程。旧原生子窗口、播放会话仍可能存在。
+原 main.tsx 直接挂载 React，没有在新页面启动时等待原生清理。
+这能解释整页重载这一类残留风险，但不是所有 HMR 问题的证明。
+
+新增 bootstrapWorkbench 启动屏障，桌面运行时先 await 既有
+resetNativeRuntime，再挂载 React。复用原 reset 命令，不修改
+解码器、播放引擎和正常项目保存逻辑；浏览器版直接挂载。
+清理失败时输出明确错误并允许首页挂载，不把失败伪装为成功。
+启动清理不保存草稿，开发中刷新前仍应先保存编辑内容。
+
+三项新测试覆盖：reset 未完成不得挂载；浏览器不调用桌面命令；
+reset 拒绝后报错且仍挂载。连同 surface 生命周期、几何观察和
+ProjectStateReset 回归共 20 项测试通过，TypeScript 检查通过。
+
+桌面进程 PID 6060 的实测步骤与结果：
+
+1. 打开彩条测试草稿，诊断确认原生 window.visible=true。
+2. 更新 main.tsx 中的入口说明注释，触发 Vite 整页重载。
+   /tmp/edit-workbench-vite.log 明确记录 page reload src/main.tsx。
+   应用的显示菜单没有刷新命令，尝试的 Command+R 没有触发刷新，
+   不能将这个快捷键当作本次复现入口。
+3. 同一 PID 的诊断变为 surface=null、window=null，首页截图无
+   旧彩条覆盖。lastRequest 仍保留历史诊断，不以它判定窗口存活。
+4. 重新打开测试草稿并点击播放，时间码由 0 推进到 4 秒并停止。
+5. 点击时间标尺回到首帧，运行既有验收命令，读回通过。
+
+证据命令：
+
+```sh
+node scripts/regression/check-native-preview.mjs /tmp/workbench-preview-reload-evidence 6060
+```
+
+结果为 570×321 非纯色 RGBA，READBACK_PASS；仍保留
+screenPresentation=UNVERIFIED。该轮未重编 Rust，因为只修改
+前端启动接线；实际运行的开发 app 从 Vite 加载更新后的前端。
+
+边界：本次覆盖真实整页重载和重开播放，不宣称覆盖所有保留
+React 状态的 Fast Refresh、持续播放中途重载、系统崩溃或
+原生命令永久挂起。Vite 曾因 NativeProgramPreview 的混合导出
+无法 Fast Refresh 而退化为整页重载，这一常见开发路径现在有
+明确的启动清理屏障。纯组件热替换的问题仍应单独复现和验收。
