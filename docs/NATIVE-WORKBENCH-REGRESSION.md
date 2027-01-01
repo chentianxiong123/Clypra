@@ -392,3 +392,43 @@ React 状态的 Fast Refresh、持续播放中途重载、系统崩溃或
 原生命令永久挂起。Vite 曾因 NativeProgramPreview 的混合导出
 无法 Fast Refresh 而退化为整页重载，这一常见开发路径现在有
 明确的启动清理屏障。纯组件热替换的问题仍应单独复现和验收。
+
+## 后续实战：阻止旧渲染会话再次显示全局窗口
+
+代码检查发现，present_native_frame_internal 已在 surface 锁内
+检查运行时 epoch 并负责 show_surface，但外层 render_one 在
+await 返回后又读取全局 surface，再次 show_surface。这次重复
+读取可能碰到重置或项目切换后创建的新窗口，不应由旧任务操作。
+
+删除外层重复 show；保留内部原有 epoch、锁和可见性票据机制。
+render_one 进入和 await 返回后都检查会话仍 running，且请求
+generation 未过期，避免已停止或被 seek 淘汰的结果继续通知就绪。
+暂停不停止 worker，仍允许当前代的显式帧请求，不改变播放引擎。
+
+新增两项确定性单元测试，覆盖 stop 后拒绝当前及未来代结果，
+以及 invalidate 后拒绝旧代、暂停仍接受当前代。它们验证接收
+策略，不是假造完整异步竞态调度，也不证明所有竞态均已消除。
+
+验证结果：
+
+1. cargo test commands::native_playback --lib：19 项通过。
+2. 移除不再使用的 Manager 导入后，执行
+   cargo test commands::native_ --lib：74 项通过。
+3. cargo build 和开发 app 打包通过；未修改签名或更新器配置，
+   仅沿用本地打包命令的 createUpdaterArtifacts=false 参数。
+4. 正常退出旧 app，启动新包；1422 诊断端口归属 PID 7698。
+5. 测试草稿播放后返回首页，再次打开；随后专门在一次工具调用
+   内点击播放、读取到暂停按钮及 00:00:00:08、立即返回首页。
+   返回后诊断保留的末次帧为 49，但 surface=null、window=null。
+   首页截图无预览残留，返回操作显示项目已保存。
+6. 再次打开同一草稿，首帧读回验收通过，原生窗口 visible=true。
+
+```sh
+node scripts/regression/check-native-preview.mjs /tmp/workbench-preview-session-guard-evidence 7698
+```
+
+读回为 570×321，READBACK_PASS，screenPresentation=UNVERIFIED。
+本轮单窗口截图仍不包含原生子窗口画面，不据此断言实际黑屏，
+也不将读回通过写成屏幕合成通过。用户此前实际看见彩条的确认
+仍是此前状态的证据。本轮未强制注入解码延迟或在重置瞬间替换
+项目；上述桌面操作是冒烟验证，不能代替竞态调度测试。

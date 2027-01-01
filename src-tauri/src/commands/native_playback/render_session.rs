@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 pub(crate) struct NativeRenderSession {
     pub(crate) snapshot: RwLock<Arc<FrameRequest>>,
@@ -973,13 +973,18 @@ impl NativeRenderSession {
         }
     }
 
+    pub(crate) fn accepts_render_result(&self, generation: u64) -> bool {
+        self.running.load(Ordering::Acquire)
+            && generation >= self.generation.load(Ordering::Acquire)
+    }
+
     async fn render_one(
         &self,
         app: &AppHandle,
         request: FrameRequest,
         generation: u64,
     ) -> Option<crate::native_core::NativeSurfacePresentation> {
-        if generation < self.generation.load(Ordering::Acquire) {
+        if !self.accepts_render_result(generation) {
             // Recency cancellation is deliberately before the shared
             // audio-clock lateness decision in present_native_frame.
             return None;
@@ -988,6 +993,11 @@ impl NativeRenderSession {
             .await
         {
             Ok(presentation) => {
+                // Reset/seek can happen while the native presentation awaits.
+                // A late result must not announce readiness for an old session.
+                if !self.accepts_render_result(generation) {
+                    return None;
+                }
                 let is_explicit_paused_demand = presentation.mode.as_deref() != Some("playback");
                 if presentation.presented {
                     if !self.first_presented.swap(true, Ordering::AcqRel) {
@@ -1018,14 +1028,9 @@ impl NativeRenderSession {
                             },
                         );
                     }
-                    if let Some(surface) = app
-                        .try_state::<Arc<Mutex<crate::commands::native_surface::NativeSurfaceRuntime>>>(
-                        )
-                    {
-                        if let Ok(surface) = surface.inner().clone().lock() {
-                            let _ = surface.show_surface();
-                        }
-                    }
+                    // Presentation owns visibility under its surface epoch/lock.
+                    // Looking up the global surface again could reveal a new
+                    // project's window after this old request has completed.
                 }
                 if is_explicit_paused_demand {
                     // Paused/scrub demands use the session's latest-only

@@ -237,6 +237,33 @@ mod tests {
     }
 
     #[test]
+    fn stopped_render_sessions_reject_late_results() {
+        use std::sync::atomic::Ordering;
+
+        let session = test_session(test_snapshot());
+        session.running.store(true, Ordering::Release);
+        assert!(session.accepts_render_result(1));
+        session.stop(None);
+        assert!(!session.accepts_render_result(1));
+        assert!(!session.accepts_render_result(2));
+        assert!(!session.first_presented.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn seek_invalidation_rejects_old_results_but_keeps_current_demands() {
+        use std::sync::atomic::Ordering;
+
+        let session = test_session(test_snapshot());
+        session.running.store(true, Ordering::Release);
+        assert!(session.accepts_render_result(1));
+        session.invalidate(2);
+        assert!(!session.accepts_render_result(1));
+        assert!(session.accepts_render_result(2));
+        session.pause_continuous_playback();
+        assert!(session.accepts_render_result(2));
+    }
+
+    #[test]
     fn pause_keeps_render_worker_available_for_explicit_frame_demand() {
         let session = test_session(test_snapshot());
         session
