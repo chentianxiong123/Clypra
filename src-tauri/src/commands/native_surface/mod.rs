@@ -1,6 +1,7 @@
 mod commands;
 mod config;
 mod runtime;
+mod visibility;
 
 #[cfg(test)]
 mod tests;

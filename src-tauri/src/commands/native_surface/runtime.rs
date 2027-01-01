@@ -1,5 +1,6 @@
 use crate::native_core::NativeSurfaceProbe;
-use std::sync::atomic::{AtomicBool, Ordering};
+use super::visibility::SurfaceVisibility;
+use std::sync::Arc;
 use tauri::Window;
 
 /// Owns the native surface for the lifetime of the preview session. The
@@ -14,7 +15,7 @@ pub struct NativeSurfaceRuntime {
     pub(super) configured_format: Option<wgpu::TextureFormat>,
     pub(super) last_presentation_sequence: u64,
     pub(super) runtime_epoch: u64,
-    pub(super) is_shown: AtomicBool,
+    pub(super) visibility: Arc<SurfaceVisibility>,
 }
 
 impl NativeSurfaceRuntime {
@@ -28,7 +29,7 @@ impl NativeSurfaceRuntime {
             configured_format: None,
             last_presentation_sequence: 0,
             runtime_epoch: 0,
-            is_shown: AtomicBool::new(false),
+            visibility: Arc::new(SurfaceVisibility::default()),
         }
     }
 
@@ -87,34 +88,36 @@ impl NativeSurfaceRuntime {
 
     #[cfg(test)]
     pub(crate) fn is_shown(&self) -> bool {
-        self.is_shown.load(Ordering::Acquire)
+        self.visibility.is_shown()
     }
 
     pub(crate) fn show_surface(&self) -> Result<(), String> {
-        if self.is_shown.load(Ordering::Acquire) {
-            return Ok(());
-        }
         let surface_window = self
             .surface_window
             .as_ref()
             .ok_or_else(|| "Native preview surface window is not initialized".to_string())?;
+        let Some(ticket) = self.visibility.request_show() else {
+            return Ok(());
+        };
 
         // ARCHITECTURE INVARIANT 16: All AppKit NSWindow operations and Win32 window
         // operations MUST execute on the main UI thread. This method is called from
         // Tokio render workers (native_preview, native_playback render loops). Dispatch
         // ALL window operations via run_on_main_thread. This is fire-and-forget
-        // (non-blocking to the caller). `is_shown` is set optimistically after successful
-        // dispatch to prevent duplicate dispatch on the next render frame.
-        // If the closure fails (logged as warn), the next frame will not retry show —
-        // a failed show indicates a window lifecycle problem that configure_surface should
-        // resolve on the next session.
+        // (non-blocking to the caller). A pending ticket deduplicates requests;
+        // only the UI callback acknowledges success. Hides invalidate old tickets,
+        // and a failed dispatch/show leaves the next render frame free to retry.
         let sw = surface_window.clone();
+        let visibility = self.visibility.clone();
 
         #[cfg(target_os = "macos")]
         let parent_clone = self.parent_window.clone();
 
-        surface_window
+        let dispatch = surface_window
             .run_on_main_thread(move || {
+                if !visibility.is_current(ticket) {
+                    return;
+                }
                 // Re-assert child-window stacking on every show to survive macOS
                 // Spaces / full-screen transitions that can unparent the child.
                 #[cfg(target_os = "macos")]
@@ -132,7 +135,9 @@ impl NativeSurfaceRuntime {
                     }
                 }
 
-                if let Err(e) = sw.show() {
+                let result = sw.show();
+                visibility.complete_show(ticket, result.is_ok());
+                if let Err(e) = result {
                     log::warn!("[NativeSurface] show_surface: window.show() failed: {e}");
                 } else {
                     // On Windows, ensure the surface is at the top of its z-order tier
@@ -168,28 +173,28 @@ impl NativeSurfaceRuntime {
                         }
                     }
                 }
-            })
-            .map_err(|error| format!("Unable to dispatch show_surface to main thread: {error}"))?;
-
-        // Mark as shown optimistically after successful dispatch. The main-thread
-        // closure is queued but not yet executed; the flag prevents duplicate
-        // dispatch on the next render frame.
-        self.is_shown.store(true, Ordering::Release);
+            });
+        if let Err(error) = dispatch {
+            self.visibility.complete_show(ticket, false);
+            return Err(format!("Unable to dispatch show_surface to main thread: {error}"));
+        }
         Ok(())
     }
 
     pub(crate) fn hide_surface(&self) -> Result<(), String> {
-        // Set is_shown to false immediately (before dispatch) so that concurrent
-        // render frames see the surface as hidden and stop attempting to present.
-        // window.hide() is dispatched to the main thread per Invariant 16.
-        self.is_shown.store(false, Ordering::Release);
+        // Invalidate queued shows before dispatching the UI-thread hide.
+        let ticket = self.visibility.request_hide();
         if let Some(window) = &self.surface_window {
             let w = window.clone();
+            let visibility = self.visibility.clone();
             #[cfg(target_os = "macos")]
             let parent_clone = self.parent_window.clone();
             // run_on_main_thread failure (e.g. event loop shut down) is non-fatal
             // for hide — the window will be destroyed with the session anyway.
             let _ = window.run_on_main_thread(move || {
+                if !visibility.is_current(ticket) {
+                    return;
+                }
                 #[cfg(target_os = "macos")]
                 unsafe {
                     if let Some(parent) = &parent_clone {

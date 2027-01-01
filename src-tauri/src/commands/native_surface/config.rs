@@ -5,7 +5,6 @@ use crate::native_core::{
 };
 use crate::wgpu_compositor::GpuContext;
 use std::sync::{Arc, Mutex};
-use std::sync::atomic::Ordering;
 use tauri::window::WindowBuilder;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Position, Size, Window};
 
@@ -214,7 +213,7 @@ pub(super) fn configure_surface(
         }
 
         runtime_state.surface_window = Some(surface_window.clone());
-        runtime_state.is_shown.store(false, Ordering::Release);
+        runtime_state.visibility.request_hide();
         surface_window
     };
 
@@ -356,7 +355,7 @@ pub(super) fn configure_surface(
         }
     }
     let _ = surface_window.hide();
-    runtime_state.is_shown.store(false, Ordering::Release);
+    runtime_state.visibility.request_hide();
 
     Ok(probe)
 }

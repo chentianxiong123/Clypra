@@ -211,3 +211,51 @@ npx vitest run src/core/runtime/__tests__/nativeSurfaceLifecycle.test.ts src/hoo
 
 补充验证：runtime 目录全部 6 文件、44 项测试通过，
 npm run typecheck 通过。该组与上述 71 项存在重叠，不相加统计。
+
+## 后续实战：原生窗口显示请求的确认与失效
+
+本轮真实操作又观察到：未选中片段的播放器截图为黑色，选中视频片段
+后出现带变换边框的彩条；取消选中后截图曾保留旧彩条，而时间码
+已经变化。因此画布读回、原生子窗口以及截图采集仍需分别验证，
+不能据此认定视频源损坏，也不能证明原生最终呈现正常。
+
+Rust 窗口生命周期中确认了独立缺陷：show_surface 在主线程回调
+尚未执行前就把 is_shown 设为 true。实际 window.show() 失败时
+后续帧不再重试；hide/reset 也没有使旧的排队显示回调失效。
+
+改为 SurfaceVisibility 小型状态机，用一个原子值同时保存命令代次
+和 hidden/pending/shown 状态，避免版本与状态分开更新的竞态：
+
+- pending 仅用于去重，并不表示已显示。主线程 show 成功才确认 shown。
+- 调度失败或 show 失败回到 hidden，下次呈现可以重试。
+- hide/reset/configure 隐藏操作推进代次，旧 show 回调执行前检查票据。
+- 旧 show 的迟到结果不能覆盖新状态，旧 hide 也不能隐藏更新的 show。
+
+窗口操作仍在 Tauri 主线程，未改解码、GPU 合成和预览路径选择；
+配置时隐藏原生窗口的原有策略保持不变。状态机不负责停止播放线程，
+也不能阻止旧项目在释放后继续发出全新的请求，这仍由会话层管理。
+
+```sh
+cd src-tauri
+cargo test commands::native_surface --lib
+cargo build
+```
+
+18 项定向 Rust 测试通过，包括显示去重、失败重试、隐藏使旧回调
+失效、迟到回调不能覆盖新请求、8 个并发请求仅产生一次 show、
+runtime reset 使已排队票据失效。cargo build 成功。
+既有 whisper 预编译绑定和 block 依赖仍有编译警告，本轮未改依赖。
+这些测试不执行真实 AppKit 失败注入，不等同于黑屏视觉验收。
+
+开发 .app 打包成功，正常保存退出旧进程后重新启动。核对 ps 和
+1422 端口归属均为新 .app PID 4597。实际走通重开、播放、
+返回首页、再次重开，返回时截图未见残留；播放截图仍为黑色。
+
+```sh
+node scripts/regression/check-native-preview.mjs /tmp/workbench-preview-visibility-evidence 4597
+```
+
+重开后请求第 0 帧、570×321，Metal surface ready，子窗口
+visible=true，读回 731880 字节、非纯色，结果 READBACK_PASS；
+报告仍明确 screenPresentation=UNVERIFIED。本机证据保存在上述
+临时目录。不能用读回成功或状态机测试通过替代最终屏幕验收。

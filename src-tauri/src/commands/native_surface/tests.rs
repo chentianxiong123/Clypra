@@ -1,6 +1,5 @@
 use super::config::{choose_present_mode, choose_surface_format};
 use super::runtime::NativeSurfaceRuntime;
-use std::sync::atomic::Ordering;
 use wgpu;
 
 #[cfg(test)]
@@ -123,12 +122,23 @@ mod tests {
     }
 
     #[test]
+    fn reset_invalidates_a_show_already_dispatched_to_the_ui_thread() {
+        let mut runtime = NativeSurfaceRuntime::new();
+        let visibility = runtime.visibility.clone();
+        let ticket = visibility.request_show().unwrap();
+        runtime.reset();
+        assert!(!visibility.is_current(ticket));
+        visibility.complete_show(ticket, true);
+        assert!(!runtime.is_shown());
+    }
+
+    #[test]
     fn hide_clears_shown_flag_atomically() {
         // Verify is_shown is false before the window.hide() call completes,
         // so concurrent render frames see the updated flag immediately.
         let runtime = NativeSurfaceRuntime::new();
-        // Set is_shown manually (simulating a previous successful show)
-        runtime.is_shown.store(true, Ordering::Release);
+        let ticket = runtime.visibility.request_show().unwrap();
+        runtime.visibility.complete_show(ticket, true);
         let _ = runtime.hide_surface();
         // is_shown must be cleared even without a window (no window configured here)
         assert!(!runtime.is_shown());
