@@ -43,6 +43,7 @@ export function usePlaybackClock(): PlaybackClockState {
     const unsubscribe = clock.subscribe((newState) => {
       setState(newState);
     });
+    setState(clock.getState());
 
     return unsubscribe;
   }, [clock]);
@@ -67,10 +68,9 @@ export function usePlaybackStatus(): { isPlaying: boolean; duration: number; sta
   });
 
   useEffect(() => {
-    let lastState = clock.getState().state;
-    let lastDuration = clock.getState().duration;
-
-    const unsubscribe = clock.subscribe((newState) => {
+    let lastState: PlaybackClockState["state"] | undefined;
+    let lastDuration: number | undefined;
+    const updateStatus = (newState: PlaybackClockState) => {
       const isPlaying = newState.state === "playing";
       const duration = newState.duration;
       const state = newState.state;
@@ -80,7 +80,10 @@ export function usePlaybackStatus(): { isPlaying: boolean; duration: number; sta
         lastDuration = duration;
         setStatus({ isPlaying, duration, state });
       }
-    });
+    };
+    const unsubscribe = clock.subscribe(updateStatus);
+    // Hydration can change the clock between render and effect subscription.
+    updateStatus(clock.getState());
 
     return unsubscribe;
   }, [clock]);

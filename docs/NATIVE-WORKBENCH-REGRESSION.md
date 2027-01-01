@@ -148,3 +148,30 @@ Node 定向测试 5 项通过，覆盖纯色、截断、无效尺寸、证据落
 
 后续优先确认截图工具是否覆盖原生子窗口及系统最终呈现，再决定是否需要修显示链路。
 不要把素材预览、原生读回、单窗截图和导出文件四种证据混为一谈。
+
+## 后续实战：初始时长订阅竞态
+
+继续操作同一真实桌面草稿时，暂停状态截图能看见彩条，播放后的截图
+仍曾出现黑色，时间码推进。显示问题缩小为播放切换/窗口呈现或采集差异，
+并非始终无法恢复画面；尚不能单凭这些截图确定根因。
+播放后诊断请求推进到第 117 帧，surface ready、子窗口 visible=true，
+也不能据此宣称最终屏幕输出通过。
+
+独立确认并修复了页脚初始 0:10、播放后才变为 0:04 的问题：
+usePlaybackStatus 在 React render 时取初始快照，但 effect 建立订阅时
+只把当前时钟写入比较变量，没有更新 React 状态。草稿 hydrate 如果发生在
+两者之间，UI 会一直保留旧快照，直到下一次播放状态改变。
+
+修复仅涉及 usePlaybackClock / usePlaybackStatus 的订阅初始化：
+先订阅，再重新读取并同步当前快照；保留原先离散状态去重和卸载取消订阅。
+不改 PlaybackClock、Rust 解码/合成器、媒体权限和故事线业务。
+测试通过 layout effect 在 render 与 passive effect 之间把时长从 10 改为 4，
+验证两个 hook 均捕获更新、后续通知继续生效、卸载后无残留监听器。
+
+```sh
+npx vitest run src/hooks/__tests__/usePlaybackClock.test.tsx src/core/playback/__tests__/PlaybackClock.test.ts src/core/playback/__tests__/replayBehavioralContract.test.ts
+```
+
+结果：3 文件、62 项测试通过。真实桌面从首页重新打开 Halcyon Oasis，
+保持时间码 00:00:00:00、按钮为播放，页脚已直接显示 0:04，
+不再需要点击播放触发刷新。当前 Vite 开发应用已加载此修复。
