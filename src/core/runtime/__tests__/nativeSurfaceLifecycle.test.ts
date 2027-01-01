@@ -17,8 +17,19 @@ vi.mock("@/lib/platform/nativeCore", () => ({
   NATIVE_PREVIEW_ONLY: false,
 }));
 
-import { isTauriRuntime } from "@/lib/platform/tauri";
 import {
+  hideNativeSurface,
+  isTauriRuntime,
+  probeNativeSurface,
+  resizeNativeSurface,
+} from "@/lib/platform/tauri";
+import type { NativeSurfaceProbe } from "@/lib/platform/nativeCore";
+import {
+  configureNativeSurface,
+  enqueueNativeSurfaceOperation,
+  presentOnNativeSurface,
+  releaseNativeSurface,
+  resetGlobalNativeSurfaceCoordinator,
   claimNativeSurfaceReadiness,
   markNativeSurfaceReady,
   failNativeSurfaceReadiness,
@@ -85,5 +96,103 @@ describe("nativeSurfaceLifecycle", () => {
     // Should not throw, should resolve gracefully
     await expect(waitPromise).resolves.toBeUndefined();
     expect(isNativeSurfaceReady(projectId)).toBe(false);
+  });
+});
+
+describe("native surface configuration invalidation", () => {
+  const geometry = {
+    xPhysical: 10,
+    yPhysical: 20,
+    widthPhysical: 640,
+    heightPhysical: 360,
+    devicePixelRatio: 1,
+  };
+  const probe = { status: "ready" } as NativeSurfaceProbe;
+  const deferred = <T,>() => {
+    let resolve!: (value: T | PromiseLike<T>) => void;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  };
+
+  beforeEach(async () => {
+    await enqueueNativeSurfaceOperation(async () => undefined);
+    resetGlobalNativeSurfaceCoordinator();
+    vi.clearAllMocks();
+    vi.mocked(isTauriRuntime).mockReturnValue(true);
+    vi.mocked(probeNativeSurface).mockResolvedValue(probe);
+    vi.mocked(resizeNativeSurface).mockResolvedValue(probe);
+  });
+
+  it("rejects an in-flight probe after reset instead of restoring ownership", async () => {
+    const entered = deferred<void>();
+    const pending = deferred<NativeSurfaceProbe>();
+    vi.mocked(probeNativeSurface).mockImplementationOnce(() => {
+      entered.resolve();
+      return pending.promise;
+    });
+    const configuration = configureNativeSurface("closed-project", geometry);
+    const rejected = expect(configuration).rejects.toThrow("superseded");
+    await entered.promise;
+    resetGlobalNativeSurfaceCoordinator();
+    pending.resolve(probe);
+    await rejected;
+    const present = vi.fn(async () => undefined);
+    await expect(
+      presentOnNativeSurface("closed-project", present),
+    ).rejects.toThrow("not configured");
+    expect(present).not.toHaveBeenCalled();
+  });
+
+  it("does not reuse revisions across reset while old configuration is queued", async () => {
+    const gate = deferred<void>();
+    const blocker = enqueueNativeSurfaceOperation(() => gate.promise);
+    const oldConfiguration = configureNativeSurface("old-project", geometry);
+    const rejected = expect(oldConfiguration).rejects.toThrow("superseded");
+    resetGlobalNativeSurfaceCoordinator();
+    const freshConfiguration = configureNativeSurface("new-project", geometry);
+    gate.resolve();
+    await blocker;
+    await rejected;
+    await expect(freshConfiguration).resolves.toMatchObject({
+      ownerProjectId: "new-project",
+    });
+    expect(probeNativeSurface).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a pending resize after release and permits a clean reopen", async () => {
+    await configureNativeSurface("project", geometry);
+    const entered = deferred<void>();
+    const pending = deferred<NativeSurfaceProbe>();
+    vi.mocked(resizeNativeSurface).mockImplementationOnce(() => {
+      entered.resolve();
+      return pending.promise;
+    });
+    const resizing = configureNativeSurface("project", {
+      ...geometry,
+      widthPhysical: 800,
+    });
+    const rejected = expect(resizing).rejects.toThrow("superseded");
+    await entered.promise;
+    const released = releaseNativeSurface("project");
+    pending.resolve(probe);
+    await rejected;
+    await released;
+    await expect(configureNativeSurface("project", geometry)).resolves
+      .toMatchObject({ ownerProjectId: "project" });
+    expect(probeNativeSurface).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not let a previous owner cleanup hide the new project", async () => {
+    await configureNativeSurface("old-project", geometry);
+    await configureNativeSurface("new-project", geometry);
+    vi.mocked(hideNativeSurface).mockClear();
+    await releaseNativeSurface("old-project");
+    expect(hideNativeSurface).not.toHaveBeenCalled();
+    const present = vi.fn(async () => "presented");
+    await expect(
+      presentOnNativeSurface("new-project", present),
+    ).resolves.toBe("presented");
   });
 });

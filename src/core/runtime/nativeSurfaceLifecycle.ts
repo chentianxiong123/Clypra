@@ -97,6 +97,11 @@ export function configureNativeSurface(
 ): Promise<NativeSurfaceConfiguration> {
   const requestedRevision = ++nativeSurfaceRevision;
   const requestedGeometryKey = getGeometryKey(geometry);
+  const assertCurrentRequest = () => {
+    if (requestedRevision !== nativeSurfaceRevision) {
+      throw new Error("Native surface geometry request was superseded");
+    }
+  };
 
   if (!isTauriRuntime()) {
     return Promise.reject(
@@ -105,9 +110,7 @@ export function configureNativeSurface(
   }
 
   return enqueueNativeSurfaceOperation(async () => {
-    if (requestedRevision !== nativeSurfaceRevision) {
-      throw new Error("Native surface geometry request was superseded");
-    }
+    assertCurrentRequest();
 
     if (
       nativeSurfaceConfigured &&
@@ -131,14 +134,17 @@ export function configureNativeSurface(
       nativeSurfaceConfigured && nativeSurfaceOwner !== ownerProjectId;
     if (ownerChanged || !nativeSurfaceConfigured) {
       await hideNativeSurface().catch(() => undefined);
+      assertCurrentRequest();
     }
     const probe =
       nativeSurfaceConfigured && !ownerChanged
         ? await resizeNativeSurface(geometry)
         : await probeNativeSurface(geometry);
+    assertCurrentRequest();
 
     if (!nativeSurfaceConfigured || ownerChanged) {
       await hideNativeSurface().catch(() => undefined);
+      assertCurrentRequest();
     }
 
     nativeSurfaceOwner = ownerProjectId;
@@ -345,7 +351,9 @@ export function resetGlobalNativeSurfaceCoordinator(): void {
   nativeSurfaceOwner = null;
   nativeSurfaceGeometryKey = "";
   nativeSurfaceConfigured = false;
-  nativeSurfaceRevision = 0;
+  // Pending native commands outlive this synchronous reset. Never reuse a
+  // revision, or an old queued request can match a newly opened project.
+  nativeSurfaceRevision += 1;
   nativeSurfaceProbe = null;
   for (const [projectId, state] of surfaceReadiness.entries()) {
     if (!state.settled) {

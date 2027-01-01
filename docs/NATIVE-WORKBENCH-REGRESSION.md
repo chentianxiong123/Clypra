@@ -175,3 +175,39 @@ npx vitest run src/hooks/__tests__/usePlaybackClock.test.tsx src/core/playback/_
 结果：3 文件、62 项测试通过。真实桌面从首页重新打开 Halcyon Oasis，
 保持时间码 00:00:00:00、按钮为播放，页脚已直接显示 0:04，
 不再需要点击播放触发刷新。当前 Vite 开发应用已加载此修复。
+
+## 后续实战：关闭期间的预览配置竞态
+
+观察到过一次首页上方残留彩条预览子窗口；正常打开草稿再返回首页后
+消失。它可能与前端热更新/重载有关，但尚未稳定复现，不能归因已定。
+本轮实际截图仍出现编辑器播放器全黑，因此不宣称黑屏或所有残留已修好。
+
+代码层确认了两个独立的状态竞态，均先用测试复现：
+
+- configureNativeSurface 只在入队操作开始时检查版本。probe/resize
+  等待期间发生 reset/release，旧响应仍会提交 owner/configured，
+  使已关闭项目重新取得前端呈现资格。
+- reset 把 revision 清零。旧队列没有清空，新项目再次配置时可能
+  获得旧请求相同的版本号，旧请求因而绕过入口检查。
+
+修复保持原串行队列和原生渲染器：revision 重置改为单调递增，
+每个异步 hide/probe/resize 返回后重新检查请求是否失效，
+失效响应沿既有 superseded 分支退出，不再写入有效配置。
+这只阻止旧配置复活，不取消已经发到 Rust 的命令，也不能证明
+原生播放线程、系统窗口合成或前端完整重载的生命周期问题全部解决。
+
+新增四项回归：等待中的 probe 被 reset、队列中旧请求遇到 reset
+及新项目配置、等待中的 resize 被 release 后重新打开、
+旧项目清理不得隐藏新项目。修复前前三项失败，修复后通过。
+
+```sh
+npx vitest run src/core/runtime/__tests__/nativeSurfaceLifecycle.test.ts src/hooks/__tests__/usePlaybackClock.test.tsx src/core/playback/__tests__/PlaybackClock.test.ts src/core/playback/__tests__/replayBehavioralContract.test.ts
+```
+
+结果：4 文件、71 项测试通过。真实桌面本轮走通 Halcyon Oasis
+重开、播放到 4 秒、返回首页，最后截图未见残留预览；
+编辑器截图依然黑色，不能把这次正常返回当作黑屏修复证据。
+未改 Rust 引擎、媒体权限、故事线或其他未提交文件。
+
+补充验证：runtime 目录全部 6 文件、44 项测试通过，
+npm run typecheck 通过。该组与上述 71 项存在重叠，不相加统计。
