@@ -1,10 +1,49 @@
-use super::config::{choose_present_mode, choose_surface_format};
+use super::config::{
+    choose_present_mode, choose_surface_format, configuration_action, SurfaceConfigurationAction,
+    SurfaceConfigureMode,
+};
 use super::runtime::NativeSurfaceRuntime;
 use wgpu;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moving_a_retained_surface_does_not_reconfigure_or_hide_it() {
+        assert_eq!(
+            configuration_action(SurfaceConfigureMode::Resize, Some((640, 360)), (640, 360)),
+            SurfaceConfigurationAction::Reposition,
+        );
+    }
+
+    #[test]
+    fn physical_size_changes_resize_the_retained_surface() {
+        for size in [(800, 360), (640, 450), (1280, 720)] {
+            assert_eq!(
+                configuration_action(SurfaceConfigureMode::Resize, Some((640, 360)), size),
+                SurfaceConfigurationAction::Resize,
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_probes_always_initialize_hidden_even_with_retained_size() {
+        for size in [None, Some((640, 360)), Some((800, 450))] {
+            assert_eq!(
+                configuration_action(SurfaceConfigureMode::Probe, size, (640, 360)),
+                SurfaceConfigurationAction::Initialize,
+            );
+        }
+    }
+
+    #[test]
+    fn resize_without_a_retained_surface_initializes_hidden() {
+        assert_eq!(
+            configuration_action(SurfaceConfigureMode::Resize, None, (640, 360)),
+            SurfaceConfigurationAction::Initialize,
+        );
+    }
 
     #[test]
     fn prefers_srgb_surface_formats() {
@@ -100,7 +139,10 @@ mod tests {
         let runtime = NativeSurfaceRuntime::new();
         let result = runtime.show_surface();
         assert!(result.is_err(), "show_surface without window should error");
-        assert!(!runtime.is_shown(), "is_shown must remain false after error");
+        assert!(
+            !runtime.is_shown(),
+            "is_shown must remain false after error"
+        );
     }
 
     #[test]

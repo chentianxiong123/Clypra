@@ -1,4 +1,4 @@
-use super::config::configure_surface;
+use super::config::{configure_surface, SurfaceConfigureMode};
 use super::runtime::NativeSurfaceRuntime;
 use crate::native_core::{NativeGpuRuntimeStatus, NativeSurfaceGeometry, NativeSurfaceProbe};
 use crate::wgpu_compositor::GpuContext;
@@ -44,7 +44,14 @@ pub async fn probe_native_surface(
     let surface_app = app.clone();
     window
         .run_on_main_thread(move || {
-            let result = configure_surface(surface_app, surface_window, gpu, geometry, runtime);
+            let result = configure_surface(
+                surface_app,
+                surface_window,
+                gpu,
+                geometry,
+                runtime,
+                SurfaceConfigureMode::Probe,
+            );
             let _ = sender.send(result);
         })
         .map_err(|error| format!("Unable to schedule native surface probe: {error}"))?;
@@ -57,6 +64,8 @@ pub async fn probe_native_surface(
 /// Reconfigure the retained native surface after a DPI or viewport resize.
 /// The operation is serialized onto Tauri's UI thread because native window
 /// handles and swapchain configuration are platform-owned resources.
+/// Position-only updates reuse the swapchain; retained updates preserve
+/// visibility so a paused frame is not deliberately cleared or hidden.
 #[tauri::command]
 pub async fn resize_native_surface(
     app: tauri::AppHandle,
@@ -79,7 +88,14 @@ pub async fn resize_native_surface(
     let surface_app = app.clone();
     window
         .run_on_main_thread(move || {
-            let result = configure_surface(surface_app, surface_window, gpu, geometry, runtime);
+            let result = configure_surface(
+                surface_app,
+                surface_window,
+                gpu,
+                geometry,
+                runtime,
+                SurfaceConfigureMode::Resize,
+            );
             let _ = sender.send(result);
         })
         .map_err(|error| format!("Unable to schedule native surface resize: {error}"))?;

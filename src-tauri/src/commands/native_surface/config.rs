@@ -10,7 +10,36 @@ use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Position, Size, 
 
 pub(super) const NATIVE_PREVIEW_SURFACE_LABEL: &str = "native-preview-surface";
 
-pub(super) fn choose_surface_format(formats: &[wgpu::TextureFormat]) -> Option<wgpu::TextureFormat> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum SurfaceConfigureMode {
+    Probe,
+    Resize,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum SurfaceConfigurationAction {
+    Initialize,
+    Reposition,
+    Resize,
+}
+
+pub(super) fn configuration_action(
+    mode: SurfaceConfigureMode,
+    retained_size: Option<(u32, u32)>,
+    target_size: (u32, u32),
+) -> SurfaceConfigurationAction {
+    match (mode, retained_size) {
+        (SurfaceConfigureMode::Resize, Some(size)) if size == target_size => {
+            SurfaceConfigurationAction::Reposition
+        }
+        (SurfaceConfigureMode::Resize, Some(_)) => SurfaceConfigurationAction::Resize,
+        _ => SurfaceConfigurationAction::Initialize,
+    }
+}
+
+pub(super) fn choose_surface_format(
+    formats: &[wgpu::TextureFormat],
+) -> Option<wgpu::TextureFormat> {
     formats
         .iter()
         .copied()
@@ -66,6 +95,7 @@ pub(super) fn configure_surface(
     gpu: Arc<GpuContext>,
     geometry: NativeSurfaceGeometry,
     runtime: Arc<Mutex<NativeSurfaceRuntime>>,
+    mode: SurfaceConfigureMode,
 ) -> Result<NativeSurfaceProbe, String> {
     geometry.validate()?;
 
@@ -77,18 +107,8 @@ pub(super) fn configure_surface(
     let parent = app.get_window("main").unwrap_or(window);
     runtime_state.parent_window = Some(parent.clone());
     let surface_window = if let Some(surface_window) = runtime_state.surface_window.clone() {
-        #[cfg(target_os = "macos")]
-        unsafe {
-            if let (Ok(ns_win), Ok(parent_ns_win)) =
-                (surface_window.ns_window(), parent.ns_window())
-            {
-                let _: () = objc2::msg_send![
-                    parent_ns_win as *mut objc2::runtime::AnyObject,
-                    addChildWindow: ns_win as *mut objc2::runtime::AnyObject,
-                    ordered: 1isize
-                ];
-            }
-        }
+        // show_surface owns stacking. Reattaching here can reveal a surface
+        // intentionally hidden for a paused canvas overlay.
         surface_window
     } else {
         let dpr = if geometry.device_pixel_ratio > 0.0 {
@@ -221,12 +241,12 @@ pub(super) fn configure_surface(
     // the size BEFORE position ensures Tao calculates the top-left screen
     // position using the target window height rather than an uninitialized
     // or stale height.
-    surface_window
-        .set_size(Size::Physical(PhysicalSize::new(
-            geometry.width_physical,
-            geometry.height_physical,
-        )))
-        .map_err(|error| format!("Unable to resize native preview surface: {error}"))?;
+    let target_size = PhysicalSize::new(geometry.width_physical, geometry.height_physical);
+    if surface_window.inner_size().ok() != Some(target_size) {
+        surface_window
+            .set_size(Size::Physical(target_size))
+            .map_err(|error| format!("Unable to resize native preview surface: {error}"))?;
+    }
     surface_window
         .set_position(Position::Physical(PhysicalPosition::new(
             geometry.x_physical,
@@ -239,6 +259,29 @@ pub(super) fn configure_surface(
         .map_err(|error| error.to_string())?;
     if window_size.width == 0 || window_size.height == 0 {
         return Err("Native preview surface has zero physical dimensions".to_string());
+    }
+
+    let retained_size = if runtime_state.surface.is_some() && runtime_state.probe.is_some() {
+        runtime_state
+            .configuration
+            .as_ref()
+            .map(|config| (config.width, config.height))
+    } else {
+        None
+    };
+    // Tao may report the previous inner size until its resize event is handled.
+    // Configure for the requested viewport, not that lagging observation.
+    let action = configuration_action(mode, retained_size, (target_size.width, target_size.height));
+    if action == SurfaceConfigurationAction::Reposition {
+        let mut probe = runtime_state
+            .probe
+            .clone()
+            .ok_or_else(|| "Retained surface has no probe".to_string())?;
+        probe.geometry = geometry;
+        probe.window_width_physical = window_size.width;
+        probe.window_height_physical = window_size.height;
+        runtime_state.probe = Some(probe.clone());
+        return Ok(probe);
     }
 
     if runtime_state.surface.is_none() {
@@ -266,8 +309,8 @@ pub(super) fn configure_surface(
     let configuration = wgpu::SurfaceConfiguration {
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
         format,
-        width: window_size.width,
-        height: window_size.height,
+        width: target_size.width,
+        height: target_size.height,
         desired_maximum_frame_latency: 2,
         present_mode,
         alpha_mode,
@@ -278,33 +321,36 @@ pub(super) fn configure_surface(
     // Prewarm CAMetalLayer / DXGI swapchain allocation during configuration so the
     // initial backbuffer lock latency (~200-300ms on first mount) is absorbed
     // during setup rather than blocking the first frame tick.
-    if let Ok(surface_texture) = surface.get_current_texture() {
-        let view = surface_texture
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
-        let mut encoder = gpu
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("surface_prewarm_encoder"),
-            });
-        {
-            let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("surface_prewarm_pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-            });
+    // A retained preview must not be replaced by a transparent prewarm frame.
+    if action == SurfaceConfigurationAction::Initialize {
+        if let Ok(surface_texture) = surface.get_current_texture() {
+            let view = surface_texture
+                .texture
+                .create_view(&wgpu::TextureViewDescriptor::default());
+            let mut encoder = gpu
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("surface_prewarm_encoder"),
+                });
+            {
+                let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("surface_prewarm_pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &view,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+            }
+            gpu.queue.submit(std::iter::once(encoder.finish()));
+            surface_texture.present();
         }
-        gpu.queue.submit(std::iter::once(encoder.finish()));
-        surface_texture.present();
     }
 
     let probe = NativeSurfaceProbe {
@@ -339,23 +385,23 @@ pub(super) fn configure_surface(
         }
     }
 
-    // The native surface window was configured and prewarmed on the UI thread.
-    // Ensure it is explicitly hidden until active native playback calls show_surface();
-    // otherwise the OS child window sits on top of the WebView and blocks the
-    // HTML5 canvas readback preview during paused inspection.
-    #[cfg(target_os = "macos")]
-    unsafe {
-        if let (Ok(ns_win), Ok(parent_ns_win)) =
-            (surface_window.ns_window(), parent.ns_window())
-        {
-            let _: () = objc2::msg_send![
-                parent_ns_win as *mut objc2::runtime::AnyObject,
-                removeChildWindow: ns_win as *mut objc2::runtime::AnyObject
-            ];
+    // Initial probes stay hidden until a frame is presented. A resize preserves
+    // the caller's visible/hidden state instead of blanking an active preview.
+    if action == SurfaceConfigurationAction::Initialize {
+        #[cfg(target_os = "macos")]
+        unsafe {
+            if let (Ok(ns_win), Ok(parent_ns_win)) =
+                (surface_window.ns_window(), parent.ns_window())
+            {
+                let _: () = objc2::msg_send![
+                    parent_ns_win as *mut objc2::runtime::AnyObject,
+                    removeChildWindow: ns_win as *mut objc2::runtime::AnyObject
+                ];
+            }
         }
+        let _ = surface_window.hide();
+        runtime_state.visibility.request_hide();
     }
-    let _ = surface_window.hide();
-    runtime_state.visibility.request_hide();
 
     Ok(probe)
 }
