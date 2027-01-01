@@ -18,6 +18,27 @@ mod tests {
     fn test_augmented_path_includes_fallback() {
         let path = augmented_path();
         assert!(!path.is_empty());
+        #[cfg(target_os = "macos")]
+        assert!(path.split(':').any(|entry| entry == "/opt/local/bin"));
+    }
+
+    #[test]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    fn small_native_executable_is_not_rejected_by_size() {
+        let executable = std::env::current_exe().unwrap();
+        let directory = std::env::temp_dir().join(format!("workbench-native-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let native = directory.join("small-native");
+        // A small real system executable exercises dynamic linking, not a fake header.
+        let system_tool = Path::new("/usr/bin/true");
+        std::fs::copy(system_tool, &native).unwrap();
+        assert!(std::fs::metadata(&native).unwrap().len() < 1_000_000);
+        assert!(is_real_executable(&native));
+        assert!(is_real_executable(&executable));
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&native, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(!is_real_executable(&native));
+        std::fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]
@@ -108,16 +129,16 @@ mod tests {
             );
         }
 
-        // On non-Windows these are tiny files (<1 MB) so they are rejected by the size guard.
+        // PE and batch headers are not native Unix executable formats.
         #[cfg(not(target_os = "windows"))]
         {
             assert!(
                 !is_real_executable(&batch_stub),
-                "Tiny batch stub must be rejected on non-Windows (size guard)"
+                "Batch stub must be rejected on non-Windows"
             );
             assert!(
                 !is_real_executable(&pe_binary),
-                "Tiny PE-header mock must be rejected on non-Windows (size guard)"
+                "PE-header mock must be rejected on non-Windows"
             );
         }
 

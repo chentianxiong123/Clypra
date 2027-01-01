@@ -14,9 +14,8 @@ use std::path::Path;
 /// files with the execute bit set, so a plain `is_file()` check accepts them.
 /// We reject any file whose first two bytes form a shebang (`#!`) because no
 /// real native binary (Mach-O: `\xCF\xFA` / `\xFE\xED`, ELF: `\x7FELF`) starts
-/// with those bytes. We also enforce a minimum size floor: real FFmpeg builds
-/// are tens of megabytes; any file smaller than 1 MB is certainly not a usable
-/// native binary and is rejected regardless of magic bytes.
+/// with those bytes. Dynamically linked FFmpeg installations can be smaller
+/// than 1 MB, so check the native format and execute bits rather than file size.
 pub fn is_real_executable(path: &Path) -> bool {
     if !path.is_file() {
         return false;
@@ -125,17 +124,23 @@ pub fn is_real_executable(path: &Path) -> bool {
             return false;
         }
 
-        // Enforce minimum size: real FFmpeg/FFprobe binaries are many megabytes.
-        // A file smaller than 1 MB cannot be a real native binary.
+        #[cfg(target_os = "macos")]
+        let native_magic = matches!(magic,
+            [0xcf, 0xfa, 0xed, 0xfe] | [0xfe, 0xed, 0xfa, 0xcf] |
+            [0xce, 0xfa, 0xed, 0xfe] | [0xfe, 0xed, 0xfa, 0xce] |
+            [0xca, 0xfe, 0xba, 0xbe] | [0xbe, 0xba, 0xfe, 0xca] |
+            [0xca, 0xfe, 0xba, 0xbf] | [0xbf, 0xba, 0xfe, 0xca]);
+        #[cfg(target_os = "linux")]
+        let native_magic = magic == *b"\x7fELF";
+        if !native_magic {
+            return false;
+        }
+
+        use std::os::unix::fs::PermissionsExt;
         let Ok(meta) = std::fs::metadata(path) else {
             return false;
         };
-        if meta.len() < 1_000_000 {
-            log::debug!(
-                "[BinaryResolver] Rejected undersized file at {:?} ({} bytes < 1 MB minimum)",
-                path,
-                meta.len()
-            );
+        if meta.permissions().mode() & 0o111 == 0 {
             return false;
         }
     }

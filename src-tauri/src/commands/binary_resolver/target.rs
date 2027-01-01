@@ -70,7 +70,7 @@ pub fn augmented_path() -> String {
     #[cfg(target_os = "macos")]
     {
         let extra =
-            "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+            "/opt/homebrew/bin:/opt/homebrew/sbin:/opt/local/bin:/opt/local/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
         if current.is_empty() {
             extra.to_string()
         } else {
