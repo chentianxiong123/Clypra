@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "url": "http://127.0.0.1:1420/",
+  "viewport": { "width": 1280, "height": 800 },
+  "ready": ".bcut-home button[title='故事线']",
+  "timeoutMs": 30000,
+  "settleMs": 250,
+  "authentication": "LOCAL_TEST_CONTEXT",
+  "dataCondition": "ISOLATED_BROWSER_CONTEXT_NO_IPC_MOCKS",
+  "entities": [
+    { "id": "home", "kind": "region", "selector": ".bcut-home" },
+    { "id": "storyline-entry", "kind": "button", "selector": ".bcut-home button[title='故事线']" },
+    { "id": "storyline-list", "kind": "region", "selector": ".bcut-storyline-dialog" },
+    { "id": "new-storyline", "kind": "button", "selector": ".bcut-storyline-new" },
+    { "id": "board", "kind": "region", "selector": ".bcut-storyline-editor" },
+    { "id": "name", "kind": "textbox", "selector": "input[aria-label='故事线名称']" },
+    { "id": "description", "kind": "textbox", "selector": "[aria-label='分镜1描述']" },
+    { "id": "description-two", "kind": "textbox", "selector": "[aria-label='分镜2描述']" },
+    { "id": "preview", "kind": "button", "selector": ".bcut-storyline-board-actions button[title='预览当前镜头']" },
+    { "id": "preview-dialog", "kind": "dialog", "selector": ".bcut-storyline-preview" },
+    { "id": "close-preview", "kind": "button", "selector": ".bcut-storyline-preview-panel button[aria-label='关闭预览']" },
+    { "id": "edit", "kind": "button", "selector": ".bcut-storyline-board-actions .primary" },
+    { "id": "timeline", "kind": "region", "selector": ".bcut-timeline-shell" },
+    { "id": "player", "kind": "region", "selector": "[aria-label='播放器']" }
+  ],
+  "relations": [],
+  "actions": [
+    { "id": "open-storyline", "action": "click", "target": "storyline-entry", "expect": { "storyline-list": true } },
+    { "id": "create-storyline", "action": "click", "target": "new-storyline", "expect": { "board": true, "storyline-list": false } },
+    { "id": "name-storyline", "action": "fill", "target": "name", "value": "UI-map regression", "expect": { "board": true } },
+    { "id": "describe-shot", "action": "fill", "target": "description", "value": "Structured regression shot", "expect": { "board": true } },
+    { "id": "describe-second-shot", "action": "fill", "target": "description-two", "value": "Second regression shot", "expect": { "board": true } },
+    { "id": "open-preview", "action": "click", "target": "preview", "expect": { "preview-dialog": true } },
+    { "id": "return-board", "action": "click", "target": "close-preview", "expect": { "preview-dialog": false, "board": true } },
+    { "id": "enter-editor", "action": "click", "target": "edit", "expect": { "board": false, "timeline": true, "player": true } }
+  ]
+}
