@@ -177,6 +177,7 @@ pub fn start_debug_ipc_server(app: tauri::AppHandle) {
         let app_handle_present = app.clone();
         let app_handle_reg = app.clone();
         let app_handle_unreg = app.clone();
+        let app_handle_status = app.clone();
 
         let cors = tower_http::cors::CorsLayer::new()
             .allow_origin(tower_http::cors::Any)
@@ -185,6 +186,48 @@ pub fn start_debug_ipc_server(app: tauri::AppHandle) {
 
         let router = axum::Router::new()
             .route("/debug/ping", axum::routing::get(|| async { "pong" }))
+            .route(
+                "/debug/native_preview_status",
+                axum::routing::get(move || {
+                    let app = app_handle_status.clone();
+                    async move {
+                        use tauri::Manager;
+                        let request = crate::commands::native_preview::get_last_presented_request().await;
+                        let probe = crate::commands::native_surface::get_native_surface_status(app.clone());
+                        let (sender, receiver) = tokio::sync::oneshot::channel();
+                        let status_app = app.clone();
+                        // Native window queries, like mutations, stay on the UI thread.
+                        if let Err(error) = app.run_on_main_thread(move || {
+                            let window = status_app.get_window("native-preview-surface");
+                            let window_status = window.map(|window| {
+                                serde_json::json!({
+                                    "visible": window.is_visible().ok(),
+                                    "position": window.outer_position().ok(),
+                                    "size": window.inner_size().ok(),
+                                })
+                            });
+                            let _ = sender.send(window_status);
+                        }) {
+                            return (axum::http::StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response();
+                        }
+                        match receiver.await {
+                            Ok(window) => axum::Json(serde_json::json!({
+                                "processId": std::process::id(),
+                                "surface": probe.ok().flatten(),
+                                "window": window,
+                                "lastRequest": request.map(|request| serde_json::json!({
+                                    "id": request.request_id,
+                                    "width": request.output_width,
+                                    "height": request.output_height,
+                                    "frameIndex": request.frame_time.frame_index,
+                                    "projectRevision": request.project.project_revision,
+                                })),
+                            })).into_response(),
+                            Err(error) => (axum::http::StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response(),
+                        }
+                    }
+                }),
+            )
             .route(
                 "/debug/capture_preview_frame",
                 axum::routing::post({

@@ -96,8 +96,55 @@ node scripts/regression/check-native-video.mjs /tmp/workbench-native-export-2027
 首页草稿卡片的 AX 点击落点未直接打开，实际双击缩略图可打开，
 需要后续检查可访问性动作与嵌套菜单热区。
 
-下一优先项：重开草稿后桌面预览黑屏。第一次导入时预览有图，
-重开后的导出文件也有正确动态图案，但点击播放时预览仍黑、时间码正常推进。
-因此只证明素材和轨道持久化、导出链路可用，不能声称重开后的预览闭环通过。
-需要检查媒体路径重授权、资源 URL、解码器或预览状态恢复，当前尚未确认根因；
-不得通过扩大 assetProtocol 白名单来掩盖问题。
+## 重开预览：分层诊断
+
+原先仅从工作台单窗截图观察到黑色播放器，不能直接判定解码或恢复失败。
+首次导入的素材预览与时间线原生 GPU 预览不是同一个显示出口：
+时间线使用独立 native-preview-surface 子窗口，单窗采集可能未合并它。
+因此截图黑色、合成帧黑色、窗口不可见必须分开记录。
+
+排查时还发现旧裸进程占用 1422 诊断端口，而桌面 .app 是另一个进程；
+旧进程的诊断结果不能代表眼前窗口。停止旧调试进程、重启 .app 后，
+恢复 Halcyon Oasis 草稿，从实际应用的合成器读回 570×321 RGBA，
+人工查看为正确彩条测试图案。这排除了该次读取时的解码/合成全黑，
+不等于证明系统窗口最终可见画面正确，不等于所有重开路径都通过。
+没有改媒体权限、白名单或剪辑引擎，也没有以扩权处理截图问题。
+
+新增 debug-only 只读诊断 GET /debug/native_preview_status，包含进程 ID、
+最近原生呈现请求的帧号和尺寸、surface probe、子窗口可见性及位置尺寸。
+它与既有 capture_preview_frame 一样仅在调试构建的本机 1422 端口提供。
+原有 /debug/ping 仍返回 pong。
+
+操作真实窗口打开测试草稿，暂停在有内容的时间，再执行：
+
+```sh
+# 先从进程列表确认 PID 属于当前 .app，不要使用旧裸进程的 PID
+node scripts/regression/check-native-preview.mjs /tmp/workbench-preview-evidence EXPECTED_PID
+node --test scripts/regression/check-native-preview.test.mjs
+```
+
+脚本拒绝错误 PID、无呈现请求、隐藏子窗口、不完整 RGBA 和纯色帧；
+输出 report.json 和 preview.rgba。只针对已知动态图案，不用于合法纯色项目。
+尺寸从实际请求读取，不靠猜测；若采集中尺寸改变会因字节数不符而失败，
+应暂停播放、停止调整窗口后重试。
+报告 READBACK_PASS 只代表帧读回检查通过，screenPresentation 固定为
+UNVERIFIED，不能把它升级为屏幕视觉验收或逐像素复刻通过。
+
+本轮实测：新 .app 进程 3353 与诊断接口返回 PID、lsof 端口归属一致；
+正常从首页重开草稿，surface ready / Metal，子窗口 visible=true，
+窗口 570×322、请求 570×321，RGBA 为 731880 字节，读回检查通过。
+窗口尺寸与请求可因取整差 1 像素，帧校验始终采用请求尺寸。
+证据保存在 /tmp/workbench-preview-evidence/；错误 PID=1 的实机检查被拒绝。
+Node 定向测试 5 项通过，覆盖纯色、截断、无效尺寸、证据落盘、错误 PID、
+无呈现请求、隐藏窗口及 HTTP 错误；cargo build 和开发 .app 打包成功。
+系统截图快捷键没有生成可读取的桌面截图文件，因此屏幕合成仍未验收，
+不能将黑色单窗截图正式定性为工具漏层，也不能宣称修复了黑屏。
+
+可按 report.json 中的真实宽高把 RGBA 转成 PNG，以便离线人工复核：
+
+```sh
+/opt/local/bin/ffmpeg -f rawvideo -pixel_format rgba -video_size 570x321 -i /tmp/workbench-preview-evidence/preview.rgba -frames:v 1 /tmp/workbench-preview-evidence/preview.png
+```
+
+后续优先确认截图工具是否覆盖原生子窗口及系统最终呈现，再决定是否需要修显示链路。
+不要把素材预览、原生读回、单窗截图和导出文件四种证据混为一谈。
