@@ -244,7 +244,15 @@ export function useNativeSurfaceController({
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => requestSync(false))
         : null;
-    resizeObserver?.observe(initialTarget);
+    // A centered viewport can move without resizing when an editor panel folds.
+    // Observe its layout containers too; geometry-key deduplication skips no-ops.
+    for (
+      let element: HTMLElement | null = initialTarget;
+      element;
+      element = element.parentElement
+    ) {
+      resizeObserver?.observe(element);
+    }
     window.addEventListener("resize", handleWindowResize);
     const unsubscribeClockSync = clock.subscribe((snapshot) => {
       if (snapshot.state === "playing") requestSync(true);
