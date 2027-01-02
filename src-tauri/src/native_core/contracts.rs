@@ -1073,8 +1073,9 @@ impl FrameRequest {
                 || !layer.height.is_finite()
                 || !layer.rotation.is_finite()
                 || !layer.opacity.is_finite()
-                || layer.width <= 0.0
-                || layer.height <= 0.0
+                // Signed dimensions encode reflection around the unchanged layer center.
+                || layer.width == 0.0
+                || layer.height == 0.0
             {
                 return Err(NativeCoreError::InvalidContract(
                     "ProjectSnapshot contains an invalid video layer".to_string(),
@@ -1666,15 +1667,14 @@ impl FrameRequest {
             }
         }
         if let Some(transition) = self.project.transition.as_ref() {
-            let layer_ids: Vec<&str> = if self.project.video_layers.len() == 2
-                && self.project.raster_layers.is_empty()
-            {
+            // Overlays are independent of the two referenced transition sources.
+            let layer_ids: Vec<&str> = if self.project.video_layers.len() >= 2 {
                 self.project
                     .video_layers
                     .iter()
                     .map(|layer| layer.layer_id.as_str())
                     .collect()
-            } else if self.project.video_layers.is_empty() && self.project.raster_layers.len() == 2
+            } else if self.project.video_layers.is_empty() && self.project.raster_layers.len() >= 2
             {
                 self.project
                     .raster_layers
@@ -1719,12 +1719,12 @@ impl FrameRequest {
                     | "whip-pan"
                     | "iris-wipe"
             );
-            if layer_ids.len() != 2
+            if layer_ids.len() < 2
                 || transition.outgoing_layer.trim().is_empty()
                 || transition.incoming_layer.trim().is_empty()
                 || transition.outgoing_layer == transition.incoming_layer
-                || !layer_ids.iter().any(|id| *id == transition.outgoing_layer)
-                || !layer_ids.iter().any(|id| *id == transition.incoming_layer)
+                || layer_ids.iter().filter(|id| **id == transition.outgoing_layer).count() != 1
+                || layer_ids.iter().filter(|id| **id == transition.incoming_layer).count() != 1
                 || !transition.progress.is_finite()
                 || !transition.feather.is_finite()
                 || !transition.intensity.is_finite()
@@ -1742,7 +1742,7 @@ impl FrameRequest {
                 || !supported
             {
                 return Err(NativeCoreError::UnsupportedFeature(
-                    "Native transition requires exactly two source layers and a supported transition shader".to_string(),
+                    "Native transition requires two unambiguous source references and a supported transition shader".to_string(),
                 ));
             }
         }
@@ -1958,6 +1958,28 @@ mod tests {
     }
 
     #[test]
+    fn mirrored_video_survives_validation() {
+        for (width, height) in [(-1920.0, 1080.0), (1920.0, -1080.0), (-1920.0, -1080.0)] {
+            let mut frame = request();
+            frame.project.canvas_width = 1920;
+            frame.project.canvas_height = 1080;
+            frame.output_width = 1280;
+            frame.output_height = 720;
+            frame.project.video_layers[0].width = width;
+            frame.project.video_layers[0].height = height;
+            frame.validate().expect("reflection is valid geometry");
+        }
+        for invalid in [0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            for horizontal in [true, false] {
+                let mut frame = request();
+                let layer = &mut frame.project.video_layers[0];
+                if horizontal { layer.width = invalid; } else { layer.height = invalid; }
+                assert!(frame.validate().is_err());
+            }
+        }
+    }
+
+    #[test]
     fn request_cache_key_changes_with_frame_and_policy() {
         let first = request();
         let first_key = first.cache_key().unwrap();
@@ -2143,6 +2165,35 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("at most 64 raster layers"));
+    }
+
+    #[test]
+    fn video_transition_accepts_overlays_and_rejects_missing_or_ambiguous_sources() {
+        let mut value = request();
+        value.project.video_layers[0].layer_id = "outgoing".into();
+        let mut incoming = value.project.video_layers[0].clone();
+        incoming.layer_id = "incoming".into();
+        incoming.width = -incoming.width;
+        value.project.video_layers.push(incoming);
+        value.project.raster_layers.push(serde_json::from_value(serde_json::json!({
+            "assetId": "sticker-overlay", "width": 64, "height": 32,
+            "x": 0, "y": 0, "rotation": 0, "opacity": 1, "zIndex": 3, "blendMode": "normal"
+        })).unwrap());
+        value.project.transition = Some(TransitionSnapshot {
+            outgoing_layer: "outgoing".into(), incoming_layer: "incoming".into(),
+            transition_type: "cross-dissolve".into(), progress: 0.5,
+            feather: 0.1, intensity: 1.0, fade_color: None,
+        });
+        value.validate().expect("sticker overlay must not invalidate a video transition");
+        let mut extra = value.project.video_layers[0].clone();
+        extra.layer_id = "background".into();
+        value.project.video_layers.push(extra);
+        value.validate().expect("independent video layers are also allowed");
+        value.project.video_layers[2].layer_id = "incoming".into();
+        assert!(value.validate().is_err(), "duplicate transition IDs are ambiguous");
+        value.project.video_layers.truncate(2);
+        value.project.transition.as_mut().unwrap().incoming_layer = "missing".into();
+        assert!(value.validate().is_err(), "missing source must still fail");
     }
 
     #[test]

@@ -192,8 +192,9 @@ fn project_layer_transform_values(
     canvas_width: f32,
     canvas_height: f32,
 ) -> LayerTransform {
-    let center_x = x + width * 0.5;
-    let center_y = y + height * 0.5;
+    // Mirroring changes the scale sign, not the authored bounding-box center.
+    let center_x = x + width.abs() * 0.5;
+    let center_y = y + height.abs() * 0.5;
 
     LayerTransform {
         translate_x: (center_x / canvas_width) * 2.0 - 1.0,

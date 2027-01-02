@@ -358,8 +358,9 @@ pub fn validate_video_project_request(request: &NativeVideoProjectFrameRequest) 
             || !layer.height.is_finite()
             || !layer.rotation.is_finite()
             || !layer.opacity.is_finite()
-            || layer.width <= 0.0
-            || layer.height <= 0.0
+            // Keep reflection signs; the compositor applies them as signed scales.
+            || layer.width == 0.0
+            || layer.height == 0.0
         {
             return Err("Native project video layer contains invalid data".to_string());
         }

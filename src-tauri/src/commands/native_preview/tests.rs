@@ -256,6 +256,33 @@ use crate::filmstrip_engine::decoder::VideoColorMetadata;
     }
 
     #[test]
+    fn mirrored_video_keeps_bounds_center_and_signed_gpu_scale() {
+        for rotation in [0.0, 45.0, 90.0] {
+            let original = project_layer_transform_values(40.0, 30.0, 160.0, 90.0, rotation, 320.0, 180.0);
+            for (width, height) in [(-160.0, 90.0), (160.0, -90.0), (-160.0, -90.0)] {
+                let mirrored = project_layer_transform_values(40.0, 30.0, width, height, rotation, 320.0, 180.0);
+                assert_eq!(mirrored.translate_x, original.translate_x);
+                assert_eq!(mirrored.translate_y, original.translate_y);
+                assert_eq!(mirrored.scale_x, width / 320.0);
+                assert_eq!(mirrored.scale_y, height / 180.0);
+                assert_eq!(mirrored.rotation_rad, original.rotation_rad);
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_video_validation_accepts_reflection_but_rejects_degenerate_dimensions() {
+        let mut request: NativeVideoProjectFrameRequest = serde_json::from_str(
+            r#"{"canvasWidth":320,"canvasHeight":180,"layers":[{"videoPath":"/tmp/clip.mp4","timeSecs":1.0,"x":0,"y":0,"width":-320,"height":-180}]}"#,
+        ).unwrap();
+        validate_video_project_request(&request).expect("signed video dimensions should validate");
+        for invalid in [0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            request.layers[0].width = invalid;
+            assert!(validate_video_project_request(&request).is_err());
+        }
+    }
+
+    #[test]
     fn video_project_request_defaults_are_stable() {
         let request: NativeVideoProjectFrameRequest = serde_json::from_str(
             r#"{"canvasWidth":320,"canvasHeight":180,"layers":[{"videoPath":"/tmp/clip.mp4","timeSecs":1.0,"x":0,"y":0,"width":320,"height":180}]}"#,
@@ -628,4 +655,16 @@ use crate::filmstrip_engine::decoder::VideoColorMetadata;
                 bottom: 0.25,
             })
         );
+        for (width, height) in [(-1920.0, 1080.0), (1920.0, -1080.0), (-1920.0, -1080.0)] {
+            let mut mirrored = request.clone();
+            mirrored.output_width = 1280;
+            mirrored.output_height = 720;
+            mirrored.project.video_layers[0].width = width;
+            mirrored.project.video_layers[0].height = height;
+            let converted = super::to_video_project_request(&mirrored).unwrap();
+            validate_video_project_request(&converted).unwrap();
+            assert_eq!(converted.layers[0].width, width * (1280.0 / 1920.0));
+            assert_eq!(converted.layers[0].height, height * (720.0 / 1080.0));
+            assert_eq!(converted.layers[0].crop, legacy.layers[0].crop);
+        }
     }

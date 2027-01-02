@@ -25,7 +25,10 @@ import type {
   TransitionTimelineItem,
 } from "../../types";
 import type { ExportAudioClip, ExportProgress } from "../../types/export";
-import { buildNativeFrameRequest } from "@/components/editor/preview/nativeVideoPreview";
+import {
+  buildNativeFrameRequest,
+  getNativePreviewBlockers,
+} from "@/components/editor/preview/nativeVideoPreview";
 import { isTauriRuntime, renderNativeFrame } from "@/lib/platform/tauri";
 import { NativeRasterBridge } from "@/core/render/nativeRasterBridge";
 import type { SmartOverlayClip } from "@/types/smartOverlay";
@@ -458,7 +461,7 @@ export async function exportVideo(
         }
       } else {
         throw new Error(
-          `[videoExport] Frame ${i} is outside the native compositor contract`,
+          `[videoExport] Frame ${i} is outside the native compositor contract: ${getNativePreviewBlockers(scene, [...rasterLayers, ...smartOverlayRasters]).join("; ") || "No specific blocker reported"}`,
         );
       }
 

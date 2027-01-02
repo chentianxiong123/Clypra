@@ -301,7 +301,7 @@ function getNativeTransitionSnapshot(
   const params = (transition.params ?? {}) as Record<string, unknown>;
   let transitionType: string;
   let fadeColor: [number, number, number, number] | undefined;
-  if (["fade", "dissolve", "cross-dissolve"].includes(renderer)) {
+  if (["fade", "dissolve", "cross-dissolve", "crossfade"].includes(renderer)) {
     if (renderer === "fade" && params.color !== undefined) {
       if (typeof params.color !== "string") return null;
       const parsed = parseColor(params.color);

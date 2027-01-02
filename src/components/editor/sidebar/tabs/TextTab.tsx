@@ -35,6 +35,7 @@ import { useFavoritesStore } from "@/store/favoritesStore";
 import { toast } from "@/lib/toast";
 
 import { platform } from "@/core/platform";
+import { assetHasAudio } from "@/core/media/mediaAudioDetection";
 
 interface TextTabProps extends TabProps {
   initialSection?: TextTabSection;
@@ -88,7 +89,7 @@ export const TextTab: React.FC<TextTabProps> = ({
 
   const hasAudioOrVideoClips = clips.some((clip) => {
     const asset = mediaAssets.find((a) => a.id === clip.mediaId);
-    return asset && (asset.type === "audio" || asset.type === "video");
+    return assetHasAudio(asset);
   });
 
   const startCaptioning = async () => {
@@ -98,7 +99,7 @@ export const TextTab: React.FC<TextTabProps> = ({
     // Filter audio/video clips
     const audioOrVideoClips = timeline.clips.filter((clip) => {
       const asset = mediaAssets.find((a) => a.id === clip.mediaId);
-      return asset && (asset.type === "audio" || asset.type === "video");
+      return assetHasAudio(asset);
     });
 
     if (!platform.isTauri() || !project || !audioOrVideoClips.length) return;
@@ -607,7 +608,7 @@ export const TextTab: React.FC<TextTabProps> = ({
                   <div className="flex items-start gap-2 p-2.5 bg-yellow-500/10 border border-yellow-500/25 rounded-lg text-yellow-200 mt-4 leading-normal">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
-                      时间线中还没有音频或视频片段，请先把素材拖入时间线再识别。
+                      时间线中没有可识别的音轨，请添加含声音的素材并等待音轨检测完成。
                     </span>
                   </div>
                 ) : (

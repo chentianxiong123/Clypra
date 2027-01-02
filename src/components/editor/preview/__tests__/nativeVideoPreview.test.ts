@@ -101,6 +101,24 @@ describe("buildNativeVideoProjectRequest", () => {
     });
   });
 
+  it("exports the panel crossfade alias with a mirrored incoming video", () => {
+    const scene = makeScene([
+      makeVideoLayer({ layerId: "outgoing", clipId: "outgoing" }),
+      makeVideoLayer({ layerId: "incoming", clipId: "incoming", width: -1920, sourceTime: 3 }),
+    ], [{
+      // Persisted panel aliases predate the upstream renderer union.
+      transitionId: "panel-crossfade", type: "crossfade" as never, renderer: "crossfade" as never,
+      progress: 0.5, duration: 0.5, outgoingLayer: "outgoing", incomingLayer: "incoming",
+      blendMode: "normal",
+    }]);
+    const request = buildNativeFrameRequest(scene, "export", 60, 30, 1280, 720);
+    expect(request?.project.transition).toMatchObject({
+      transitionType: "cross-dissolve", outgoingLayer: "outgoing", incomingLayer: "incoming",
+    });
+    expect(request?.project.videoLayers[1]).toMatchObject({ x: 0, width: -1920, height: 1080 });
+    expect(getNativePreviewBlockers(scene)).toEqual([]);
+  });
+
   it("preserves authored fade-through-color parameters in the native graph", () => {
     const outgoing = makeVideoLayer({ layerId: "outgoing", clipId: "outgoing" });
     const incoming = makeVideoLayer({ layerId: "incoming", clipId: "incoming" });
