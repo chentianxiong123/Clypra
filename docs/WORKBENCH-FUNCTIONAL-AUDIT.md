@@ -49,7 +49,7 @@
 
 ## 下一步优先级
 
-1. 已完成 7 秒组合草稿、带声音导出、50% 音量保存重开及增益导出、首 2 秒视频倒放导出；后续扩展音频倒放和长视频组合。
+1. 已完成 7 秒组合草稿、带声音导出、50% 音量保存重开及增益导出、首 2 秒视频倒放及分段音频倒放导出；后续扩展变速音频和长视频组合。
 2. 音频目录接现有本地素材服务，完成下载、落盘、重新打开。MinIO 留未来合并接管。
 3. 验收有声转字幕、故事线素材进入编辑器。
 4. 逐项审计其他转场原生支持，不用静默替换效果伪装支持。
@@ -136,4 +136,22 @@ node --test scripts/regression/check-reverse-video.test.mjs
 node scripts/regression/check-reverse-video.mjs /private/tmp/workbench-audit-reverse.mp4 /private/tmp/workbench-audit-half-gain.mp4 0 2 30
 node scripts/regression/check-native-video.mjs /private/tmp/workbench-audit-reverse.mp4 7 1280 720 30
 node scripts/regression/check-test-tone.mjs /private/tmp/workbench-audit-reverse.mp4 7 440 /private/tmp/workbench-audit-half-gain.mp4 1
+```
+
+## 音频倒放真实桌面成片验收
+
+- 使用非音乐诊断信号：330Hz 2 秒、660Hz 3 秒、990Hz 2 秒，48kHz 单声道。单频正弦无法证明方向，因此使用三个不同频率的连续分段。
+- 在“功能验收-主流程”临时静音原音轨，导入并添加诊断 WAV，从工具栏触发倒放，通过原生桌面导出 `/private/tmp/workbench-audit-audio-reverse.mp4`。未修改原播放或导出引擎。
+- 完成页显示 210 帧、7.0 秒、29.9fps；文件检查 H.264 1280x720、30fps、7 秒、210 帧通过，两个采样画面非空且不同。
+- 11 个音频窗口确认导出顺序为 990Hz 2 秒、660Hz 3 秒、330Hz 2 秒；测得 988-990Hz、660Hz、330Hz，RMS 约 0.08805-0.08844。这证明本次实际输出倒放，不只是 UI 状态切换。
+- 检查脚本支持 `Hz@秒数` 序列，跳过跨分段边界的窗口，并要求每段都有样本。保留旧连续频率和参考文件增益接口；原 50% 增益成片的 13 个窗口复验通过。
+- 两个 Node 集成测试通过：视频正反向判别；分段音频反向通过、错误正向拒绝、时长错误拒绝、旧单频及参考增益通过、错误增益拒绝。
+- 验收后撤销倒放、撤销临时添加片段、撤销原音轨静音，返回首页确认保存成功。导入的诊断素材保留在素材池，不影响时间线；未操作其他用户草稿。
+- 此次不代表所有变速、裁剪范围、长音频组合均已验收。临时输出可能被系统清理，需按命令重建并重新导出。
+
+```sh
+ffmpeg -hide_banner -loglevel error -f lavfi -i 'sine=frequency=330:sample_rate=48000:duration=2' -f lavfi -i 'sine=frequency=660:sample_rate=48000:duration=3' -f lavfi -i 'sine=frequency=990:sample_rate=48000:duration=2' -filter_complex '[0:a][1:a][2:a]concat=n=3:v=0:a=1[out]' -map '[out]' -c:a pcm_s16le /private/tmp/workbench-audit-direction.wav
+node scripts/regression/check-test-tone.mjs /private/tmp/workbench-audit-audio-reverse.mp4 7 '990@2,660@3,330@2'
+node scripts/regression/check-native-video.mjs /private/tmp/workbench-audit-audio-reverse.mp4 7 1280 720 30
+node --test scripts/regression/check-test-tone.test.mjs scripts/regression/check-reverse-video.test.mjs
 ```
