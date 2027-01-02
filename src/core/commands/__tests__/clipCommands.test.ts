@@ -122,6 +122,54 @@ describe("clipCommands registry", () => {
     expect(useTimelineStore.getState().clips).toEqual(clips);
   });
 
+  it("reverses only unlocked media in a mixed selection with atomic undo and redo", () => {
+    const clips: Clip[] = [
+      { ...sampleClips[0], kind: "video", speed: 2, playbackMapping: { kind: "normal", speed: 2 } },
+      { ...sampleClips[1], kind: "audio" },
+      { ...sampleClips[2], kind: "video" },
+      { ...sampleClips[1], id: "title", kind: "text" },
+    ];
+    useTimelineStore.setState({ clips });
+    useHistoryStore.getState().clear();
+    const command = clipCommands.find((c) => c.id === "clip.reverseClip")!;
+    const ctx: ClipCommandContext = {
+      clips, tracks: sampleTracks, selectedClipIds: clips.map((c) => c.id),
+      clickedClipId: null, playheadTime: 5,
+    };
+    expect(command.isEnabled(ctx)).toBe(true);
+    command.execute(ctx);
+    const reversed = useTimelineStore.getState().clips;
+    expect(reversed[0].playbackMapping).toEqual({ kind: "reverse", speed: 2 });
+    expect(reversed[1].playbackMapping).toEqual({ kind: "reverse", speed: 1 });
+    expect(reversed.slice(2)).toEqual(clips.slice(2));
+    expect(reversed.map((c) => [c.startTime, c.duration, c.trimIn, c.trimOut]))
+      .toEqual(clips.map((c) => [c.startTime, c.duration, c.trimIn, c.trimOut]));
+    useHistoryStore.getState().undo();
+    expect(useTimelineStore.getState().clips).toEqual(clips);
+    useHistoryStore.getState().redo();
+    expect(useTimelineStore.getState().clips).toEqual(reversed);
+    command.execute({ ...ctx, clips: reversed });
+    expect(useTimelineStore.getState().clips[0].playbackMapping).toEqual({ kind: "normal", speed: 2 });
+    expect(useTimelineStore.getState().clips[1].playbackMapping).toEqual({ kind: "normal", speed: 1 });
+  });
+
+  it("does not enable or execute reverse for locked media mixed with editable text", () => {
+    const clips: Clip[] = [
+      { ...sampleClips[2], kind: "video" },
+      { ...sampleClips[0], kind: "text" },
+    ];
+    useTimelineStore.setState({ clips });
+    useHistoryStore.getState().clear();
+    const command = clipCommands.find((c) => c.id === "clip.reverseClip")!;
+    const ctx: ClipCommandContext = {
+      clips, tracks: sampleTracks, selectedClipIds: clips.map((c) => c.id),
+      clickedClipId: null, playheadTime: 5,
+    };
+    expect(command.isEnabled(ctx)).toBe(false);
+    command.execute(ctx);
+    expect(useTimelineStore.getState().clips).toEqual(clips);
+  });
+
   it("evaluates clip.splitAtPlayhead correctly when playhead is inside vs outside clip", () => {
     const splitCmd = clipCommands.find((c) => c.id === "clip.splitAtPlayhead")!;
     expect(splitCmd).toBeDefined();

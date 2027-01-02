@@ -968,13 +968,19 @@ export const clipCommands: ClipCommand[] = [
       const ids = getTargetClipIds(ctx);
       return ids.some((id) => {
         const c = ctx.clips.find((clip) => clip.id === id);
-        return !!c && !ctx.tracks.find((t) => t.id === c.trackId)?.locked;
+        return !!c && (c.kind === "video" || c.kind === "audio") &&
+          !ctx.tracks.find((t) => t.id === c.trackId)?.locked;
       });
     },
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
-      const ids = getTargetClipIds(ctx);
       const store = useTimelineStore.getState();
+      const ids = getTargetClipIds(ctx).filter((id) => {
+        const clip = store.clips.find((c) => c.id === id);
+        return !!clip && (clip.kind === "video" || clip.kind === "audio") &&
+          !store.tracks.find((track) => track.id === clip.trackId)?.locked;
+      });
+      if (!ids.length) return;
       const history = useHistoryStore.getState();
       const hasMultiple = ids.length > 1;
       if (hasMultiple) history.beginTransaction("Reverse Clips");

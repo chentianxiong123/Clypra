@@ -105,3 +105,11 @@ node scripts/regression/check-test-tone.mjs /private/tmp/workbench-audit-with-au
 node scripts/regression/check-native-video.mjs /private/tmp/workbench-audit-half-gain.mp4 7 1280 720 30
 node scripts/regression/check-test-tone.mjs /private/tmp/workbench-audit-half-gain.mp4 7 440 /private/tmp/workbench-audit-with-audio.mp4 0.5
 ```
+
+## 倒放多选与锁定保护
+
+- 发现倒放命令的启用判断与执行范围不一致：混选时一个未锁定片段即可启用，但执行会遍历整个选择，可能修改锁定片段或文字。
+- 修复为只处理未锁定的音视频；执行时以最新 store 的锁定状态再次过滤。没有合法目标时直接返回，不生成空事务或成功提示。
+- 仍使用原 UpdateClipCommand 和历史事务，不替换播放、渲染引擎。
+- 新增混选回归：视频保留 2 倍速度、音频切换方向、锁定视频与文字不变、时间位置和裁剪范围不变；整批撤销、重做与再次取消倒放通过。锁定视频混选可编辑文字时，命令保持禁用，直接调用也不修改。
+- 命令注册、跨入口一致性、命令 hook 共 3 文件 17 项回归通过，TypeScript 类型检查通过。本轮属于真实 store/历史命令测试，不冒充桌面点击或倒放导出成片验收；倒放输出画面顺序及声音仍待独立验收。
