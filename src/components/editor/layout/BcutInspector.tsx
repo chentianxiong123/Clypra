@@ -71,9 +71,21 @@ export function BcutInspector({
 }) {
   const [inspectorTab, setInspectorTab] = useState<BcutInspectorTab>("basic");
   const selectedId = useUIStore((s) => s.selectedClipIds[0]);
-  const hasSelection = useTimelineStore((s) =>
-    s.clips.some((c) => c.id === selectedId),
+  const selectedClip = useTimelineStore((s) =>
+    s.clips.find((c) => c.id === selectedId),
   );
+  const tabs = ([
+    ["basic", "画面"],
+    ["audio", "音频"],
+    ["speed", "变速"],
+    ["color", "调色"],
+    ["info", "片段信息"],
+  ] as const).filter(([id]) =>
+    selectedClip?.kind !== "audio" || (id !== "basic" && id !== "color"),
+  );
+  const activeTab = tabs.some(([id]) => id === inspectorTab)
+    ? inspectorTab
+    : tabs[0][0];
   return (
     <aside className="bcut-right" data-properties-panel aria-label="属性面板">
       {!collapsed && (
@@ -87,26 +99,18 @@ export function BcutInspector({
           <ChevronRight size={11} />
         </button>
       )}
-      {!collapsed && !hasSelection ? (
+      {!collapsed && !selectedClip ? (
         <DraftInspector />
       ) : (
         <>
           {!collapsed && (
             <div className="bcut-clip-tabs">
-              {(
-                [
-                  ["basic", "画面"],
-                  ["audio", "音频"],
-                  ["speed", "变速"],
-                  ["color", "调色"],
-                  ["info", "片段信息"],
-                ] as const
-              ).map(([id, label]) => (
+              {tabs.map(([id, label]) => (
                 <button
                   key={id}
-                  aria-pressed={inspectorTab === id}
+                  aria-pressed={activeTab === id}
                   type="button"
-                  className={`bcut-clip-tab ${inspectorTab === id ? "active" : ""}`}
+                  className={`bcut-clip-tab ${activeTab === id ? "active" : ""}`}
                   onClick={() => setInspectorTab(id)}
                 >
                   {label}
@@ -117,7 +121,7 @@ export function BcutInspector({
           <div className="bcut-right-body">
             <BcutPropertiesPanel
               collapsed={collapsed}
-              tab={inspectorTab}
+              tab={activeTab}
               onExpand={onToggle}
             />
           </div>

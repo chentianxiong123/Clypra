@@ -173,6 +173,17 @@ describe("AudioEnvelopeEditor volume interaction", () => {
     expect((mocks.execute.mock.calls[0][0] as any).newTransform.volume).toBe(0.5);
   });
 
+  it("does not replay a queued hover as a volume change on click", () => {
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 42);
+    const slider = prepareSlider();
+    fireEvent.pointerMove(slider, { pointerId: 1, clientX: 200, clientY: 70 });
+    fireEvent.pointerDown(slider, { pointerId: 1, clientX: 200, clientY: 2 });
+    fireEvent.pointerUp(slider, { pointerId: 1, clientX: 200, clientY: 2 });
+    expect(mocks.updateClip).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
+    expect(slider).toHaveAttribute("aria-valuenow", "100");
+  });
+
   it("preserves a 66% to 31% adjustment after mouse-up", () => {
     const slider = prepareSlider(0.66);
 

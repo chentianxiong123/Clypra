@@ -255,6 +255,8 @@ export const AudioEnvelopeEditor: React.FC<AudioEnvelopeEditorProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Hover moves must not become edits if a drag starts before the next RAF.
+    if (!dragStartRef.current && !fadeDragRef.current) return;
     // PERF (0-B extended / 8-B): Stash the latest event; schedule one RAF per
     // display frame. Many raw pointer events collapse to one store write + one
     // React state update.
