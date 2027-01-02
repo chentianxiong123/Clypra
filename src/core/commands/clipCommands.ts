@@ -67,6 +67,17 @@ function getTargetClipIds(ctx: ClipCommandContext): string[] {
   return ctx.clickedClipId ? [ctx.clickedClipId] : [];
 }
 
+function getEditableMediaIds(
+  ctx: ClipCommandContext,
+  state: Pick<ClipCommandContext, "clips" | "tracks"> = ctx,
+): string[] {
+  return getTargetClipIds(ctx).filter((id) => {
+    const clip = state.clips.find((c) => c.id === id);
+    return !!clip && (clip.kind === "video" || clip.kind === "audio") &&
+      !state.tracks.find((track) => track.id === clip.trackId)?.locked;
+  });
+}
+
 /**
  * Compute the timeline duration that corresponds to a given playback speed.
  * Source duration = trimOut − trimIn (the media span consumed by the clip).
@@ -115,9 +126,8 @@ function rippleDownstreamIfEnabled(
 
 function setWorkbenchSpeed(ctx: ClipCommandContext, speed: number) {
   const state = useTimelineStore.getState();
-  const ids = new Set(getTargetClipIds(ctx));
-  const targets = state.clips.filter(c => ids.has(c.id) && (c.kind === "video" || c.kind === "audio") &&
-    !state.tracks.find(track => track.id === c.trackId)?.locked);
+  const ids = new Set(getEditableMediaIds(ctx, state));
+  const targets = state.clips.filter(c => ids.has(c.id));
   if (!targets.length) return;
 
   // Plan against snapshots first: a blocked expansion must not leave a half-applied selection.
@@ -964,22 +974,11 @@ export const clipCommands: ClipCommand[] = [
         return !!c && (c.kind === "video" || c.kind === "audio");
       });
     },
-    isEnabled: (ctx) => {
-      const ids = getTargetClipIds(ctx);
-      return ids.some((id) => {
-        const c = ctx.clips.find((clip) => clip.id === id);
-        return !!c && (c.kind === "video" || c.kind === "audio") &&
-          !ctx.tracks.find((t) => t.id === c.trackId)?.locked;
-      });
-    },
+    isEnabled: (ctx) => getEditableMediaIds(ctx).length > 0,
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
       const store = useTimelineStore.getState();
-      const ids = getTargetClipIds(ctx).filter((id) => {
-        const clip = store.clips.find((c) => c.id === id);
-        return !!clip && (clip.kind === "video" || clip.kind === "audio") &&
-          !store.tracks.find((track) => track.id === clip.trackId)?.locked;
-      });
+      const ids = getEditableMediaIds(ctx, store);
       if (!ids.length) return;
       const history = useHistoryStore.getState();
       const hasMultiple = ids.length > 1;
@@ -1035,18 +1034,13 @@ export const clipCommands: ClipCommand[] = [
         ),
       );
     },
-    isEnabled: (ctx) => {
-      const ids = getTargetClipIds(ctx);
-      return ids.some((id) => {
-        const c = ctx.clips.find((clip) => clip.id === id);
-        return !!c && !ctx.tracks.find((t) => t.id === c.trackId)?.locked;
-      });
-    },
+    isEnabled: (ctx) => getEditableMediaIds(ctx).length > 0,
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
       if (ctx.mainTrack) return setWorkbenchSpeed(ctx, 0.5);
-      const ids = getTargetClipIds(ctx);
       const store = useTimelineStore.getState();
+      const ids = getEditableMediaIds(ctx, store);
+      if (!ids.length) return;
       const history = useHistoryStore.getState();
       const hasMultiple = ids.length > 1;
       if (hasMultiple) history.beginTransaction("Set Speed 0.5×");
@@ -1102,18 +1096,13 @@ export const clipCommands: ClipCommand[] = [
         return !!c && (c.kind === "video" || c.kind === "audio");
       });
     },
-    isEnabled: (ctx) => {
-      const ids = getTargetClipIds(ctx);
-      return ids.some((id) => {
-        const c = ctx.clips.find((clip) => clip.id === id);
-        return !!c && !ctx.tracks.find((t) => t.id === c.trackId)?.locked;
-      });
-    },
+    isEnabled: (ctx) => getEditableMediaIds(ctx).length > 0,
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
       if (ctx.mainTrack) return setWorkbenchSpeed(ctx, 1);
-      const ids = getTargetClipIds(ctx);
       const store = useTimelineStore.getState();
+      const ids = getEditableMediaIds(ctx, store);
+      if (!ids.length) return;
       const history = useHistoryStore.getState();
       const hasMultiple = ids.length > 1;
       if (hasMultiple) history.beginTransaction("Reset Speed");
@@ -1165,18 +1154,13 @@ export const clipCommands: ClipCommand[] = [
         ),
       );
     },
-    isEnabled: (ctx) => {
-      const ids = getTargetClipIds(ctx);
-      return ids.some((id) => {
-        const c = ctx.clips.find((clip) => clip.id === id);
-        return !!c && !ctx.tracks.find((t) => t.id === c.trackId)?.locked;
-      });
-    },
+    isEnabled: (ctx) => getEditableMediaIds(ctx).length > 0,
     disabledReason: () => "Selected clips are on a locked track",
     execute: (ctx) => {
       if (ctx.mainTrack) return setWorkbenchSpeed(ctx, 2);
-      const ids = getTargetClipIds(ctx);
       const store = useTimelineStore.getState();
+      const ids = getEditableMediaIds(ctx, store);
+      if (!ids.length) return;
       const history = useHistoryStore.getState();
       const hasMultiple = ids.length > 1;
       if (hasMultiple) history.beginTransaction("Set Speed 2×");

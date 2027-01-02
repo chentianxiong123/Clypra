@@ -170,6 +170,62 @@ describe("clipCommands registry", () => {
     expect(useTimelineStore.getState().clips).toEqual(clips);
   });
 
+  describe.each([false, true])("speed selection protection with workbench=%s", (workbench) => {
+    it.each([
+      ["clip.setSpeedHalf", 0.5],
+      ["clip.setSpeedNormal", 1],
+      ["clip.setSpeed2x", 2],
+    ] as const)("%s changes only editable media and supports batch undo/redo", (id, speed) => {
+      const tracks: Track[] = [
+        ...sampleTracks,
+        { ...sampleTracks[0], id: "audio", type: "audio" },
+        { ...sampleTracks[0], id: "text", type: "text" },
+      ];
+      const clips: Clip[] = [
+        { ...sampleClips[0], kind: "video", speed: 1.5, duration: 10 / 1.5, playbackMapping: { kind: "normal", speed: 1.5 } },
+        { ...sampleClips[1], kind: "audio", trackId: "audio", startTime: 0 },
+        { ...sampleClips[2], kind: "video" },
+        { ...sampleClips[1], id: "title", kind: "text", trackId: "text" },
+      ];
+      useTimelineStore.setState({ clips, tracks });
+      useHistoryStore.getState().clear();
+      const command = clipCommands.find((c) => c.id === id)!;
+      const ctx: ClipCommandContext = {
+        clips, tracks, selectedClipIds: clips.map((c) => c.id), clickedClipId: null, playheadTime: 5,
+        ...(workbench ? { mainTrack: { magnet: false, linked: false } } : {}),
+      };
+      expect(command.isEnabled(ctx)).toBe(true);
+      command.execute(ctx);
+      const changed = useTimelineStore.getState().clips;
+      for (const clip of changed.slice(0, 2)) {
+        expect(clip.speed).toBe(speed);
+        expect(clip.duration).toBeCloseTo((clip.trimOut - clip.trimIn) / speed);
+        expect(clip.playbackMapping).toEqual({ kind: "normal", speed });
+      }
+      expect(changed.slice(2)).toEqual(clips.slice(2));
+      useHistoryStore.getState().undo();
+      expect(useTimelineStore.getState().clips).toEqual(clips);
+      useHistoryStore.getState().redo();
+      expect(useTimelineStore.getState().clips).toEqual(changed);
+    });
+
+    it.each(["clip.setSpeedHalf", "clip.setSpeedNormal", "clip.setSpeed2x"])("%s rechecks a track locked after the menu opened", (id) => {
+      const clips: Clip[] = [{ ...sampleClips[0], kind: "video" }];
+      const tracks = sampleTracks.map((track) => ({ ...track, locked: true }));
+      useTimelineStore.setState({ clips, tracks });
+      useHistoryStore.getState().clear();
+      const ctx: ClipCommandContext = {
+        clips, tracks: sampleTracks, selectedClipIds: [clips[0].id], clickedClipId: null, playheadTime: 5,
+        ...(workbench ? { mainTrack: { magnet: false, linked: false } } : {}),
+      };
+      const command = clipCommands.find((c) => c.id === id)!;
+      expect(command.isEnabled(ctx)).toBe(true);
+      expect(command.isEnabled({ ...ctx, tracks })).toBe(false);
+      command.execute(ctx);
+      expect(useTimelineStore.getState().clips).toEqual(clips);
+    });
+  });
+
   it("evaluates clip.splitAtPlayhead correctly when playhead is inside vs outside clip", () => {
     const splitCmd = clipCommands.find((c) => c.id === "clip.splitAtPlayhead")!;
     expect(splitCmd).toBeDefined();
