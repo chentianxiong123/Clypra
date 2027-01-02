@@ -49,7 +49,7 @@
 
 ## 下一步优先级
 
-1. 已完成 7 秒组合草稿、带声音导出、50% 音量保存重开及增益导出；后续扩展倒放和长视频组合。
+1. 已完成 7 秒组合草稿、带声音导出、50% 音量保存重开及增益导出、首 2 秒视频倒放导出；后续扩展音频倒放和长视频组合。
 2. 音频目录接现有本地素材服务，完成下载、落盘、重新打开。MinIO 留未来合并接管。
 3. 验收有声转字幕、故事线素材进入编辑器。
 4. 逐项审计其他转场原生支持，不用静默替换效果伪装支持。
@@ -121,3 +121,19 @@ node scripts/regression/check-test-tone.mjs /private/tmp/workbench-audit-half-ga
 - 保留原变速时长计算、主轨规划、UpdateClipCommand 及批量历史事务，不改播放或导出引擎。
 - 新增 12 项回归，覆盖新旧两种路径的三档变速混选、时长与速度同步、锁定视频和文字不变、整批撤销重做，以及菜单上下文过期后轨道锁定。3 文件合计 29 项通过，TypeScript 类型检查通过。
 - 本轮为命令层功能回归，未执行新的桌面导出；不将它计为变速或倒放成片验收。
+
+## 倒放真实桌面成片验收
+
+- 在“功能验收-主流程”选择第一个 0-2 秒视频片段，从工具栏触发倒放，确认按钮变为“取消倒放”，通过桌面原生导出到 `/private/tmp/workbench-audit-reverse.mp4`。
+- 导出完成页：210 帧，10.7 秒，平均 19.6 帧/秒；解码检查 H.264 1280x720、30fps、7 秒、210 帧通过。
+- 与未倒放基线 `/private/tmp/workbench-audit-half-gain.mp4` 的首 2 秒逐帧解码比较：取 4 个位置，允许倒放源端点有 1 帧差异。反向对应帧灰度 MAE 为 0.0599-0.0723，而同刻正放帧误差为 4.6777-5.3340，确认实际成片倒放，不只是按钮高亮。
+- 独立音频片段未设倒放，13 个窗口的音量比均为 1，仍保留已验收的 50% 增益。本次不证明音频片段本身倒放，因为单频正弦不能有效辨别方向。
+- 导出后通过撤销恢复测试视频的正常方向；未修改用户其他草稿。保存对话框曾保持“保存”禁用，重新指定目录后可完成，未将其未经定位认定为产品代码缺陷。
+- 新增可复用帧顺序检查及自动生成合成运动素材的回归，正反例自动测试通过。相同正放文件作为输入时正确失败；它要求两份构图相同、运动明显的测试输出，动态贴纸或文字变化可能影响结果，不适合作为任意视频的通用倒放判定。临时文件不作为永久证据。
+
+```sh
+node --test scripts/regression/check-reverse-video.test.mjs
+node scripts/regression/check-reverse-video.mjs /private/tmp/workbench-audit-reverse.mp4 /private/tmp/workbench-audit-half-gain.mp4 0 2 30
+node scripts/regression/check-native-video.mjs /private/tmp/workbench-audit-reverse.mp4 7 1280 720 30
+node scripts/regression/check-test-tone.mjs /private/tmp/workbench-audit-reverse.mp4 7 440 /private/tmp/workbench-audit-half-gain.mp4 1
+```
