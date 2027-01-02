@@ -7,7 +7,27 @@ vi.mock("@/lib/api", () => ({
 }));
 
 describe("audio library request lifecycle", () => {
-  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+  it("uses an independent catalog and resolves relative media without upstream credentials", async () => {
+    vi.stubEnv("VITE_AUDIO_LIBRARY_API_BASE_URL", "http://127.0.0.1:8099/");
+    vi.resetModules();
+    const { AudioLibraryApi: local } = await import("../api/audioLibraryApi");
+    const item = { id: "tone", audioUrl: "/files/tone.wav", coverArtUrl: "covers/tone.png" };
+    const fetcher = vi.fn(async () => new Response(JSON.stringify([item])));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await local.getAudioByCategory("sound-effects");
+    expect(fetcher).toHaveBeenCalledWith("http://127.0.0.1:8099/audio/sound-effects", expect.objectContaining({ headers: {} }));
+    expect(result[0].audioUrl).toBe("http://127.0.0.1:8099/files/tone.wav");
+    expect(result[0].coverArtUrl).toBe("http://127.0.0.1:8099/covers/tone.png");
+    fetcher.mockImplementation(async () => new Response(JSON.stringify(item)));
+    expect((await local.getAudioAsset("sound-effects", "tone")).audioUrl).toBe(result[0].audioUrl);
+  });
+
+  it("rejects a private paginated API response instead of treating it as a catalog", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ items: [] }))));
+    await expect(AudioLibraryApi.getAudioByCategory("music")).rejects.toThrow("expected an array");
+  });
 
   function pendingFetch() {
     const fetcher = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {

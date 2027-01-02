@@ -32,7 +32,19 @@ export interface AudioLibraryItem {
 
 import { getApiHeaders, getApiBaseUrl } from "@/lib/api";
 
-const BASE = getApiBaseUrl();
+const AUDIO_BASE = import.meta.env.VITE_AUDIO_LIBRARY_API_BASE_URL?.trim();
+const BASE = (AUDIO_BASE || getApiBaseUrl()).replace(/\/+$/, "");
+const headers = () => AUDIO_BASE ? {} : getApiHeaders();
+
+function resolveItem(item: AudioLibraryItem): AudioLibraryItem {
+  const resolve = (url?: string) => url?.trim() ? new URL(url, `${BASE}/`).href : url;
+  return {
+    ...item,
+    audioUrl: resolve(item.audioUrl) || "",
+    coverArtUrl: resolve(item.coverArtUrl),
+    waveformUrl: resolve(item.waveformUrl),
+  };
+}
 
 export const AUDIO_LIBRARY_CATEGORIES: AudioLibraryCategory[] = [
   "music",
@@ -54,7 +66,7 @@ export const AudioLibraryApi = {
     const timeout = setTimeout(cancel, 15_000);
     try {
       const res = await fetch(`${BASE}/audio/${category}`, {
-        headers: getApiHeaders(),
+        headers: headers(),
         signal: controller.signal,
       });
 
@@ -72,7 +84,8 @@ export const AudioLibraryApi = {
       }
 
       const data = await res.json();
-      return data;
+      if (!Array.isArray(data)) throw new Error("Invalid audio catalog: expected an array");
+      return data.map(resolveItem);
     } catch (error) {
       if (error instanceof Error) {
         throw error;
@@ -87,7 +100,7 @@ export const AudioLibraryApi = {
   async getAudioAsset(category: string, id: string): Promise<AudioLibraryItem> {
     try {
       const res = await fetch(`${BASE}/audio/${category}/${id}`, {
-        headers: getApiHeaders(),
+        headers: headers(),
       });
 
       if (!res.ok) {
@@ -100,7 +113,7 @@ export const AudioLibraryApi = {
         throw new Error(`HTTP ${res.status}: ${errorText || res.statusText}`);
       }
 
-      return res.json();
+      return resolveItem(await res.json());
     } catch (error) {
       console.error(
         `[AudioLibraryApi] Exception loading audio asset ${id}:`,

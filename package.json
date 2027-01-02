@@ -59,6 +59,7 @@
     "version:sync": "node scripts/bump-version.mjs",
     "version:bump": "node scripts/bump-version.mjs",
     "dev": "vite",
+    "serve:audio-library": "node scripts/local-audio-library.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",

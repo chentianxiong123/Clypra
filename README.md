@@ -30,6 +30,8 @@ cargo build
 
 ## 文档
 
+- [本地音频目录](docs/LOCAL-AUDIO-LIBRARY.md)：启动命令、目录契约、下载落盘及离线导出验收
+
 - [项目交接文档](docs/PROJECT-HANDOFF.md)：项目背景、本机环境、恢复步骤、风险清单
 - [本地编译总结与清理记录](docs/BUILD-RECORD.md)：历次编译改动、diff、清理清单
 - [本地快速构建说明](LOCAL_BUILD.md)：当前仓库的构建配置与验证数据
