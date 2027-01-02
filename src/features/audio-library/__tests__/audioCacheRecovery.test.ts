@@ -28,7 +28,42 @@ describe("audio cache recovery", () => {
     disk.clear();
     vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([1, 2, 3]))));
   });
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("shares concurrent preview and add downloads", async () => {
+    const { useAudioLibraryStore } = await import("../store/audioLibraryStore");
+    const store = useAudioLibraryStore.getState;
+    const results = await Promise.all([store().startDownload(item), store().startDownload(item)]);
+    expect(results[0]).toEqual(results[1]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(store().getDownloadState(item.id)?.status).toBe("completed");
+  });
+
+  it.each([false, true])("times out a stalled download (body=%s) and allows retry", async (body) => {
+    const { useAudioLibraryStore } = await import("../store/audioLibraryStore");
+    await useAudioLibraryStore.getState().initializeCache();
+    vi.useFakeTimers();
+    vi.mocked(fetch).mockImplementationOnce((_url, options) => {
+      const signal = options?.signal;
+      if (!body) return new Promise((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+      });
+      return Promise.resolve(new Response(new ReadableStream({
+        start(controller) {
+          signal?.addEventListener("abort", () => controller.error(new Error("aborted")), { once: true });
+        },
+      })));
+    });
+    const store = useAudioLibraryStore.getState;
+    const rejected = expect(store().startDownload(item)).rejects.toThrow("aborted");
+    await vi.advanceTimersByTimeAsync(60_001);
+    await rejected;
+    expect(store().getDownloadState(item.id)?.status).toBe("error");
+    expect(disk.has("audio-library/recovery_Test_signal.wav")).toBe(false);
+    vi.useRealTimers();
+    await store().startDownload(item);
+    expect(store().getDownloadState(item.id)?.status).toBe("completed");
+  });
 
   it("does not restore missing files as downloaded", async () => {
     disk.set("/cache/audio-library/index.json", new TextEncoder().encode(JSON.stringify([

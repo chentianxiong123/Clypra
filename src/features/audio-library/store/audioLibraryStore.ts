@@ -62,6 +62,8 @@ interface AudioLibraryStore {
   _setDownloadError: (itemId: string, error: string) => void;
 }
 
+const pendingDownloads = new Map<string, Promise<CachedAudioFile>>();
+
 export const useAudioLibraryStore = create<AudioLibraryStore>((set, get) => ({
   downloads: {},
 
@@ -90,12 +92,9 @@ export const useAudioLibraryStore = create<AudioLibraryStore>((set, get) => ({
   },
 
   startDownload: async (item: AudioLibraryItem) => {
+    const pending = pendingDownloads.get(item.id);
+    if (pending) return pending;
     const { downloads } = get();
-
-    // Check if already downloading
-    if (downloads[item.id]?.status === "downloading") {
-      throw new Error("Download already in progress");
-    }
 
     // Set downloading state
     set({
@@ -109,20 +108,25 @@ export const useAudioLibraryStore = create<AudioLibraryStore>((set, get) => ({
       },
     });
 
+    // Defer work until the shared promise is registered, including synchronous failures.
+    const download = Promise.resolve().then(async () => {
+      try {
+        const cachedFile = await audioCacheManager.downloadAudio(item, (progress: DownloadProgress) => {
+          get()._updateDownloadProgress(item.id, progress.percentage);
+        });
+        get()._setDownloadCompleted(item.id, cachedFile);
+        return cachedFile;
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Download failed";
+        get()._setDownloadError(item.id, errorMessage);
+        throw error;
+      }
+    });
+    pendingDownloads.set(item.id, download);
     try {
-      // Download with progress callback
-      const cachedFile = await audioCacheManager.downloadAudio(item, (progress: DownloadProgress) => {
-        get()._updateDownloadProgress(item.id, progress.percentage);
-      });
-
-      // Set completed state
-      get()._setDownloadCompleted(item.id, cachedFile);
-
-      return cachedFile;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Download failed";
-      get()._setDownloadError(item.id, errorMessage);
-      throw error;
+      return await download;
+    } finally {
+      pendingDownloads.delete(item.id);
     }
   },
 

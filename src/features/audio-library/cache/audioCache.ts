@@ -179,6 +179,9 @@ class AudioCacheManager {
       this.cacheIndex.delete(item.id);
     }
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60_000);
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
       // Generate filename
       const ext = getFileExtension(item.audioUrl);
@@ -189,7 +192,7 @@ class AudioCacheManager {
       const relativePath = `${CACHE_DIR}/${fileName}`;
 
       // Download file with progress tracking (no auth needed for public R2)
-      const response = await fetch(item.audioUrl);
+      const response = await fetch(item.audioUrl, { signal: controller.signal });
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -200,7 +203,7 @@ class AudioCacheManager {
       let loaded = 0;
 
       // Read response as stream
-      const reader = response.body?.getReader();
+      reader = response.body?.getReader();
       if (!reader) {
         throw new Error("Failed to get response reader");
       }
@@ -258,8 +261,13 @@ class AudioCacheManager {
 
       return cachedFile;
     } catch (error) {
+      controller.abort();
+      await reader?.cancel().catch(() => undefined);
       console.error("[AudioCache] Download failed:", error);
       throw new Error(`Failed to download audio: ${error instanceof Error ? error.message : "Unknown error"}`);
+    } finally {
+      clearTimeout(timeout);
+      reader?.releaseLock();
     }
   }
 

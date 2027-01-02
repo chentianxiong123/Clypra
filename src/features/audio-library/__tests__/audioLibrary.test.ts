@@ -59,6 +59,8 @@ describe("Audio Library Store & Cache Manager", () => {
       
       // Mock stream reader for progress events
       const mockReader = {
+        releaseLock: vi.fn(),
+        cancel: vi.fn().mockResolvedValue(undefined),
         read: vi.fn()
           .mockResolvedValueOnce({ done: false, value: new Uint8Array([1, 2, 3]) })
           .mockResolvedValueOnce({ done: true, value: undefined }),

@@ -50,7 +50,7 @@
 ## 下一步优先级
 
 1. 已完成 7 秒组合草稿、带声音导出、50% 音量保存重开及增益导出、首 2 秒视频倒放及分段音频倒放导出；后续扩展变速音频和长视频组合。
-2. 音频目录接现有本地素材服务，完成下载、落盘、重新打开。MinIO 留未来合并接管。
+2. 音频目录接现有本地素材服务，完成下载、落盘、重新打开。下载已补并发复用和超时恢复，服务联调仍待完成；MinIO 留未来合并接管。
 3. 验收有声转字幕、故事线素材进入编辑器。
 4. 逐项审计其他转场原生支持，不用静默替换效果伪装支持。
 5. 修复旧自动化入口定位，再扩展倒放、长音画同步和外部依赖验收。
@@ -154,4 +154,16 @@ ffmpeg -hide_banner -loglevel error -f lavfi -i 'sine=frequency=330:sample_rate=
 node scripts/regression/check-test-tone.mjs /private/tmp/workbench-audit-audio-reverse.mp4 7 '990@2,660@3,330@2'
 node scripts/regression/check-native-video.mjs /private/tmp/workbench-audit-audio-reverse.mp4 7 1280 720 30
 node --test scripts/regression/check-test-tone.test.mjs scripts/regression/check-reverse-video.test.mjs
+```
+
+## 音频下载卡死与并发入口修复
+
+- 代码检查发现下载请求和响应体读取没有超时，网络停滞会让下载状态一直不退出；预览和添加同时请求同一素材时，后者直接报“Download already in progress”。
+- 下载过程增加 60 秒总超时，覆盖建立请求和读取响应体；失败取消读取并释放 reader，不把空响应或失败结果登记为缓存完成。复用既有失败状态，后续点击可以重试。此限制不包含缓存初始化及磁盘写入。
+- store 以素材 ID 共享进行中的下载 Promise，多个入口等待同一结果，结束后移除共享记录。保留原缓存存在性检查、落盘和添加时间线流程，不引入新素材或替换音频引擎。
+- 音频库 3 个测试文件共 16 项通过，新增并发预览/添加、请求卡住超时、响应体卡住超时，以及两种超时后的成功重试；TypeScript 类型检查通过。测试使用本地 mock 响应，不请求第三方音乐。
+- 这是下载模块修复及自动化测试，不代表远端目录服务恢复或真实素材服务端到端联调已完成。
+
+```sh
+npx vitest run src/features/audio-library/__tests__
 ```
