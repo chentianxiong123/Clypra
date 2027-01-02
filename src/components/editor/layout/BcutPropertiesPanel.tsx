@@ -50,8 +50,9 @@ const RangeRow: React.FC<{
   min?: number;
   max?: number;
   suffix?: string;
+  editable?: boolean;
   onChange: (value: number) => void;
-}> = ({ label, value, min = 0, max = 100, suffix = "%", onChange }) => (
+}> = ({ label, value, min = 0, max = 100, suffix = "%", editable = false, onChange }) => (
   <div className="bcut-property-slider-row">
     <span>{label}</span>
     <input
@@ -62,10 +63,25 @@ const RangeRow: React.FC<{
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
     />
-    <b>
+    {editable ? (
+      <label className="bcut-property-range-value">
+        <input
+          type="number"
+          aria-label={`${label}数值`}
+          min={min}
+          max={max}
+          value={Math.round(value)}
+          onChange={(e) => {
+            const next = e.target.valueAsNumber;
+            if (Number.isFinite(next)) onChange(Math.max(min, Math.min(max, next)));
+          }}
+        />
+        <span>{suffix}</span>
+      </label>
+    ) : <b>
       {Math.round(value)}
       {suffix}
-    </b>
+    </b>}
   </div>
 );
 
@@ -298,6 +314,7 @@ export const BcutPropertiesPanel: React.FC<BcutPropertiesPanelProps> = ({
                 min={0}
                 max={200}
                 onChange={(v) => commit({ volume: v / 100 })}
+                editable
               />
               <div className="bcut-property-button-group">
                 <button

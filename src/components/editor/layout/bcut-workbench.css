@@ -1284,9 +1284,33 @@
 
 .bcut-property-slider-row input[type="range"] {
   width: 100%;
-  height: 2px;
+  height: 18px;
   accent-color: var(--bcut-workbench-accent);
   cursor: pointer;
+}
+
+.bcut-property-slider-row:has(.bcut-property-range-value) {
+  grid-template-columns: 52px minmax(0, 1fr) 58px;
+}
+
+.bcut-property-range-value {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--bcut-workbench-text);
+}
+
+.bcut-property-range-value input {
+  width: 42px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 2px;
+  border: 1px solid var(--bcut-workbench-dim);
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  text-align: right;
 }
 
 .bcut-property-slider-row b {
