@@ -82,7 +82,8 @@ export const useAudioLibraryStore = create<AudioLibraryStore>((set, get) => ({
         };
       });
 
-      set({ downloads });
+      // Cache restoration can finish after a user has already started a download.
+      set(state => ({ downloads: { ...downloads, ...state.downloads } }));
     } catch (error) {
       console.error("[AudioLibraryStore] Failed to initialize cache:", error);
     }
@@ -90,11 +91,6 @@ export const useAudioLibraryStore = create<AudioLibraryStore>((set, get) => ({
 
   startDownload: async (item: AudioLibraryItem) => {
     const { downloads } = get();
-
-    // Check if already downloaded
-    if (downloads[item.id]?.status === "completed" && downloads[item.id].cachedFile) {
-      return downloads[item.id].cachedFile!;
-    }
 
     // Check if already downloading
     if (downloads[item.id]?.status === "downloading") {

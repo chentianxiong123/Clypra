@@ -45,10 +45,17 @@ export const AUDIO_LIBRARY_CATEGORIES: AudioLibraryCategory[] = [
 export const AudioLibraryApi = {
   async getAudioByCategory(
     category: AudioLibraryCategory,
+    signal?: AbortSignal,
   ): Promise<AudioLibraryItem[]> {
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener("abort", cancel, { once: true });
+    const timeout = setTimeout(cancel, 15_000);
     try {
       const res = await fetch(`${BASE}/audio/${category}`, {
         headers: getApiHeaders(),
+        signal: controller.signal,
       });
 
       if (!res.ok) {
@@ -71,6 +78,9 @@ export const AudioLibraryApi = {
         throw error;
       }
       throw new Error(`Network error: ${String(error)}`);
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", cancel);
     }
   },
 

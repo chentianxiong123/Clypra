@@ -50,16 +50,17 @@ export const AudioTab: React.FC<TabProps> = ({ onAddToTimeline }) => {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError(false);
     setItems([]);
-    AudioLibraryApi.getAudioByCategory(activeCategory)
+    AudioLibraryApi.getAudioByCategory(activeCategory, controller.signal)
       .then(data => {
         if (!cancelled) setItems(data.filter(item => item.audioUrl?.trim()));
       })
       .catch(() => { if (!cancelled) setError(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [activeCategory, retry]);
 
   const filteredItems = useMemo(() => {

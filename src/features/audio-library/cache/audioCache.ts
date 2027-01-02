@@ -55,13 +55,23 @@ class AudioCacheManager {
   private cacheIndex: Map<string, CachedAudioFile> = new Map();
   private cacheDir: string | null = null;
   private initialized = false;
+  private initialization: Promise<void> | null = null;
 
   /**
    * Initialize the cache directory and load index
    */
   async initialize(): Promise<void> {
     if (this.initialized) return;
+    if (this.initialization) return this.initialization;
+    this.initialization = this.initializeCache();
+    try {
+      await this.initialization;
+    } finally {
+      this.initialization = null;
+    }
+  }
 
+  private async initializeCache(): Promise<void> {
     try {
       // Get cache directory path
       const appCache = await appCacheDir();
@@ -98,9 +108,11 @@ class AudioCacheManager {
         const indexArray: CachedAudioFile[] = JSON.parse(indexJson);
 
         this.cacheIndex.clear();
-        indexArray.forEach((item) => {
-          this.cacheIndex.set(item.id, item);
-        });
+        for (const item of indexArray) {
+          if (await exists(item.localPath, { baseDir: BaseDirectory.AppCache })) {
+            this.cacheIndex.set(item.id, item);
+          }
+        }
       }
     } catch (error) {
       console.warn("[AudioCache] Failed to load index, starting fresh:", error);
@@ -159,9 +171,12 @@ class AudioCacheManager {
     }
 
     // Check if already cached
-    if (this.isCached(item.id)) {
-      const cached = this.cacheIndex.get(item.id)!;
-      return cached;
+    const cached = this.cacheIndex.get(item.id);
+    if (cached) {
+      if (await exists(cached.localPath, { baseDir: BaseDirectory.AppCache })) {
+        return cached;
+      }
+      this.cacheIndex.delete(item.id);
     }
 
     try {
@@ -209,6 +224,8 @@ class AudioCacheManager {
         }
       }
 
+      if (loaded === 0) throw new Error("Audio response is empty");
+
       // Combine chunks
       const fileData = new Uint8Array(loaded);
       let offset = 0;
@@ -250,12 +267,6 @@ class AudioCacheManager {
    * Ensure audio is downloaded (convenience method)
    */
   async ensureDownloaded(item: AudioLibraryItem, onProgress?: (progress: DownloadProgress) => void): Promise<CachedAudioFile> {
-    await this.initialize();
-
-    if (this.isCached(item.id)) {
-      return this.cacheIndex.get(item.id)!;
-    }
-
     return this.downloadAudio(item, onProgress);
   }
 
